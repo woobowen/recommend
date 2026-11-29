@@ -22,3 +22,5 @@ A′ 于 2026-11-29 11:18:44（America/New_York）在 new-server 启动。此记
 ## 首个 30 分钟
 
 截至 2026-11-29 11:49:00（America/New_York），原 attempt 持续运行，已记录第 250／8,214 次 optimizer update。第 15 至 30 分钟的实测区间速率约为 0.147 update/s，最新日志 loss 3.7584，gradient norm 2.9266。物理卡 1 使用 18,862 MiB，工作盘可用 2,573,889,138,688 字节。B 的初始化、数据流及评价对照依据见同目录技术说明。正式结果以原 job 终态为准。 [首次更新](formal-first-update-r1.json) · [15 分钟](formal-observe-T15-r1.json) · [30 分钟](formal-observe-T30-r1.json) · [方法](method-evidence.md)
+
+阶段性审核的完整条件表、实际实现、连续进展、资源预测和断线证据见 [阶段审核报告](STAGE_REVIEW.md) 和 [非作者运行核查](NON_AUTHOR_OBSERVATION.md)。
