@@ -138,3 +138,7 @@ B 的双向诊断使用真实输入，以第一层和末层 rotated Q/K/V 计算
 旧 FastChat 记录 64 次 FA2 varlen forward，32 次实际 deterministic backward。新 causal 记录 64 次 efficient SDPA forward，32 次 efficient backward。所有有效位置 logits 最大差 6.734375、RMS 0.31655。40 个监督位置有 31 个 top1 相同，原／新 CE 为 12.88660717010498／12.908281326293945。Embedding、LoRA-B 和 head 梯度的相对 L2 差分别约 17.55%、24.35%、6.81%。初始化 LoRA-B 为零，两条路径的 LoRA-A 梯度也为零。完整 450 张量逐项数值保留在诊断记录。
 
 差异发生在两套不同的实际 causal 数值路径。旧 FA2 先变长去 padding，使用原 FA2 deterministic backward。新路径按同一可见性在带显式 padding mask 的 BF16 张量上做 efficient SDPA。相同源权重、字节一致的样本、相同 loss 和 RNG 起点排除了这些设置发生变化。诊断未逐层拆分 fused 归约舍入、8-bit 投影对数值的传播及执行顺序效应，也未证明两个后端逐点数值等价。这些实测差异与旧推理候选差异共同决定 A′ 对严格归因的必要性。
+
+## A′ 严格因果对照
+
+A′ 从相同预训练基座独立微调，在 B 的 BF16 efficient SDPA 与原生 eager 路径中选择 causal 模式，使用同一 Beauty 官方 SID、样本构造、五条件 replay 和评价。正式入口采用独立计划、用户授权及本次两份审核回执。 [任务和启动证据](evidence/aprime-launch-20261129/README.md)

@@ -1,0 +1,249 @@
+{
+  "kind": "NON_AUTHOR_PREFORMAL_REVIEW",
+  "reviewer": "/root/review",
+  "status": "PASS",
+  "recorded_at_utc": "2026-11-29T16:17:51.634642+00:00",
+  "plan_sha256": "605428c45a9fca7b880ff7cccdfbddff3c5bceffc4230ac12d6190a8e73ae1e7",
+  "run_commit": "63682a62453219029f04919bac24a440baea1c0e",
+  "config_sha256": "b64a0d535e4a74eca1b6f8327cce248c515b1d7a771fa69eb31830c73abfc664",
+  "train_sha256": "d4ee51ab7de3e32496910c4353af14889344ecbe5c869ed91a184244122c7927",
+  "mode": "causal",
+  "backend": "eager",
+  "snapshot_manifest_sha256": "ae6179488b67bd3c8d49a27e8e1dd5c7087561852b857273032b4e3ad9eb6a8f",
+  "evaluation_config_sha256": "20d70075645251c41c41f7604ef4502787af0a2c069967a7d27c58fcb764546a",
+  "preflight_receipt": {
+    "path": "/data/bwwu/lc-rec/beauty-history-attention-20261127/aprime-preflight-letter-beauty-20261129-r1/preflight-receipt.json",
+    "sha256": "dacddbdb68f97a493931b3f254bac5d5bc64d8f8b71c265031ad47eb00803d20"
+  },
+  "reviewed_raw_evidence": {
+    "source": {
+      "status": "PASS_APRIME_SOURCE_AND_PLAN",
+      "snapshot": "/data/bwwu/lc-rec/beauty-history-attention-20261127/aprime-releases/63682a62453219029f04919bac24a440baea1c0e",
+      "git_remote_export_matching_members": 182,
+      "unchanged_b_members": 170,
+      "changed_b_members": [
+        "lc_rec/beauty_history_attention/README.md",
+        "lc_rec/beauty_history_attention/evaluate.py",
+        "lc_rec/beauty_history_attention/formal.py",
+        "lc_rec/beauty_history_attention/test_formal.py",
+        "lc_rec/beauty_history_attention/test_prediction_store.py",
+        "lc_rec/beauty_history_attention/train.py"
+      ],
+      "added_members": [
+        "lc_rec/beauty_history_attention/aprime_preflight.py",
+        "lc_rec/beauty_history_attention/aprime_results.py",
+        "lc_rec/beauty_history_attention/deploy_aprime.sh",
+        "lc_rec/beauty_history_attention/policy.py",
+        "lc_rec/shuffle/results/v2-a0-beauty-letter/final-r0/metrics.csv",
+        "lc_rec/shuffle_v2/a0_beauty_letter_aprime.json"
+      ],
+      "directly_matched_plan_fields": [
+        "gpu_uuid",
+        "backend",
+        "replay_dir",
+        "base_model",
+        "data_root",
+        "python",
+        "runner",
+        "runner_sha256",
+        "runner_deployment_sha256",
+        "conditions",
+        "optimizer_updates",
+        "test_users",
+        "budgets"
+      ],
+      "train_config_diff": {
+        "mode": [
+          "bidirectional",
+          "causal"
+        ]
+      },
+      "evaluation_config_diff": {
+        "user_axis": [
+          null,
+          "insertion order of frozen Beauty.inter.json"
+        ]
+      },
+      "historical_b_evaluation_description": "insertion order of frozen Instruments.inter.json"
+    },
+    "training": {
+      "training_events": {
+        "gpu_memory": 25,
+        "loader": 1,
+        "train_begin": 1,
+        "batch": 80,
+        "frozen_baseline": 1,
+        "micro_loss": 80,
+        "frozen_after_first_optimizer_update": 1,
+        "optimizer_step": 10,
+        "epoch_end": 4,
+        "log": 6,
+        "checkpoint_complete": 4,
+        "before_best_restore": 1,
+        "bnb_hot_scb_alias_begin": 1,
+        "bnb_hot_scb_alias_loaded": 1,
+        "strict_ds_restored": 1,
+        "selected_adapter_saved": 1
+      },
+      "equal_actual_rank_fields": [
+        "versions",
+        "data_identity",
+        "base_model_identity",
+        "tokenizer_identity",
+        "parameter_inventory",
+        "effective_ds",
+        "optimizer_parameter_names",
+        "optimizer_parameter_count",
+        "execution_profile"
+      ],
+      "training_dispatch": {
+        "aten::scaled_dot_product_attention": 64,
+        "aten::_scaled_dot_product_efficient_attention": 64,
+        "aten::_efficient_attention_forward": 64,
+        "aten::_scaled_dot_product_efficient_attention_backward": 32,
+        "aten::_efficient_attention_backward": 32
+      },
+      "observed_matching_b_microbatches": 20,
+      "observed_matching_b_rows": 160,
+      "earlier_bidirectional_preflight_step_zero": {
+        "matched_tensors": 450,
+        "tensor_digest_map_sha256": "42a876f7d54cbd361e0db20d8de4ed4bf23550536217207397fcca7ea9dca008",
+        "path": "/data/bwwu/lc-rec/beauty-history-attention-20261127/train-r1/training/attempt_reports/ba6e7e604c74e2b7-rank0.json",
+        "file_sha256": "ba6e7e604c74e2b7994e26c57e99e0efbe63da287fb43364add4997feef5820c"
+      },
+      "elapsed_seconds": 737.0085629215464,
+      "peak_reserved_bytes": 17892900864,
+      "validation": [
+        [
+          2,
+          12.530564308166504
+        ],
+        [
+          5,
+          8.694023132324219
+        ],
+        [
+          7,
+          8.272782325744629
+        ],
+        [
+          10,
+          8.077411651611328
+        ]
+      ],
+      "preflight_selected_step": 10,
+      "preflight_adapter_sha256": "e6a80766258c7b49a756ff3530b68e3ba744d14d54660ed22323e048b59a042a"
+    },
+    "generation": {
+      "runtime": {
+        "mode": "causal",
+        "cuda_backend": "Transformers native eager",
+        "cpu_backend": "Transformers native eager",
+        "layer_calls": 6400,
+        "q1_calls": 5120,
+        "prefill_calls": 40,
+        "cached_calls": 160,
+        "layer_count": 32,
+        "backend": "native_eager",
+        "native_source_sha256": "2abf84a5dd3644330f93c88e036831578e407de7a9812b5454ef1bb8a18c3422",
+        "native_source": "/data/bwwu/envs/lc-rec-offload-20261108/lib/python3.10/site-packages/transformers/models/llama/modeling_llama.py",
+        "mask_calls": 200,
+        "bidirectional_mask_calls": 0,
+        "cache_reorders": 200,
+        "native_mask_dtypes": {
+          "torch.bfloat16": 200
+        }
+      },
+      "native_mask_probe": {
+        "operators": {
+          "aten::bmm": 320,
+          "aten::softmax": 160,
+          "aten::_softmax": 160,
+          "void (anonymous namespace)::softmax_warp_forward<float, float, float, 7, false, false>(float*, float const*, int, int, int, bool const*, int, bool)": 160,
+          "aten::log_softmax": 5,
+          "aten::_log_softmax": 5,
+          "void at::native::(anonymous namespace)::cunn_SoftMaxForward<4, float, float, float, at::native::(anonymous namespace)::LogSoftMaxForwardEpilogue>(float*, float const*, int)": 5
+        },
+        "first_layer_masks": [
+          {
+            "shape": [
+              20,
+              1,
+              79,
+              79
+            ],
+            "dtype": "torch.bfloat16",
+            "allowed_edges_per_beam": 3160
+          },
+          {
+            "shape": [
+              20,
+              1,
+              1,
+              80
+            ],
+            "dtype": "torch.bfloat16",
+            "allowed_edges_per_beam": 80
+          },
+          {
+            "shape": [
+              20,
+              1,
+              1,
+              81
+            ],
+            "dtype": "torch.bfloat16",
+            "allowed_edges_per_beam": 81
+          },
+          {
+            "shape": [
+              20,
+              1,
+              1,
+              82
+            ],
+            "dtype": "torch.bfloat16",
+            "allowed_edges_per_beam": 82
+          },
+          {
+            "shape": [
+              20,
+              1,
+              1,
+              83
+            ],
+            "dtype": "torch.bfloat16",
+            "allowed_edges_per_beam": 83
+          }
+        ]
+      },
+      "directly_matched_b_users": {
+        "normal": 8,
+        "shuffle2": 8,
+        "shuffle3a": 8,
+        "shuffle3b": 8,
+        "shuffle4": 8
+      },
+      "generation_peak_reserved_bytes": 21437087744,
+      "bounded_metrics": "PASS_PREFLIGHT_METRICS"
+    },
+    "validation_inputs": {
+      "scope": "CPU reconstruction, reviewed raw reports from both frozen builds",
+      "rows": 44726,
+      "batches": 5591,
+      "tensor_stream_sha256": "a775f06c309f5d765e17118912b447c0b06cdfec282496bf9b3f973184665c89",
+      "raw_report_sha256": {
+        "causal": "2ff9a1fc3a26732dcd1a998f4772ca5dec45f7592842d8679c82e94f26ab5914",
+        "bidirectional": "bbd555792e8f3910de735f0352dd7d1ed8bc654b2951d81661a9b3b82f38200f"
+      }
+    },
+    "bounded_job_id": "letter-beauty-v2-history-attn-aprime-preflight-letter-beauty-20261129-r1",
+    "runner_exit_code": 0,
+    "runner_cleanup_verified": true,
+    "bounded_seconds": 922.8441090127453
+  },
+  "limits": [
+    "B recorded no complete historical step-zero tensor digests. Shared construction and observed model, tokenizer, seed and initial LoRA-B zeros match. Direct equality of 450 step-zero digests uses the earlier B-mode preflight, with separate lineage.",
+    "Bounded training directly checks twenty paired microbatches. Full sample and 312 archived B tensor observations are checked after formal training, and the full A′/B input and result audit follows full generation."
+  ]
+}
