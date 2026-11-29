@@ -24,7 +24,9 @@ class FormalChecks(unittest.TestCase):
                      "output_root": str(self.root / "out"),
                      "config_sha256": "2" * 64,
                      "train_sha256": "3" * 64, "snapshot_manifest_sha256": "4" * 64,
-                     "mode": "bidirectional", "backend": "eager"}
+                     "mode": "bidirectional", "backend": "eager",
+                     "evaluation_config": str(formal.EVALUATION_CONFIG),
+                     "evaluation_config_sha256": "7" * 64}
 
     def write(self, path, value):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -50,6 +52,49 @@ class FormalChecks(unittest.TestCase):
                 formal.verify_gate(planfile, unsigned, "6" * 64)
             with self.assertRaisesRegex(ValueError, "does not cover"):
                 formal.verify_gate(planfile, unsigned, formal.sha(unsigned))
+
+    def test_aprime_requires_distinct_matching_reviews_and_current_user_task(self):
+        plan = self.plan | {"mode": "causal"}
+        digest = "5" * 64
+        binding = formal.plan_binding(plan, digest)
+
+        def record(name, payload):
+            path = self.write(self.root / (name + ".json"), payload)
+            return {"path": str(path), "sha256": formal.sha(path)}
+
+        def approval():
+            return record("authorization", {**binding, "authorization_kind": "USER_TASK_APRIME",
+                          "formal_run_authorized": True, "a_prime_authorized": True,
+                          "user_task": task, "internal": internal, "nonauthor": nonauthor})
+
+        task = record("request", {"kind": "USER_TASK_APRIME", "a_prime_authorized": True,
+                                  "formal_run_authorized": True, "b_commit": formal.B_COMMIT})
+        evidence = record("gpu", {"status": "PASS", "mode": "causal", "run_commit": plan["run_commit"],
+                                  "plan_sha256": digest})
+        internal = record("internal", {**binding, "kind": "INTERNAL_PREFORMAL_REVIEW", "status": "PASS",
+                                        "reviewer": "cpu-author-fixture", "preflight_receipt": evidence})
+        review = {**binding, "kind": "NON_AUTHOR_PREFORMAL_REVIEW", "status": "PASS",
+                  "reviewer": "cpu-nonauthor-fixture", "preflight_receipt": evidence}
+        nonauthor = record("nonauthor", review)
+        with (patch.object(formal, "validate_plan", return_value=(plan, digest)),
+              patch.object(formal, "verify_b_reference"), patch.object(formal, "source_files", return_value={})):
+            auth = approval()
+            self.assertEqual(formal.verify_gate(self.root / "plan", auth["path"], auth["sha256"]), plan)
+            nonauthor = record("nonauthor", review | {"reviewer": "cpu-author-fixture"})
+            auth = approval()
+            with self.assertRaisesRegex(ValueError, "distinct non-author"):
+                formal.verify_gate(self.root / "plan", auth["path"], auth["sha256"])
+            nonauthor = record("nonauthor", review | {"mode": "bidirectional"})
+            auth = approval()
+            with self.assertRaisesRegex(ValueError, "does not cover the exact launch"):
+                formal.verify_gate(self.root / "plan", auth["path"], auth["sha256"])
+            old_b = record("authorization", {"formal_run_authorized": True, "a_prime_authorized": False})
+            with self.assertRaisesRegex(ValueError, "does not cover the exact A"):
+                formal.verify_gate(self.root / "plan", old_b["path"], old_b["sha256"])
+
+    def test_two_formal_modes_have_separate_job_ids(self):
+        self.assertIn("formal-b-", formal.job_id(self.plan, 1))
+        self.assertIn("formal-a-prime-", formal.job_id(self.plan | {"mode": "causal"}, 1))
 
     def test_immutable_file_is_retryable_after_prepublication_interrupt(self):
         path = self.root / "receipt.json"
@@ -205,8 +250,8 @@ class FormalChecks(unittest.TestCase):
               patch("lc_rec.beauty_history_attention.evaluate.verify_completed_metrics") as check_metrics):
             self.assertEqual(formal.completed_output(self.plan, "5" * 64, verify_files=True), result)
             check_adapter.assert_called_once_with(self.plan, adapter)
-            check_generation.assert_called_once_with(generation, self.plan["run_commit"], adapter, "eager")
-            check_metrics.assert_called_once_with(metrics, generation, self.plan["run_commit"])
+            check_generation.assert_called_once_with(generation, self.plan["run_commit"], adapter, "eager", mode="bidirectional")
+            check_metrics.assert_called_once_with(metrics, generation, self.plan["run_commit"], mode="bidirectional")
         summary.write_text('{"broken_fixture":true}')
         with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
             formal.completed_output(self.plan, "5" * 64, verify_files=False)

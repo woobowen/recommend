@@ -1,4 +1,4 @@
-"""CPU tests for durable process interruption, handoff and B-only boundaries."""
+"""CPU tests for durable process interruption, handoff and formal output boundaries."""
 
 import json
 import os
@@ -7,12 +7,17 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from types import SimpleNamespace
-from lc_rec.beauty_history_attention.evaluate import _formal_generation_guard, metrics, preflight_paired, preflight_rows
-from lc_rec.beauty_history_attention.prediction_store import (
-    CONDITIONS, PREDICTIONS, SPEC, open_store, verify_final,
+from lc_rec.beauty_history_attention.evaluate import (
+    APRIME_CONFIG, BEAUTY_USER_AXIS, _formal_generation_guard, _formal_metrics_guard, metrics,
+    preflight_paired, preflight_rows, verify_aprime_evaluation_config,
 )
+from lc_rec.beauty_history_attention.prediction_store import (
+    CHUNK_USERS, CONDITIONS, PREDICTIONS, SPEC, open_store, verify_final,
+)
+from lc_rec.shuffle_v2 import beauty
 from lc_rec.shuffle_v2.core import canonical_sha256
 
 BINDING = {"run_commit": "1" * 40, "backend": "eager"}
@@ -47,11 +52,12 @@ class StoreTest(unittest.TestCase):
         self.root = Path(self.temp.name) / "predictions"
 
     def test_bounded_generation_and_metrics_cannot_write_a_formal_root(self):
-        output = self.root / "formal-b-example" / "preflight-output"
-        for entry in (_formal_generation_guard, metrics):
-            with self.subTest(entry=entry.__name__), self.assertRaisesRegex(ValueError, "formal B output"):
-                entry(SimpleNamespace(purpose="preflight", output=output))
-        self.assertFalse(output.exists())
+        for namespace in ("formal-b-example", "formal-a-prime-example"):
+            output = self.root / namespace / "preflight-output"
+            for entry in (_formal_generation_guard, metrics):
+                with self.subTest(entry=entry.__name__, namespace=namespace), self.assertRaisesRegex(ValueError, "formal B or A′ output"):
+                    entry(SimpleNamespace(purpose="preflight", output=output))
+            self.assertFalse(output.exists())
 
     def store(self, binding=BINDING):
         return open_store(self.root, binding, AXIS, 2)
@@ -184,6 +190,70 @@ class BoundedSampleTest(unittest.TestCase):
         self.assertTrue(all(record["difference"] == record["interface_percentile_low"]
                             == record["interface_percentile_high"] == 0
                             for records in result["comparisons"].values() for record in records))
+
+
+class CausalGateTest(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name) / "formal-a-prime-fixture"
+        self.plan = Path(work.name) / "plan.json"
+        self.plan.write_text("{}\n")
+        self.commit = "a" * 40
+        self.gpu = "fixture-gpu"
+        self.config = Path(work.name) / "config.json"
+        self.replay = Path(work.name) / "replay"
+        self.authority = Path(work.name) / "authorization.json"
+        self.plan_contents = {"mode": "causal", "run_commit": self.commit, "backend": "eager",
+                              "evaluation_config": str(self.config), "replay_dir": str(self.replay),
+                              "output_root": str(self.root), "gpu_uuid": self.gpu,
+                              "budgets": {"generation_seconds": 3600}}
+        self.args = {"purpose": "formal", "plan": self.plan, "formal_authorization": self.authority,
+                     "formal_authorization_sha256": "b" * 64, "mode": "causal", "config": self.config,
+                     "replay_dir": self.replay}
+
+    def test_generation_selection_and_causal_plan_enforced_before_model_load(self):
+        args = SimpleNamespace(**self.args, run_commit=self.commit, backend="eager", output=self.root / "generation",
+                               adapter=self.root / "training-r1" / "best_adapter", sample_budget=None,
+                               stop_after_chunks=None, chunk_users=CHUNK_USERS, max_seconds=3600)
+        with (patch("lc_rec.beauty_history_attention.formal.verify_gate", return_value=self.plan_contents),
+              patch("lc_rec.beauty_history_attention.formal.verify_selected_adapter") as selection,
+              patch.dict(os.environ, CUDA_VISIBLE_DEVICES=self.gpu)):
+            self.assertEqual(len(_formal_generation_guard(args)), 64)
+            selection.assert_called_once_with(self.plan_contents, args.adapter)
+            for key, value, why in (
+                ("formal_authorization", None, "distinct user authorization"),
+                ("mode", "bidirectional", "attention mode"),
+                ("backend", "sdpa", "backend"),
+                ("sample_budget", 24, "complete canonical assignment"),
+                ("output", self.root / "training", "generation output"),
+            ):
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, why):
+                    _formal_generation_guard(SimpleNamespace(**(vars(args) | {key: value})))
+            selection.assert_called_once()
+        self.assertFalse(self.root.exists())
+
+    def test_causal_metrics_cannot_recognize_legacy_authorization_or_other_attempt(self):
+        args = SimpleNamespace(**self.args, predictions=self.root / "generation", evaluation_commit=self.commit,
+                               output=self.root / "attempt-r1" / "metrics", attempt=1)
+        with patch("lc_rec.beauty_history_attention.formal.verify_gate", return_value=self.plan_contents):
+            self.assertEqual(_formal_metrics_guard(args), self.plan_contents)
+            for changes, why in (
+                ({"plan": None}, "distinct user authorization"),
+                ({"mode": "bidirectional", "plan": None}, "authorized causal plan"),
+                ({"attempt": 2}, "authorized attempt"),
+                ({"predictions": self.root / "preflight"}, "authorized attempt"),
+            ):
+                with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, why):
+                    _formal_metrics_guard(SimpleNamespace(**(vars(args) | changes)))
+        self.assertFalse(self.root.exists())
+
+    def test_aprime_config_only_adds_correct_description(self):
+        config = verify_aprime_evaluation_config(beauty.CONFIG, APRIME_CONFIG)
+        self.assertEqual(config["user_axis"], BEAUTY_USER_AXIS)
+        self.config.write_text(json.dumps(config | {"shuffle_seed": 1}))
+        with self.assertRaisesRegex(ValueError, "beyond the Beauty user-axis description"):
+            verify_aprime_evaluation_config(beauty.CONFIG, self.config)
 
 
 if __name__ == "__main__":

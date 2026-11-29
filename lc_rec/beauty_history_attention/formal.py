@@ -1,7 +1,7 @@
-"""Plan, submit, recover, and observe the B-only formal Beauty series.
+"""Plan, submit, recover, and observe the B and A′ formal Beauty series.
 
-Compute is owned by the existing Beauty runner. The operator supplies the
-separate, fixed web review and launch authorization after the preformal stage.
+The existing Beauty runner owns execution. B retains its historical web review
+gate. A′ requires its own authorization and launch reviews.
 """
 
 import argparse
@@ -20,9 +20,11 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 
 from .identity import ADAPTER_MEMBERS, IDENTITY_FILE, atomic_json, require, sha, verify_adapter_identity
 from .train import VENDOR, load_config, verify_checkpoint
+from .policy import formal_label
 
 PACKAGE = "lc_rec.beauty_history_attention"
 SNAPSHOT = Path(__file__).resolve().parents[2]
@@ -40,6 +42,14 @@ MODEL = Path("/data/bwwu/lc-rec/assets/llama-7b/4782ad278652c7c71b72204d462d6d01
 REPLAY = Path("/data/bwwu/lc-rec/letter-shuffle-v2-beauty/cpu-replay-r3")
 TRAIN_CONFIG = HERE / "config_bidirectional.json"
 EVALUATION_CONFIG = SNAPSHOT / "lc_rec/shuffle_v2/a0_beauty_letter.json"
+APRIME_TRAIN_CONFIG = HERE / "config_causal.json"
+APRIME_EVALUATION_CONFIG = EVALUATION_CONFIG.with_name("a0_beauty_letter_aprime.json")
+B_COMMIT = "f35a06132c9a969b04b782f8d98f32de966da947"
+B_PLAN_SHA = "664694b681b92c9c46c90aa85c4123467233e86c31f087fa74d2b349e9ee9091"
+B_ROOT = SERVER_ROOT / "formal-b-letter-beauty-final-20261127"
+B_PLAN = Path("/data/bwwu/lc-rec/beauty-history-attention-final-20261127/inputs") / (
+    "formal-gate-check-f35a06132c9a-verified/b-formal-plan.unsigned.json")
+A_METRICS = SNAPSHOT / "lc_rec/shuffle/results/v2-a0-beauty-letter/final-r0/metrics.csv"
 GPU_IDS = {
     "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae": 0,
     "GPU-59cac3bd-3645-668b-79c8-839e0d878893": 1,
@@ -77,7 +87,7 @@ def read_record(path, expected_digest=None):
     return value, digest
 
 
-def source_files(snapshot, expected_digest):
+def source_files(snapshot, expected_digest, mode="bidirectional"):
     manifest = snapshot / "SOURCE.sha256"
     require(manifest.is_file() and not manifest.is_symlink(), "source manifest must be a regular file")
     raw = manifest.read_bytes()
@@ -97,7 +107,7 @@ def source_files(snapshot, expected_digest):
         "lc_rec/beauty_history_attention/" + name for name in (
             "formal.py", "attention.py", "identity.py", "inputs.py", "train.py", "evaluate.py",
             "inference_attention.py", "prediction_store.py",
-            "config_bidirectional.json", "historical_train_config.json")
+            "config_bidirectional.json", "historical_train_config.json", "policy.py")
     ] + [
         "lc_rec/shuffle_v2/" + name for name in (
             "a0_beauty_letter.json", "beauty.py", "beauty_evaluate.py", "core.py",
@@ -120,50 +130,149 @@ def source_files(snapshot, expected_digest):
         "lc_rec/letter/evidence/formal_20261111/precision_approval.json",
         "lc_rec/letter/review/final_audit_20261113/statistics_verify.py",
     ]
+    if mode == "causal":
+        essentials += [
+            "lc_rec/beauty_history_attention/" + name
+            for name in ("config_causal.json", "aprime_preflight.py", "aprime_results.py")
+        ] + ["lc_rec/shuffle_v2/a0_beauty_letter_aprime.json",
+             "lc_rec/shuffle_v2/independent_beauty_review.py", str(A_METRICS.relative_to(SNAPSHOT))]
     require(set(essentials) <= files.keys(), "snapshot manifest omits a formal runtime dependency")
     return files
 
 
-def plan_fields(commit, name, gpu, backend, manifest_sha):
+def plan_fields(commit, name, gpu, backend, manifest_sha, mode="bidirectional"):
     require(re.fullmatch(r"[a-f0-9]{40}", commit) and SNAPSHOT.name == commit,
             "run from the commit-named frozen deployment")
-    require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,32}", name), "invalid stable B job name")
+    require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,32}", name), "invalid stable Beauty job name")
     require(gpu in GPU_IDS, "use one approved physical RTX 4090 UUID")
-    require(backend in ("eager", "sdpa"), "invalid frozen B inference backend")
-    return {
-        "schema": 1, "experiment": "LETTER Beauty LLaMA history attention B", "mode": "bidirectional",
+    require(backend in ("eager", "sdpa"), "invalid inference backend")
+    label = formal_label(mode)
+    causal = mode == "causal"
+    require(not causal or backend == "eager", "A′ requires B's actual eager generation backend")
+    training = APRIME_TRAIN_CONFIG if causal else TRAIN_CONFIG
+    evaluation = APRIME_EVALUATION_CONFIG if causal else EVALUATION_CONFIG
+    result = {
+        "schema": 1,
+        "experiment": "LETTER Beauty LLaMA history attention " + ("A′" if causal else "B"),
+        "mode": mode,
         "run_commit": commit, "job_name": name, "gpu_uuid": gpu, "backend": backend,
         "snapshot": str(SNAPSHOT), "snapshot_manifest_sha256": manifest_sha,
-        "output_root": str(SERVER_ROOT / f"formal-b-{name}"),
-        "train_config": str(TRAIN_CONFIG), "config_sha256": sha(TRAIN_CONFIG),
+        "output_root": str(SERVER_ROOT / f"formal-{label}-{name}"),
+        "train_config": str(training), "config_sha256": sha(training),
         "train_sha256": sha(HERE / "train.py"),
-        "evaluation_config": str(EVALUATION_CONFIG), "evaluation_config_sha256": sha(EVALUATION_CONFIG),
+        "evaluation_config": str(evaluation), "evaluation_config_sha256": sha(evaluation),
         "replay_dir": str(REPLAY), "base_model": str(MODEL), "data_root": str(DATA),
         "python": str(PYTHON), "runner": str(RUNNER), "runner_sha256": RUNNER_SHA,
         "runner_deployment_sha256": RUNNER_DEPLOYMENT_SHA,
         "conditions": CONDITIONS, "optimizer_updates": 8214, "test_users": 22363, "budgets": BUDGETS,
     }
+    if causal:
+        result["comparison_reference"] = {
+            "b_commit": B_COMMIT, "b_plan": str(B_PLAN), "b_plan_sha256": B_PLAN_SHA,
+            "b_output": str(B_ROOT), "a_metrics": str(A_METRICS), "a_metrics_sha256": sha(A_METRICS),
+        }
+    return result
 
 
 def validate_plan(plan_path):
     plan, digest = read_record(plan_path)
     expected = plan_fields(plan["run_commit"], plan["job_name"], plan["gpu_uuid"],
-                           plan["backend"], plan["snapshot_manifest_sha256"])
-    require(plan == expected and load_config(TRAIN_CONFIG)["mode"] == "bidirectional",
-            "formal plan differs from fixed B conditions")
+                           plan["backend"], plan["snapshot_manifest_sha256"], plan["mode"])
+    require(plan == expected and load_config(expected["train_config"])["mode"] == plan["mode"],
+            "formal plan differs from fixed conditions")
     return plan, digest
+
+
+def verify_b_reference(plan):
+    """Check the preserved B plan and recipe that actually governed its formal run."""
+    from .evaluate import verify_aprime_evaluation_config
+
+    original, _ = read_record(B_PLAN, B_PLAN_SHA)
+    require(original["run_commit"] == B_COMMIT and original["mode"] == "bidirectional"
+            and original["output_root"] == str(B_ROOT)
+            and all(original[key] == plan[key] for key in (
+                "backend", "base_model", "data_root", "replay_dir", "python", "runner",
+                "runner_sha256", "runner_deployment_sha256", "conditions", "budgets",
+                "optimizer_updates", "test_users")), "A′ effective plan does not match formal B")
+    b_config, _ = read_record(original["train_config"], original["config_sha256"])
+    a_config, _ = read_record(plan["train_config"], plan["config_sha256"])
+    require(a_config == (b_config | {"mode": "causal"}), "A′ training recipe differs beyond attention mode")
+    _, evaluation_sha = read_record(original["evaluation_config"], original["evaluation_config_sha256"])
+    require(sha(EVALUATION_CONFIG) == evaluation_sha, "B evaluation config changed in the new snapshot")
+    verify_aprime_evaluation_config(EVALUATION_CONFIG, Path(plan["evaluation_config"]))
+    return original
+
+
+def plan_binding(plan, digest):
+    binding = {
+        "plan_sha256": digest,
+        **{key: plan[key] for key in ("run_commit", "config_sha256", "train_sha256", "mode",
+                                     "backend", "snapshot_manifest_sha256")},
+    }
+    if plan["mode"] == "causal":
+        binding["evaluation_config_sha256"] = plan["evaluation_config_sha256"]
+    return binding
+
+
+def aprime_authority(plan, digest, auth, auth_path):
+    binding = plan_binding(plan, digest)
+    require(auth.get("a_prime_authorized") is True and auth.get("authorization_kind") == "USER_TASK_APRIME"
+            and all(auth.get(key) == value for key, value in binding.items()),
+            "user authorization does not cover the exact A′ plan")
+    receipts = []
+    seen_paths = {Path(auth_path)}
+    reviewers = set()
+    preflight = None
+    for role, kind in (("user_task", "USER_TASK_APRIME"), ("internal", "INTERNAL_PREFORMAL_REVIEW"),
+                       ("nonauthor", "NON_AUTHOR_PREFORMAL_REVIEW")):
+        info = auth[role]
+        path = Path(info["path"])
+        require(path not in seen_paths, "A′ authority and review records must be separate")
+        seen_paths.add(path)
+        record, _ = read_record(path, info["sha256"])
+        require(record.get("kind") == kind, f"incorrect A′ {role} receipt")
+        if role == "user_task":
+            require(record.get("a_prime_authorized") is True and record.get("formal_run_authorized") is True
+                    and record.get("b_commit") == B_COMMIT,
+                    "missing current user task authorization for the A′ control")
+        else:
+            require(record.get("status") == "PASS" and record.get("reviewer")
+                    and all(record.get(key) == value for key, value in binding.items()),
+                    f"A′ {role} review does not cover the exact launch")
+            reviewer = record["reviewer"]
+            require(reviewer not in reviewers, "A′ requires a distinct non-author reviewer")
+            reviewers.add(reviewer)
+            proof = record["preflight_receipt"]
+            proof_identity = (Path(proof["path"]), proof["sha256"])
+            if preflight is None:
+                proof_record, _ = read_record(*proof_identity)
+                require(proof_identity[0] not in seen_paths
+                        and proof_record.get("status") == "PASS" and proof_record.get("mode") == "causal"
+                        and proof_record.get("run_commit") == plan["run_commit"]
+                        and proof_record.get("plan_sha256") == digest,
+                        "A′ review lacks the matching real preflight receipt")
+                seen_paths.add(proof_identity[0])
+                preflight = proof_identity
+            else:
+                require(preflight == proof_identity, "A′ reviews cover different preflight evidence")
+        receipts.append((path, info["sha256"]))
+    receipts.append(preflight)
+    return receipts
 
 
 def gate_records(plan_path, authorization_path, authorization_digest):
     require(plan_path and authorization_path and re.fullmatch(r"[a-f0-9]{64}", authorization_digest or ""),
-            "formal B requires the frozen plan and separate user authorization after the matching web review")
+            "formal Beauty requires the frozen plan and separate user authorization")
     plan, plan_digest = validate_plan(plan_path)
     auth, _ = read_record(authorization_path, authorization_digest)
-    binding = {
-        "plan_sha256": plan_digest,
-        **{key: plan[key] for key in ("run_commit", "config_sha256", "train_sha256", "mode",
-                                     "backend", "snapshot_manifest_sha256")},
-    }
+    mode = plan["mode"]
+    if mode == "causal":
+        require(auth.get("formal_run_authorized") is True, "A′ formal run authorization is required")
+        reviews = aprime_authority(plan, plan_digest, auth, authorization_path)
+        verify_b_reference(plan)
+        files = source_files(SNAPSHOT, plan["snapshot_manifest_sha256"], mode)
+        return plan, plan_digest, files, reviews
+    binding = plan_binding(plan, plan_digest)
     require(auth.get("formal_run_authorized") is True and auth.get("external_review_status") == "PASS"
             and all(auth.get(k) == v for k, v in binding.items()),
             "user authorization does not cover the exact B plan, snapshot, backend, and training configuration")
@@ -180,7 +289,7 @@ def gate_records(plan_path, authorization_path, authorization_digest):
 
 
 def verify_gate(plan_path, authorization_path, authorization_sha256):
-    """Check the independently supplied web review and user authorization."""
+    """Check the applicable independently supplied reviews and user authorization."""
     return gate_records(plan_path, authorization_path, authorization_sha256)[0]
 
 
@@ -188,14 +297,14 @@ def verify_training_launch(args, mode):
     plan, digest, _, _ = gate_records(args.formal_plan, args.formal_authorization,
                                        args.formal_authorization_sha256)
     authority, _ = read_record(args.formal_authorization, args.formal_authorization_sha256)
-    require(mode == "bidirectional" and args.run_commit == plan["run_commit"]
-            and Path(args.config) == TRAIN_CONFIG and Path(args.source_root) == VENDOR
+    require(mode == plan["mode"] and args.run_commit == plan["run_commit"]
+            and Path(args.config) == Path(plan["train_config"]) and Path(args.source_root) == VENDOR
             and Path(args.data_root) == DATA and Path(args.model) == MODEL,
-            "formal training arguments differ from the authorized B plan")
+            "formal training arguments differ from the authorized plan")
     active = os.environ.get("GRID_JOB_ID", "")
-    prefix = f"letter-beauty-v2-history-attn-formal-b-{plan['job_name']}-r"
+    prefix = job_id(plan, 1)[:-1]
     require(active.startswith(prefix) and re.fullmatch(r"[1-9][0-9]?", active.removeprefix(prefix)),
-            "formal training requires an accepted B runner attempt")
+            "formal training requires an accepted runner attempt")
     attempt = int(active.removeprefix(prefix))
     require(active == job_id(plan, attempt) and os.environ.get("GRID_JOB_DIR") == str(RUNNER_JOBS / active)
             and os.environ.get("CUDA_VISIBLE_DEVICES") == plan["gpu_uuid"],
@@ -223,7 +332,7 @@ def verify_training_launch(args, mode):
 
 def job_id(plan, attempt):
     require(type(attempt) is int and 1 <= attempt <= 99, "invalid supervisor attempt")
-    return f"letter-beauty-v2-history-attn-formal-b-{plan['job_name']}-r{attempt}"
+    return f"letter-beauty-v2-history-attn-formal-{formal_label(plan['mode'])}-{plan['job_name']}-r{attempt}"
 
 
 def check_runner():
@@ -260,7 +369,7 @@ def remaining_budget(plan, earlier):
         require(end >= start, "invalid runner accounting timestamps")
         elapsed += (end - start).total_seconds()
     seconds = BUDGETS["chain_seconds"] - math.ceil(elapsed)
-    require(seconds > 0, "B series exhausted its cumulative authorized time cap")
+    require(seconds > 0, "series exhausted its cumulative authorized time cap")
     return seconds
 
 
@@ -289,9 +398,13 @@ def runner_request(plan, plan_sha, files, review, args, timeout, deployment):
     ]
     paths = [(SNAPSHOT / name, digest) for name, digest in files.items()]
     paths.extend([(SNAPSHOT / "SOURCE.sha256", plan["snapshot_manifest_sha256"]),
-                  (args.plan, plan_sha), (args.formal_authorization, args.formal_authorization_sha256), review])
+                  (args.plan, plan_sha), (args.formal_authorization, args.formal_authorization_sha256)])
+    if plan["mode"] == "causal":
+        paths.extend([*review, (B_PLAN, B_PLAN_SHA)])
+    else:
+        paths.append(review)
     require(len({str(p) for p, _ in paths}) == len(paths), "formal request has reused input file paths")
-    config, _ = read_record(EVALUATION_CONFIG, plan["evaluation_config_sha256"])
+    config, _ = read_record(plan["evaluation_config"], plan["evaluation_config_sha256"])
     env = dict(config["gpu_environment"], CUDA_VISIBLE_DEVICES=plan["gpu_uuid"], CUDA_DEVICE_ORDER="PCI_BUS_ID",
                HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", PYTHONOPTIMIZE="0", PYTHONDONTWRITEBYTECODE="1",
                PYTHONUNBUFFERED="1", TORCHINDUCTOR_COMPILE_THREADS="1", TOKENIZERS_PARALLELISM="false",
@@ -394,10 +507,10 @@ def submit(args):
 
 def durable_checkpoint(path, plan):
     require(path.resolve() == path and path.is_dir(), f"unexpected checkpoint directory: {path}")
-    value = verify_checkpoint(path, plan["run_commit"], plan["config_sha256"], "bidirectional")
+    value = verify_checkpoint(path, plan["run_commit"], plan["config_sha256"], plan["mode"])
     step = int(path.name.removeprefix("checkpoint-"))
     require(value["scope"] == "FORMAL" and value["global_step"] == step and step in EPOCH_STEPS,
-            "checkpoint is outside this formal B epoch schedule")
+            "checkpoint is outside this formal epoch schedule")
     return value
 
 
@@ -419,7 +532,7 @@ def validation_choice(final, plan):
 
 
 def result_for_adapter(plan, training, adapter, selected, best_loss, losses, method):
-    value = verify_adapter_identity(adapter, scope="FORMAL", mode="bidirectional", run_commit=plan["run_commit"])
+    value = verify_adapter_identity(adapter, scope="FORMAL", mode=plan["mode"], run_commit=plan["run_commit"])
     require(value["config_sha256"] == plan["config_sha256"], "exported adapter belongs to a different config")
     checkpoint, _ = read_record(selected / IDENTITY_FILE)
     if value["adapter_sha256"] != checkpoint["adapter_sha256"]:
@@ -434,7 +547,7 @@ def result_for_adapter(plan, training, adapter, selected, best_loss, losses, met
                     for name in chosen), "exported adapter differs from the verified best checkpoint")
     return {
         "schema": 1, "training": str(training), "adapter": str(adapter), "method": method,
-        "mode": "bidirectional", "run_commit": plan["run_commit"], "config_sha256": plan["config_sha256"],
+        "mode": plan["mode"], "run_commit": plan["run_commit"], "config_sha256": plan["config_sha256"],
         "best_checkpoint": str(selected), "best_eval_loss": best_loss, "validation_losses": losses,
         "completed_training_step": 8214, "checkpoint_manifest_sha256": sha(selected / "complete.json"),
         "adapter_manifest_sha256": sha(adapter / IDENTITY_FILE), "adapter_sha256": value["adapter_sha256"],
@@ -446,14 +559,14 @@ def verify_selected_adapter(plan, adapter):
     adapter = Path(adapter)
     receipt, _ = read_record(root / "training-result.json")
     require(adapter.resolve() == adapter and adapter.is_relative_to(root) and str(adapter) == receipt["adapter"],
-            "generation must use the one selected B adapter")
+            "generation must use the one selected adapter")
     require(receipt["run_commit"] == plan["run_commit"] and receipt["completed_training_step"] == 8214
-            and receipt["config_sha256"] == plan["config_sha256"] and receipt["mode"] == "bidirectional",
-            "training handoff belongs to a different formal B run")
-    value = verify_adapter_identity(adapter, scope="FORMAL", mode="bidirectional", run_commit=plan["run_commit"])
+            and receipt["config_sha256"] == plan["config_sha256"] and receipt["mode"] == plan["mode"],
+            "training handoff belongs to a different formal run")
+    value = verify_adapter_identity(adapter, scope="FORMAL", mode=plan["mode"], run_commit=plan["run_commit"])
     require(value["config_sha256"] == plan["config_sha256"] and value["adapter_sha256"] == receipt["adapter_sha256"]
             and sha(adapter / IDENTITY_FILE) == receipt["adapter_manifest_sha256"],
-            "selected B adapter differs from completed training handoff")
+            "selected adapter differs from completed training handoff")
     return value
 
 
@@ -538,7 +651,7 @@ def finish_training(plan, args, root, attempt_dir):
             archive_partial(training, attempt_dir)
         set_phase(attempt_dir, "training", training=str(training), resume_from=str(checkpoint) if checkpoint else None)
         argv = ["--source-root", VENDOR, "--data-root", DATA, "--model", MODEL, "--output", training,
-                "--config", TRAIN_CONFIG, "--run-commit", plan["run_commit"], "--formal-plan", args.plan,
+                "--config", plan["train_config"], "--run-commit", plan["run_commit"], "--formal-plan", args.plan,
                 *auth_args(args)]
         if checkpoint:
             argv += ["--resume", checkpoint]
@@ -558,7 +671,7 @@ def finish_training(plan, args, root, attempt_dir):
     else:
         # A complete step-8214 save followed by a crash during export must not
         # cause the optimizer to run again. The recovery child verifies the
-        # exact frozen B adapter via the historical strict PEFT load.
+        # exact frozen adapter via the historical strict PEFT load.
         adapter = attempt_dir / "recovered-best-adapter"
         launch("formal", "recovery-export",
                ["recover-export", "--plan", args.plan, "--attempt", args.attempt, *auth_args(args)],
@@ -585,7 +698,7 @@ def recover_export(args):
     require(training.parent == root and training.resolve() == training, "invalid recovery training root")
     selected, _, _ = validation_choice(training / "checkpoint-8214", plan)
     from .evaluate import beauty, load_inference
-    config, _ = read_record(EVALUATION_CONFIG)
+    config, _ = read_record(plan["evaluation_config"], plan["evaluation_config_sha256"])
     baseline = config["baseline"]
     source = beauty.frozen_dependency(config, Path(baseline["entry"]))
     author = source.author_source(baseline["source-root"])
@@ -600,27 +713,49 @@ def recover_export(args):
     manifest["checkpoint_source"] = {"path": str(selected), "complete_sha256": sha(selected / "complete.json"),
                                       "global_step": int(selected.name.removeprefix("checkpoint-"))}
     install_immutable(target / IDENTITY_FILE, manifest)
-    value = verify_adapter_identity(target, scope="FORMAL", mode="bidirectional", run_commit=plan["run_commit"])
+    value = verify_adapter_identity(target, scope="FORMAL", mode=plan["mode"], run_commit=plan["run_commit"])
     atomic_json(attempt_dir / "recovery-reload.json", {
         "checkpoint": str(selected), "strictly_reloaded": True, "adapter_sha256": value["adapter_sha256"],
         "model": model_report["model"], "strict_adapter_reload": model_report["strict_adapter_reload"],
     })
 
 
-def finish_metrics(plan, root, attempt_dir, args, generation):
+def finish_metrics(plan, root, attempt_dir, args, generation, timeout=BUDGETS["metrics_seconds"]):
     from .evaluate import verify_completed_metrics
+
+    mode = plan["mode"]
     for number in range(1, args.attempt):
         prior = root / f"attempt-r{number}/metrics"
         if os.path.lexists(prior / "completion.json"):
-            verify_completed_metrics(prior, generation, plan["run_commit"])
+            verify_completed_metrics(prior, generation, plan["run_commit"], mode=mode)
             return prior
     dest = attempt_dir / "metrics"
     set_phase(attempt_dir, "cpu-metrics", metrics=str(dest))
-    launch("evaluate", "metrics", ["metrics", "--config", EVALUATION_CONFIG, "--replay-dir", REPLAY,
-                                   "--predictions", generation, "--output", dest,
-                                   "--evaluation-commit", plan["run_commit"], "--purpose", "formal"],
-           attempt_dir, os.environ | {"CUDA_VISIBLE_DEVICES": ""}, BUDGETS["metrics_seconds"])
-    verify_completed_metrics(dest, generation, plan["run_commit"])
+    argv = ["metrics", "--config", plan["evaluation_config"], "--replay-dir", REPLAY,
+            "--predictions", generation, "--output", dest, "--evaluation-commit", plan["run_commit"],
+            "--purpose", "formal"]
+    if mode == "causal":
+        argv += ["--mode", mode, "--plan", args.plan, "--attempt", args.attempt, *auth_args(args)]
+    launch("evaluate", "metrics", argv, attempt_dir, os.environ | {"CUDA_VISIBLE_DEVICES": ""}, timeout)
+    verify_completed_metrics(dest, generation, plan["run_commit"], mode=mode)
+    return dest
+
+
+def finish_comparison(plan, root, attempt_dir, args, generation, metrics, timeout):
+    from .aprime_results import verify_comparison
+
+    for number in range(1, args.attempt):
+        prior = root / f"attempt-r{number}/comparison"
+        if os.path.lexists(prior / "completion.json"):
+            verify_comparison(prior, generation, metrics, plan["run_commit"])
+            return prior
+    dest = attempt_dir / "comparison"
+    set_phase(attempt_dir, "cpu-comparison", comparison=str(dest))
+    argv = ["compare", "--generation", generation, "--metrics", metrics, "--run-commit", plan["run_commit"],
+            "--b-generation", B_ROOT / "generation", "--b-metrics", B_ROOT / "attempt-r1/metrics",
+            "--replay", REPLAY, "--beauty", DATA / "Beauty", "--a-metrics", A_METRICS, "--output", dest]
+    launch("aprime_results", "comparison", argv, attempt_dir, os.environ | {"CUDA_VISIBLE_DEVICES": ""}, timeout)
+    verify_comparison(dest, generation, metrics, plan["run_commit"])
     return dest
 
 
@@ -644,12 +779,23 @@ def completed_output(plan, plan_sha, *, verify_files):
             and handoff["completed_training_step"] == 8214 and summary["status"] == "PASS_V2_EVALUATION"
             and summary["run_commit"] == plan["run_commit"] and summary["users_per_condition"] == 22363
             and summary["condition_count"] == len(CONDITIONS), "formal result lacks accepted model and metrics")
+    mode = plan["mode"]
+    if mode == "causal":
+        comparison = Path(result["comparison"])
+        require(comparison.name == "comparison" and comparison.parent.parent == root
+                and re.fullmatch(r"attempt-r[1-9][0-9]?", comparison.parent.name)
+                and comparison.resolve() == comparison, "A′ comparison lies outside the formal run")
+        read_record(comparison / "completion.json", result["comparison_completion_sha256"])
+        read_record(root / "training-alignment.json", result["training_alignment_sha256"])
     if verify_files:
         from .evaluate import verify_completed_generation, verify_completed_metrics
 
         verify_selected_adapter(plan, adapter)
-        verify_completed_generation(generation, plan["run_commit"], adapter, plan["backend"])
-        verify_completed_metrics(metrics, generation, plan["run_commit"])
+        verify_completed_generation(generation, plan["run_commit"], adapter, plan["backend"], mode=mode)
+        verify_completed_metrics(metrics, generation, plan["run_commit"], mode=mode)
+        if mode == "causal":
+            from .aprime_results import verify_comparison
+            verify_comparison(comparison, generation, metrics, plan["run_commit"])
     return result
 
 
@@ -677,28 +823,45 @@ def worker(args):
         attempt_dir = root / f"attempt-r{args.attempt}"
         attempt_dir.mkdir()
         set_phase(attempt_dir, "checking-resources")
+        mode = plan["mode"]
         try:
             with lock(SERVER_ROOT / f"gpu-{GPU_IDS[plan['gpu_uuid']]}.lock"):
                 atomic_json(attempt_dir / "resources-start.json", check_idle(plan, args.attempt == 1))
                 adapter = finish_training(plan, args, root, attempt_dir)
+                if mode == "causal" and not (root / "training-alignment.json").exists():
+                    from .aprime_preflight import verify_training_match
+
+                    handoff, _ = read_record(root / "training-result.json")
+                    install_immutable(root / "training-alignment.json",
+                                      verify_training_match(Path(handoff["training"]), formal=True))
                 from .evaluate import verify_completed_generation
                 generation = root / "generation"
                 if not (generation / "final").exists():
                     set_phase(attempt_dir, "generation", generation=str(generation), adapter=str(adapter))
-                    launch("evaluate", "generation",
-                           ["generate", "--adapter", adapter, "--run-commit", plan["run_commit"], "--output", generation,
-                            "--config", EVALUATION_CONFIG, "--replay-dir", REPLAY, "--purpose", "formal",
-                            "--backend", plan["backend"], "--max-seconds", BUDGETS["generation_seconds"],
-                            "--plan", args.plan, *auth_args(args)], attempt_dir, os.environ.copy(),
+                    argv = ["generate", "--adapter", adapter, "--run-commit", plan["run_commit"],
+                            "--output", generation, "--config", plan["evaluation_config"],
+                            "--replay-dir", REPLAY, "--purpose", "formal", "--backend", plan["backend"],
+                            "--max-seconds", BUDGETS["generation_seconds"], "--plan", args.plan, *auth_args(args)]
+                    if mode == "causal":
+                        argv += ["--mode", mode]
+                    launch("evaluate", "generation", argv, attempt_dir, os.environ.copy(),
                            BUDGETS["generation_seconds"] + 120)
-                verify_completed_generation(generation, plan["run_commit"], adapter, plan["backend"])
-            metrics = finish_metrics(plan, root, attempt_dir, args, generation)
+                verify_completed_generation(generation, plan["run_commit"], adapter, plan["backend"], mode=mode)
+            cpu_deadline = time.monotonic() + BUDGETS["metrics_seconds"]
+            metrics = finish_metrics(plan, root, attempt_dir, args, generation, BUDGETS["metrics_seconds"])
+            extra = {}
+            if mode == "causal":
+                remaining = cpu_deadline - time.monotonic()
+                require(remaining > 0, "no CPU time remains for the A′ comparison")
+                comparison = finish_comparison(plan, root, attempt_dir, args, generation, metrics, remaining)
+                extra = {"comparison": str(comparison), "comparison_completion_sha256": sha(comparison / "completion.json"),
+                         "training_alignment_sha256": sha(root / "training-alignment.json")}
             atomic_json(attempt_dir / "resources-end.json", resources(plan["gpu_uuid"]))
             result = {
                 "status": "COMPLETE", "job_id": own, "plan_sha256": digest, "run_commit": plan["run_commit"],
                 "adapter": str(adapter), "training_sha256": sha(root / "training-result.json"),
                 "generation": str(generation), "metrics": str(metrics),
-                "metrics_summary_sha256": sha(metrics / "summary.json"), "completed_at": now(),
+                "metrics_summary_sha256": sha(metrics / "summary.json"), "completed_at": now(), **extra,
             }
             set_phase(attempt_dir, "complete", metrics=str(metrics))
             install_immutable(root / "complete.json", result)
@@ -777,6 +940,7 @@ def main():
     plan.add_argument("--job-name", required=True)
     plan.add_argument("--gpu-uuid", required=True)
     plan.add_argument("--backend", choices=("eager", "sdpa"), required=True)
+    plan.add_argument("--mode", choices=("causal", "bidirectional"), default="bidirectional")
     plan.add_argument("--output", type=Path, required=True)
     for name in ("submit", "observe", "worker", "recover-export"):
         command = commands.add_parser(name, allow_abbrev=False)
@@ -793,8 +957,9 @@ def main():
                                  help="recheck all committed training, prediction, and metric file identities")
     args = parser.parse_args()
     if args.command == "plan":
-        value = plan_fields(args.run_commit, args.job_name, args.gpu_uuid, args.backend, sha(SNAPSHOT / "SOURCE.sha256"))
-        source_files(SNAPSHOT, value["snapshot_manifest_sha256"])
+        value = plan_fields(args.run_commit, args.job_name, args.gpu_uuid, args.backend,
+                            sha(SNAPSHOT / "SOURCE.sha256"), args.mode)
+        source_files(SNAPSHOT, value["snapshot_manifest_sha256"], args.mode)
         install_immutable(args.output, value)
         print(json.dumps({"plan": str(args.output), "plan_sha256": sha(args.output)}, indent=2))
     else:

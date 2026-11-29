@@ -27,6 +27,7 @@ from .identity import (
     tokenizer_identity, verify_base_model, source_identity, write_adapter_identity,
     verify_adapter_identity, verify_execution_profile,
 )
+from .policy import require_preflight_destination
 from ..a0_beauty.single_gpu_training import (
     execution_schedule, build_serial_sampler, reconstruct_serial_epoch, audit_serial_epoch,
 )
@@ -162,8 +163,7 @@ def main():
     if a.boundary_preflight:
         require(not (a.formal_plan or a.formal_authorization or a.formal_authorization_sha256),
                 "the bounded preflight has a separate output scope and no formal gate")
-        require(not any(part.startswith("formal-b-") for part in Path(a.output).resolve().parts),
-                "the bounded preflight cannot write a formal B output")
+        require_preflight_destination(a.output)
     else:
         from .formal import verify_training_launch
 
@@ -644,7 +644,18 @@ def main():
                       history_sid_mask_sha256=hashlib.sha256(inputs['history_sid_mask'].cpu().numpy().tobytes()).hexdigest(),
                       history_tokens_per_row=inputs['history_sid_mask'].sum(dim=1).tolist(),
                       shape=list(inputs['input_ids'].shape))
-            loss=super().training_step(current,inputs)
+            if a.boundary_preflight and mode == "causal" and self.replay_loader.consumed_total == 1:
+                with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU]) as profile:
+                    loss = super().training_step(current, inputs)
+                kernels = {event.key: event.count for event in profile.key_averages() if
+                           "scaled_dot_product" in event.key or "_efficient_attention" in event.key}
+                require(kernels.get("aten::_scaled_dot_product_efficient_attention", 0) > 0
+                        and kernels.get("aten::_scaled_dot_product_efficient_attention_backward", 0) > 0
+                        and all("flash" not in name and "math" not in name and "cudnn" not in name
+                                for name in kernels), "causal preflight did not use efficient SDPA forward/backward")
+                report["training_dispatch_trace"] = kernels
+            else:
+                loss = super().training_step(current, inputs)
             assert model.base_model.model.temperature == cfg["temperature"]
             if a.boundary_preflight:
                 assert all(value.grad is None for value in model.parameters() if not value.requires_grad)

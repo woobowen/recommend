@@ -1,7 +1,7 @@
-"""Resumable B-only LETTER Beauty generation and frozen Shuffle V2 evaluation."""
+"""Resumable LETTER Beauty generation and frozen Shuffle V2 evaluation."""
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from copy import deepcopy
 import datetime as dt
 import difflib
@@ -20,8 +20,9 @@ import traceback
 from types import SimpleNamespace
 
 from lc_rec.beauty_history_attention.identity import (
-    IDENTITY_FILE, require, tokenizer_identity, verify_adapter_identity, verify_base_model,
+    IDENTITY_FILE, MODES, require, tokenizer_identity, verify_adapter_identity, verify_base_model,
 )
+from lc_rec.beauty_history_attention.policy import require_preflight_destination
 from lc_rec.beauty_history_attention.prediction_store import (
     CHUNK_USERS, CONDITIONS, PREDICTIONS, SPEC, atomically_write_json, fsync_dir, open_store, verify_final,
 )
@@ -39,10 +40,25 @@ REPLAY_SHA = {
 }
 SOURCE_V2 = '1182dfd914c20bd3dc11786587eae6879fba6b9d'
 CHECKPOINT = IDENTITY_FILE
+APRIME_CONFIG = beauty.CONFIG.with_name("a0_beauty_letter_aprime.json")
+BEAUTY_USER_AXIS = "insertion order of frozen Beauty.inter.json"
 
 
 def read(path):
     return json.loads(path.read_text())
+
+
+def verify_aprime_evaluation_config(b_path, aprime_path):
+    config = read(Path(aprime_path))
+    require(config == read(Path(b_path)) | {"user_axis": BEAUTY_USER_AXIS},
+            "A-prime evaluation differs from B beyond the Beauty user-axis description")
+    return config
+
+
+def load_evaluation_config(args):
+    if args.mode == "causal":
+        return verify_aprime_evaluation_config(beauty.CONFIG, args.config)
+    return read(args.config)
 
 
 def frozen_json(config, path):
@@ -128,8 +144,8 @@ def paired_inputs(raw, mask, groups, sid_vocab, replay_row):
     return history, conditions
 
 
-def checkpoint_binding(adapter, baseline, purpose, identities):
-    checkpoint = verify_adapter_identity(adapter, scope=purpose, mode='bidirectional')
+def checkpoint_binding(adapter, baseline, purpose, identities, mode="bidirectional"):
+    checkpoint = verify_adapter_identity(adapter, scope=purpose, mode=mode)
     assert checkpoint['model_revision'] == baseline['model_identity']['revision']
     assert checkpoint['data_identity'] == {kind: entry['sha256'] for kind, entry in identities.items()}
     assert checkpoint['adapter_sha256'] != baseline['adapter_identity']['sha256']
@@ -170,12 +186,13 @@ def load_inference(adapter, report, config, source, author, index):
     return model, tokenizer
 
 
-def predict(model, base, tokenizer, source, allowed, ids, mask, history, settings, capture):
+def predict(model, base, tokenizer, source, allowed, ids, mask, history, settings, capture, *, profile_causal=False):
     import torch
     positions = mask.long().cumsum(-1) - 1
     positions.masked_fill_(mask == 0, 1)
     prompt_length = ids.shape[1]
     boundary, decodes = {}, []
+    inspected_masks = []
 
     def before_forward(module, positional, named):
         seen = named['input_ids']
@@ -208,6 +225,18 @@ def predict(model, base, tokenizer, source, allowed, ids, mask, history, setting
             decodes.append({'cache_length': cache_length, 'position_ids': position_ids[:, 0].tolist(),
                             'history_length': seen_history.shape[1], 'query_length': seen.shape[1]})
 
+    def verify_native_mask(module, positional, named):
+        bias = named['attention_mask']
+        assert bias.ndim == 4 and bias.shape[:2] == (20, 1)
+        query_length, key_length = bias.shape[-2:]
+        key = torch.arange(key_length, device=bias.device)
+        valid_keys = torch.nn.functional.pad(mask.bool(), (0, key_length - prompt_length), value=True)
+        allowed_edges = valid_keys[:, None, None, :] & (key[None, :] <= key[-query_length:, None])
+        assert torch.equal(bias.eq(0), allowed_edges.expand_as(bias))
+        assert (bias <= 0).all()
+        inspected_masks.append({'shape': list(bias.shape), 'dtype': str(bias.dtype),
+                                'allowed_edges_per_beam': int(allowed_edges.sum().item())})
+
     with ExitStack() as stack:
         if capture:
             embedding = model.get_input_embeddings()
@@ -220,15 +249,31 @@ def predict(model, base, tokenizer, source, allowed, ids, mask, history, setting
 
             stack.callback(embedding.register_forward_hook(verify_lookup).remove)
         stack.callback(base.register_forward_pre_hook(before_forward, with_kwargs=True).remove)
+        if profile_causal:
+            assert capture
+            layer = base.model.layers[0].self_attn
+            stack.callback(layer.register_forward_pre_hook(verify_native_mask, with_kwargs=True).remove)
+            profiler = torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU,
+                                                          torch.profiler.ProfilerActivity.CUDA])
+        else:
+            profiler = nullcontext()
         tick = time.monotonic()
-        generated = model.generate(input_ids=ids, attention_mask=mask, history_sid_mask=history,
-                                   prefix_allowed_tokens_fn=allowed, **settings)
-        torch.cuda.synchronize()
+        with profiler:
+            generated = model.generate(input_ids=ids, attention_mask=mask, history_sid_mask=history,
+                                       prefix_allowed_tokens_fn=allowed, **settings)
+            torch.cuda.synchronize()
         elapsed = time.monotonic() - tick
     assert boundary
     if capture:
         assert len(decodes) == 4 and boundary['lookup_exact']
         boundary['decodes'] = decodes
+    if profile_causal:
+        operators = {event.key: event.count for event in profiler.key_averages()
+                     if any(k in event.key.lower() for k in ('softmax', 'bmm', 'sdpa', 'attention'))}
+        assert operators.keys() >= {'aten::_softmax', 'aten::bmm'}
+        assert all('scaled_dot_product' not in name and 'efficient_attention' not in name for name in operators)
+        assert len(inspected_masks) == 5
+        boundary['native_causal_probe'] = {'operators': operators, 'first_layer_masks': inspected_masks}
     input_ids = ids[0].tolist()
     predictions = generated.sequences.cpu().tolist()
     scores = generated.sequences_scores.float().cpu().tolist()
@@ -249,32 +294,40 @@ def predict(model, base, tokenizer, source, allowed, ids, mask, history, setting
     return candidates, sorted(range(20), key=scores.__getitem__, reverse=True), elapsed, boundary
 
 
-def _require_preflight_destination(output):
-    require(not any(part.startswith("formal-b-") for part in output.resolve().parts),
-            "bounded preflight cannot write a formal B output")
+def _require_no_formal_args(args):
+    require(args.plan is None and args.formal_authorization is None
+            and args.formal_authorization_sha256 is None, "formal gate arguments are only used for formal runs")
+
+
+def _authorized_plan(args):
+    from lc_rec.beauty_history_attention.formal import verify_gate
+
+    require(args.plan is not None and args.formal_authorization is not None and args.formal_authorization_sha256,
+            "formal evaluation requires the reviewed plan and distinct user authorization")
+    plan = verify_gate(args.plan, args.formal_authorization, args.formal_authorization_sha256)
+    require(args.mode == plan["mode"], "attention mode differs from the authorized plan")
+    require(args.config.resolve() == Path(plan["evaluation_config"]).resolve()
+            and args.replay_dir.resolve() == Path(plan["replay_dir"]).resolve(),
+            "evaluation configuration or replay path differs from the authorized plan")
+    return plan
 
 
 def _formal_generation_guard(args):
     if args.purpose == "preflight":
-        _require_preflight_destination(args.output)
-        require(args.plan is None and args.formal_authorization is None
-                and args.formal_authorization_sha256 is None, "formal gate arguments are only used for formal B")
+        require_preflight_destination(args.output)
+        _require_no_formal_args(args)
         require(args.sample_budget is None or 1 <= args.sample_budget <= MAX_PREFLIGHT_USERS,
                 "preflight sample size exceeds the bounded budget")
         require(args.stop_after_chunks is None or args.stop_after_chunks > 0, "invalid preflight stop trigger")
+        require(args.mode != "causal" or args.backend == "eager", "A-prime preflight uses native eager generation")
         return None
-    require(args.plan is not None and args.formal_authorization is not None
-            and args.formal_authorization_sha256, "formal B generation requires the reviewed plan and distinct user authorization")
     require(args.sample_budget is None and args.stop_after_chunks is None and args.chunk_users == CHUNK_USERS,
-            "formal B uses only the complete canonical assignment and fixed checkpoint granularity")
-    from lc_rec.beauty_history_attention.formal import verify_gate, verify_selected_adapter
+            "formal generation uses only the complete canonical assignment and fixed checkpoint granularity")
+    from lc_rec.beauty_history_attention.formal import verify_selected_adapter
 
-    plan = verify_gate(args.plan, args.formal_authorization, args.formal_authorization_sha256)
+    plan = _authorized_plan(args)
     require(args.run_commit == plan["run_commit"] and args.backend == plan["backend"],
             "generation snapshot or backend differs from the authorized plan")
-    require(args.config.resolve() == Path(plan["evaluation_config"]).resolve()
-            and args.replay_dir.resolve() == Path(plan["replay_dir"]).resolve(),
-            "generation configuration or replay path differs from the authorized plan")
     require(args.output.resolve() == Path(plan["output_root"]) / "generation",
             "formal generation output differs from the authorized plan")
     require(args.max_seconds == plan["budgets"]["generation_seconds"]
@@ -284,11 +337,12 @@ def _formal_generation_guard(args):
     return frozen.sha(args.plan)
 
 
-def verify_completed_generation(root, run_commit, adapter, backend):
-    """Formal phase reuse validates its merged files and the same selected B manifest."""
+def verify_completed_generation(root, run_commit, adapter, backend, *, mode="bidirectional"):
+    """Formal phase reuse validates its merged files and the selected adapter manifest."""
     report = verify_final(root)
     require(report["status"] == "PASS" and report["purpose"] == "formal", "formal generation is incomplete")
     require(report["RUN_COMMIT"] == run_commit and report["backend"] == backend
+            and report["history_attention"]["mode"] == report["prediction_binding"]["mode"] == mode
             and report["checkpoint_manifest_sha256"] == frozen.sha(Path(adapter) / CHECKPOINT),
             "generation completion differs from active model identity")
     return report
@@ -312,7 +366,7 @@ def generate(args):
     require(1 <= args.chunk_users <= CHUNK_USERS, "invalid generation chunk user count")
     # No CUDA import, output directory, or model load before the formal gate.
     plan_sha = _formal_generation_guard(args)
-    config = read(args.config)
+    config = load_evaluation_config(args)
     baseline = config["baseline"]
     output = args.output.absolute()
     source_file = Path(baseline["entry"])
@@ -331,12 +385,12 @@ def generate(args):
     assert core.canonical_sha256(single) == sampler["assignment_sha256"]
     capture = args.purpose == "preflight"
     assignment = preflight_rows(manifest_rows, args.sample_budget) if capture else single
-    checkpoint = checkpoint_binding(args.adapter, baseline, args.purpose, identities)
+    checkpoint = checkpoint_binding(args.adapter, baseline, args.purpose, identities, args.mode)
     checkpoint_sha = frozen.sha(args.adapter / CHECKPOINT)
     require(capture or checkpoint["run_commit"] == args.run_commit,
-            "formal B must use the selected adapter from the same run snapshot")
+            "formal generation must use the selected adapter from the same run snapshot")
     require(frozen.sha(args.adapter / CHECKPOINT) == checkpoint_sha,
-            "selected B adapter identity changed during verification")
+            "selected adapter identity changed during verification")
     versions = {package: importlib.metadata.version(package) for package in baseline["versions"]}
     assert versions == baseline["versions"]
     evaluator_sha = frozen.sha(args.config)
@@ -450,9 +504,12 @@ def generate(args):
                             generated_rows = {}
                             for mode, (ids, evidence) in conditions.items():
                                 ids_tensor = torch.tensor([ids], dtype=inputs["input_ids"].dtype, device="cuda:0")
+                                profile_causal = capture and args.mode == "causal" and mode == "normal" and i == assignment[0]
                                 candidates, order, seconds, boundary = predict(
                                     model, base, tokenizer, source, allowed, ids_tensor, mask_tensor, history_tensor,
-                                    settings, capture)
+                                    settings, capture, profile_causal=profile_causal)
+                                if profile_causal:
+                                    report["native_causal_probe"] = boundary["native_causal_probe"]
                                 assert boundary["input_sha256"] == evidence["shuffled_sha256"]
                                 assert all(boundary[k] == evidence[k]
                                            for k in ("attention_mask_sha256", "history_sid_mask_sha256"))
@@ -489,6 +546,16 @@ def generate(args):
                 for mode in CONDITIONS
             }
             report["generated_this_attempt"] = len(assignment) - report["reused_users"]
+            if args.mode == "causal":
+                runtime = report["attention_runtime"]
+                count = report["generated_this_attempt"] * len(CONDITIONS)
+                dtypes = {"torch.bfloat16": 5 * count} if count else {}
+                require(runtime["backend"] == "native_eager" and runtime["bidirectional_mask_calls"] == 0
+                        and runtime["prefill_calls"] == count and runtime["cached_calls"] == 4 * count
+                        and runtime["mask_calls"] == runtime["cache_reorders"] == 5 * count
+                        and runtime["layer_count"] == 32 and runtime["layer_calls"] == 160 * count
+                        and runtime["q1_calls"] == 128 * count and runtime["native_mask_dtypes"] == dtypes,
+                        "A-prime runtime does not match five-condition native causal beam generation")
             report["committed_chunks"] = len(chunks)
             report["gpu_peak_allocated_bytes"] = torch.cuda.max_memory_allocated()
             report["gpu_peak_reserved_bytes"] = torch.cuda.max_memory_reserved()
@@ -589,7 +656,7 @@ def _metrics_inventory(root, *, sync=False):
     return members
 
 
-def verify_completed_metrics(root, generation_root, run_commit):
+def verify_completed_metrics(root, generation_root, run_commit, *, mode="bidirectional"):
     root = Path(root)
     generation = verify_final(generation_root)
     require(root.is_dir() and not root.is_symlink(), "evaluation output unavailable")
@@ -601,6 +668,7 @@ def verify_completed_metrics(root, generation_root, run_commit):
     summary = read(root / "summary.json")
     require(summary["status"] == "PASS_V2_EVALUATION" and generation["purpose"] == "formal"
             and generation["RUN_COMMIT"] == run_commit
+            and generation["history_attention"]["mode"] == generation["prediction_binding"]["mode"] == mode
             and summary["run_commit"] == summary["evaluation_commit"] == run_commit
             and summary["generation_sha256"] == frozen.sha(Path(generation_root) / "final" / "generation.json")
             and summary["generation_completion_sha256"] == frozen.sha(Path(generation_root) / "final" / "completion.json")
@@ -609,15 +677,54 @@ def verify_completed_metrics(root, generation_root, run_commit):
     return summary
 
 
+def _formal_metrics_guard(args):
+    if args.purpose == "preflight" or (args.mode == "bidirectional" and args.plan is None):
+        # Retain the historical B CLI while keeping ungated evaluation outside
+        # A-prime's formal generation, metrics, and attempt namespace.
+        if args.purpose == "preflight":
+            require_preflight_destination(args.output)
+        else:
+            for path in (args.output, args.predictions):
+                require(not any(part.startswith("formal-a-prime-")
+                                for candidate in (path.absolute(), path.resolve()) for part in candidate.parts),
+                        "A-prime formal evaluation requires the authorized causal plan")
+        _require_no_formal_args(args)
+        require(args.attempt is None, "an evaluation attempt requires the formal plan")
+        return None
+    plan = _authorized_plan(args)
+    require(type(args.attempt) is int and 1 <= args.attempt <= 99, "formal metrics require a valid attempt")
+    root = Path(plan["output_root"])
+    require(args.predictions.resolve() == root / "generation" and
+            args.output.resolve() == root / f"attempt-r{args.attempt}" / "metrics" and
+            args.evaluation_commit == plan["run_commit"],
+            "metrics input, output, or source differs from the authorized attempt")
+    return plan
+
+
+def _verify_formal_metrics_selection(args, plan, generation):
+    from lc_rec.beauty_history_attention.formal import read_record, verify_selected_adapter
+
+    root = Path(plan["output_root"])
+    receipt, _ = read_record(root / "training-result.json")
+    checkpoint = verify_selected_adapter(plan, Path(receipt["adapter"]))
+    binding = generation["prediction_binding"]
+    require(binding["plan_sha256"] == frozen.sha(args.plan) and
+            binding["evaluation_config_sha256"] == plan["evaluation_config_sha256"] and
+            binding["mode"] == plan["mode"] and generation["backend"] == binding["backend"] == plan["backend"] and
+            generation["history_attention"] == checkpoint and
+            binding["checkpoint_manifest_sha256"] == receipt["adapter_manifest_sha256"] and
+            generation["checkpoint_manifest_sha256"] == receipt["adapter_manifest_sha256"],
+            "metrics do not use the generation produced by the authorized selected adapter")
+
+
 def metrics(args):
-    if args.purpose == "preflight":
-        _require_preflight_destination(args.output)
     """Verify saved preflight output or compute the full frozen metrics and paired statistics."""
     require(not sys.flags.optimize, "Python optimization disables verified evaluation guards")
+    plan = _formal_metrics_guard(args)
     assert os.environ.get("CUDA_VISIBLE_DEVICES") == ""
     started = time.monotonic()
     check_commit(args.evaluation_commit)
-    config = read(args.config)
+    config = load_evaluation_config(args)
     durable = os.path.lexists(args.predictions / SPEC)
     if durable:
         generation = verify_final(args.predictions)
@@ -635,9 +742,11 @@ def metrics(args):
     assert generation["allowed_callback_sha256"] == baseline["allowed_callback_sha256"]
     assert generation["model"] == baseline["model_identity"]
     assert generation["history_attention"]["checkpoint_purpose"] == purpose
-    assert generation["history_attention"]["mode"] == "bidirectional"
+    assert generation["history_attention"]["mode"] == args.mode
     assert generation["history_attention"]["adapter_sha256"] == generation["adapter_files"]["adapter_model.bin"]["sha256"]
     assert generation["checkpoint_manifest_sha256"] == generation["adapter_files"][CHECKPOINT]["sha256"]
+    if plan is not None:
+        _verify_formal_metrics_selection(args, plan, generation)
     audit, rows, sampler = read_replay(args.replay_dir, config)
     sample_budget = generation.get("prediction_binding", {}).get("sample_budget")
     if durable:
@@ -649,6 +758,8 @@ def metrics(args):
     sid_ids = set(audit["token_ids"].values())
     original_config = frozen_json(config, Path(config["normal_evaluation_config"]))
     assert original_config["user_axis_sha256"] == config["user_axis_sha256"]
+    if args.mode == "causal":
+        original_config["user_axis"] = config["user_axis"]
     run_commit = generation["RUN_COMMIT"]
     check_commit(run_commit)
     if durable:
@@ -764,10 +875,14 @@ def main():
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('generate', 'metrics'):
         sub = commands.add_parser(name, allow_abbrev=False)
-        sub.add_argument('--config', type=Path, default=beauty.CONFIG)
+        sub.add_argument('--config', type=Path)
         sub.add_argument('--replay-dir', type=Path, default=REPLAY_DIR)
         sub.add_argument('--output', type=Path, required=True)
         sub.add_argument('--purpose', required=True, choices=('preflight', 'formal'))
+        sub.add_argument('--mode', choices=sorted(MODES), default='bidirectional')
+        sub.add_argument('--plan', '--formal-plan', type=Path)
+        sub.add_argument('--formal-authorization', type=Path)
+        sub.add_argument('--formal-authorization-sha256')
         if name == 'generate':
             sub.add_argument('--adapter', type=Path, required=True)
             sub.add_argument('--run-commit', required=True)
@@ -776,15 +891,15 @@ def main():
             sub.add_argument('--sample-budget', type=int)
             sub.add_argument('--chunk-users', type=int, default=CHUNK_USERS)
             sub.add_argument('--stop-after-chunks', type=int)
-            sub.add_argument('--plan', type=Path)
-            sub.add_argument('--formal-authorization', type=Path)
-            sub.add_argument('--formal-authorization-sha256')
         else:
             sub.add_argument('--predictions', type=Path, required=True)
             sub.add_argument('--evaluation-commit', required=True)
+            sub.add_argument('--attempt', type=int)
     if sys.flags.optimize:
         parser.error('Python optimization disables the verified replay guards')
     args = parser.parse_args()
+    if args.config is None:
+        args.config = APRIME_CONFIG if args.mode == 'causal' else beauty.CONFIG
     (generate if args.command == 'generate' else metrics)(args)
 
 
