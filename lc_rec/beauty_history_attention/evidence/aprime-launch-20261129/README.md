@@ -18,3 +18,7 @@ A′ 于 2026-11-29 11:18:44（America/New_York）在 new-server 启动。此记
 | 计划与启动入口 | `/data/bwwu/lc-rec/beauty-history-attention-20261127/aprime-input-63682a62453219029f04919bac24a440baea1c0e/` |
 
 已有服务器权限的复核者可在上述计划目录用 `bash formal-entry.sh 63682a62453219029f04919bac24a440baea1c0e observe 1` 只读查询原 attempt。重连回执核对了正式请求身份。 [重连原始查询](formal-reconnect-r1.json)
+
+## 首个 30 分钟
+
+截至 2026-11-29 11:49:00（America/New_York），原 attempt 持续运行，已记录第 250／8,214 次 optimizer update。第 15 至 30 分钟的实测区间速率约为 0.147 update/s，最新日志 loss 3.7584，gradient norm 2.9266。物理卡 1 使用 18,862 MiB，工作盘可用 2,573,889,138,688 字节。B 的初始化、数据流及评价对照依据见同目录技术说明。正式结果以原 job 终态为准。 [首次更新](formal-first-update-r1.json) · [15 分钟](formal-observe-T15-r1.json) · [30 分钟](formal-observe-T30-r1.json) · [方法](method-evidence.md)

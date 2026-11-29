@@ -1,14 +1,18 @@
-# LETTER Beauty 历史 SID 双向注意力
+# LETTER Beauty 历史 SID 注意力对照
+
+## A′ 严格因果对照
+
+A′ 于 2026-11-29 11:18:44（America/New_York）启动。从相同预训练基座独立微调，在 B 的 BF16 efficient SDPA 与原生 eager 路径中选择 causal 模式，使用同一 Beauty 官方 SID、样本构造、五条件 replay 和评价。正式入口绑定本次计划、用户授权和内部及非作者审核。 [正式启动与查询入口](evidence/aprime-launch-20261129/README.md) · [方法与对照证据](evidence/aprime-launch-20261129/method-evidence.md)
 
 ## 正式 B 结果
 
-B 已完成 8,214 次更新、四次完整验证及五条件各 22,363 用户的全量生成和评价，网页二审通过。A′ 尚未运行，双组研究状态为 PARTIAL。 [正式结果、运行证据与原件入口](evidence/formal-results-20261129/README.md)
+B 已完成 8,214 次更新、四次完整验证及五条件各 22,363 用户的全量生成和评价，网页二审通过。[正式结果、运行证据与原件入口](evidence/formal-results-20261129/README.md)
 
 ## 正式 B 启动与初始观察
 
 2026-11-27 首次正式 B 使用冻结快照 `f35a06132c9a969b04b782f8d98f32de966da947` 和固定计划，通过独立网页二审及用户授权门禁进入服务器 Beauty runner。正式提交、真实训练的首个约 30 分钟、非作者审核及后续查询入口见 [正式启动和观察记录](evidence/formal-launch-20261127/README.md)。
 
-## 正式前准备（历史记录）
+## B 正式前准备（历史记录）
 
 正式计划只运行 B。旧 A 的已发布结果作为历史参考。A′ 配置留作以后独立讨论，正式链没有 A′ 阶段，也不以 A′ 作为 B 的执行条件。B 的 Normal 和四种 Shuffle 使用同一个按完整验证 loss 选中的 B adapter。研究目标是测量历史 SID 双向可见性对推荐和扰动敏感性的影响。Normal 与旧 A 的距离只作为结果和诊断线索。
 
@@ -138,7 +142,3 @@ B 的双向诊断使用真实输入，以第一层和末层 rotated Q/K/V 计算
 旧 FastChat 记录 64 次 FA2 varlen forward，32 次实际 deterministic backward。新 causal 记录 64 次 efficient SDPA forward，32 次 efficient backward。所有有效位置 logits 最大差 6.734375、RMS 0.31655。40 个监督位置有 31 个 top1 相同，原／新 CE 为 12.88660717010498／12.908281326293945。Embedding、LoRA-B 和 head 梯度的相对 L2 差分别约 17.55%、24.35%、6.81%。初始化 LoRA-B 为零，两条路径的 LoRA-A 梯度也为零。完整 450 张量逐项数值保留在诊断记录。
 
 差异发生在两套不同的实际 causal 数值路径。旧 FA2 先变长去 padding，使用原 FA2 deterministic backward。新路径按同一可见性在带显式 padding mask 的 BF16 张量上做 efficient SDPA。相同源权重、字节一致的样本、相同 loss 和 RNG 起点排除了这些设置发生变化。诊断未逐层拆分 fused 归约舍入、8-bit 投影对数值的传播及执行顺序效应，也未证明两个后端逐点数值等价。这些实测差异与旧推理候选差异共同决定 A′ 对严格归因的必要性。
-
-## A′ 严格因果对照
-
-A′ 从相同预训练基座独立微调，在 B 的 BF16 efficient SDPA 与原生 eager 路径中选择 causal 模式，使用同一 Beauty 官方 SID、样本构造、五条件 replay 和评价。正式入口采用独立计划、用户授权及本次两份审核回执。 [任务和启动证据](evidence/aprime-launch-20261129/README.md)
