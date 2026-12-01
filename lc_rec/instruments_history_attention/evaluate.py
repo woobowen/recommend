@@ -39,7 +39,9 @@ def read_replay(root, config):
     audit, shard = shared.read(files["audit.json"]), shared.read(s.SHARD)
     with files["inputs.jsonl"].open() as stream:
         rows = [json.loads(row) for row in stream]
-    require(audit["status"] == "PASS_CPU_V2_FULL" and audit["dataset"] == "Instruments"
+    require(audit["status"] == "PASS_CPU_V2_FULL" and audit.get("dataset", "Instruments") == "Instruments"
+            and audit["items"] == s.PROFILE.items and audit["unique_sids"] == s.PROFILE.distinct_sids
+            and audit["history_groups"] == config["groups"]
             and audit["protocol"] == core.PROTOCOL and shard["status"] == "PASS_SINGLE_SHARD_CPU"
             and len(rows) == audit["users"] == shard["users"] == config["users"]
             and audit["user_axis_sha256"] == config["user_axis_sha256"]

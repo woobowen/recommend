@@ -67,6 +67,9 @@ def runtime_files(plan):
              "config_bidirectional.json", "compare.py")
     require({f"lc_rec/instruments_history_attention/{name}" for name in names} <= files.keys(),
             "Instruments runtime absent from source manifest")
+    deployed = {p.relative_to(s.SNAPSHOT).as_posix() for p in (s.SNAPSHOT / "lc_rec").rglob("*")
+                if p.is_file() or p.is_symlink()}
+    require(deployed == files.keys(), "deployment includes files outside the frozen source manifest")
     return files
 
 
@@ -180,6 +183,28 @@ def previous_attempts(args, plan_digest, auth_digest):
     return remaining
 
 
+def verify_inputs():
+    from . import compare
+
+    verify_assets(s.DATA, s.PROFILE)
+    verify_base_model(s.MODEL)
+    config = evaluate.load_config(argparse.Namespace(config=s.EVAL_CONFIG))
+    evaluate.read_replay(s.REPLAY, config)
+    baseline = config["baseline"]
+    dependencies = [baseline["entry"], *[config[key] for key in (
+        "normal_evaluation_config", "frozen_metrics", "official_cce")],
+        str(Path(baseline["normal_test_dir"]) / "rank0.json")]
+    expected = {row["path"]: row["sha256"] for row in config["files"]}
+    for value in [*dependencies, *[row["path"] for row in baseline["author_sources"].values()]]:
+        require(sha(value) == expected[value], f"historical evaluation dependency changed: {value}")
+    compare.historical_table(s.HISTORY_RESULTS)
+    manifest, _ = read_record(s.HISTORY_RESULTS / "review-export-manifest.json")
+    for name, claim in manifest["array_files"].items():
+        require(Path(name).name == name, "historical export array name")
+        compare.checked_file(s.HISTORY_EXPORT / name, claim)
+    compare.checked_file(s.HISTORY_EXPORT / "beam_dictionary.json", manifest["beam_dictionary"])
+
+
 def submit(args):
     plan, plan_sha, auth_sha, web, web_sha = approval(args)
     identity = {"plan_sha256": plan_sha, "authorization_sha256": auth_sha}
@@ -193,9 +218,7 @@ def submit(args):
         require(not (OUTPUT / "complete.json").exists(), "the full series has already completed")
         timeout = previous_attempts(args, plan_sha, auth_sha)
         refresh(args.attempt)
-        verify_assets(s.DATA, s.PROFILE)
-        verify_base_model(s.MODEL)
-        evaluate.read_replay(s.REPLAY, evaluate.load_config(argparse.Namespace(config=s.EVAL_CONFIG)))
+        verify_inputs()
         OUTPUT.mkdir(exist_ok=True)
         install_immutable(OUTPUT / "launch.json", identity)
         inputs = [(s.SNAPSHOT / path, digest) for path, digest in files.items()] + [
