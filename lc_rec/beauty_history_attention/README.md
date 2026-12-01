@@ -1,5 +1,9 @@
 # LETTER Beauty 历史 SID 注意力对照
 
+## A′／B 正式结果
+
+A′ 已完成 8,214 次更新、四次完整验证及五条件全量生成和比较。正式结果、全量复算、配对效应和实验后审核见固定结果目录。 [正式结果](evidence/aprime-results-20261201/README.md)
+
 ## A′ 严格因果对照
 
 A′ 于 2026-11-29 11:18:44（America/New_York）启动。从相同预训练基座独立微调，在 B 的 BF16 efficient SDPA 与原生 eager 路径中选择 causal 模式，使用同一 Beauty 官方 SID、样本构造、五条件 replay 和评价。正式入口绑定本次计划、用户授权和内部及非作者审核。 [正式启动与查询入口](evidence/aprime-launch-20261129/README.md) · [方法与对照证据](evidence/aprime-launch-20261129/method-evidence.md)
