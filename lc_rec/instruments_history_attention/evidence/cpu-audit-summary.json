@@ -1,0 +1,217 @@
+{
+  "status": "PASS_INSTRUMENTS_CPU_AUDIT",
+  "started_utc": "2026-12-01T16:32:23.020235+00:00",
+  "ended_utc": "2026-12-01T16:38:37.611456+00:00",
+  "dataset_counts": {
+    "users": 24772,
+    "items": 9922,
+    "interactions": 206153,
+    "layer_counts": [
+      150,
+      256,
+      256,
+      256
+    ]
+  },
+  "test": {
+    "users_per_condition": 24772,
+    "visible_item_groups_per_condition": 172929,
+    "actual_historical_input_sequences_equal": 123860,
+    "canonical_token_hashes_in_user_axis": {
+      "normal": "2d3a21c9dbccf9507a28f3945bb1dafdf4b07b8391ef00bf067c4ec4cb5a6b08",
+      "shuffle2": "ee5b4b1af227767909d9b7afa8a7a30c609dea1edb72c395c79a5cffa36f1b01",
+      "shuffle3a": "7b28a2d3961d2a90a16895ebc4eca2e6bf8327a018891476a1ef3f9d7f148058",
+      "shuffle3b": "69ab00b0dbe2376f1dcdcce296709a1d4f1fab63ba41fda20b58577cd7648762",
+      "shuffle4": "c237ed7d1a37e8b443dc634cf443b47c0e35915493c91f443dc501303184a39d"
+    },
+    "identity_groups": {
+      "shuffle2": 86483,
+      "shuffle3a": 28935,
+      "shuffle3b": 28935,
+      "shuffle4": 7147
+    },
+    "unchanged_users": {
+      "shuffle2": 714,
+      "shuffle3a": 6,
+      "shuffle3b": 6,
+      "shuffle4": 0
+    },
+    "full_replay_sha256": {
+      "inputs.jsonl": "3acc7910efbbdc86b2676d0c7f383272bd062bbb12a207f09f5b8a73cd00238d",
+      "audit.json": "c800893015935e3a02e2407ae5c0b77d3ded1293821358c940024b346cac2f93",
+      "single_shard": "54c59f21eb89f32e555cfd29a336d49c4ead8380396a98d6d3c36f1ef020af93"
+    },
+    "actual_token_projection_sha256": {
+      "input_token_ids.npy": "f88dbc1e4c4ea98b4b0bf61156abea411e1a0a1c7c48539ed84501cf6ad00dec",
+      "input_nonpadding_tokens.npy": "c27f8b99efc7ece6878c7b78a92fcc916c5f26c77fe857367600821c3a163275"
+    }
+  },
+  "validation": {
+    "examples": 49544,
+    "template_counts": {
+      "0": 2821,
+      "1": 2863,
+      "2": 2878,
+      "3": 2944,
+      "4": 2857,
+      "5": 2936,
+      "6": 3030,
+      "7": 2916,
+      "8": 2958,
+      "9": 2853,
+      "10": 2952,
+      "11": 2973,
+      "12": 2934,
+      "13": 2916,
+      "14": 2871,
+      "15": 2924,
+      "16": 2918
+    },
+    "batch_input_and_label_stream_sha256": "124c29875b9c17b12a01f400fa4df5ff3df84fe91b9f232c6e781ce25c08cc8a",
+    "historical_rank_last_batches": [
+      [
+        49536,
+        49537,
+        49538,
+        49539,
+        49540,
+        49541,
+        49542,
+        49543
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    ],
+    "historical_final_gather_keeps": 8,
+    "historical_final_gather_drops": 8,
+    "single_rank_last_batch_needs_padding": false
+  },
+  "training": {
+    "schedule": {
+      "world_size": 1,
+      "logical_historical_ranks": 2,
+      "micro_batch_size": 8,
+      "gradient_accumulation_steps": 8,
+      "global_batch": 64,
+      "epochs": 4,
+      "author_rows": 131837,
+      "full_epoch_serial_rows": 131840,
+      "tail_repeat_rows": 3,
+      "full_epoch_microbatches": 16480,
+      "per_epoch_microbatches": 16480,
+      "epoch_steps": [
+        2060,
+        4120,
+        6180,
+        8240
+      ],
+      "max_steps": 8240,
+      "preflight_only": false,
+      "short_epoch_global_rows": null,
+      "loss_weighting": "Each unchanged eight-example native microbatch loss contributes 1/8; this equals its historical 1/4 accumulation times1/2 rank-average weight. Native response-token reduction inside each microbatch remains unchanged; no global-token-mean or floating-trajectory equivalence is claimed.",
+      "numerical_equivalence_to_two_gpus_claimed": false
+    },
+    "warmup": 83,
+    "boundaries": {
+      "full_length": 164,
+      "real_history_sid_tokens": 80,
+      "new_bidirectional_edges": 3160,
+      "forced_right_truncation_length": 133,
+      "forced_truncation_kept_history_sid_tokens": 78
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "distinct_rows": 131837,
+        "repeat_rows": 3,
+        "rank_order_sha256": [
+          "4582bfafd77d1988e27b3cfc91733eee5fa27c883db74de44f6b7300de9937b9",
+          "bcd222714e8596f0f474a5c41c008817077020bad37735ded37f33fe5fbd0643"
+        ],
+        "training_execution_verified_microbatches": [
+          8240,
+          8240
+        ],
+        "archive_lengths": [
+          48,
+          48
+        ],
+        "checkpoint_rng": [
+          null,
+          null
+        ]
+      },
+      {
+        "epoch": 2,
+        "distinct_rows": 131837,
+        "repeat_rows": 3,
+        "rank_order_sha256": [
+          "f4f39014d0c28411a8ae19133c5f0462cdf6808ba3570149fbc6420c98656166",
+          "3a4d511c102b923da9e1edeb5a0110e9ce45441852b0513e81d4c7429d800ca8"
+        ],
+        "training_execution_verified_microbatches": [
+          36,
+          36
+        ],
+        "archive_lengths": [
+          36,
+          36
+        ],
+        "checkpoint_rng": [
+          null,
+          null
+        ]
+      },
+      {
+        "epoch": 3,
+        "distinct_rows": 131837,
+        "repeat_rows": 3,
+        "rank_order_sha256": [
+          "60e868cc866bb29a97b1f43ff223844f93ff39c2e6f514878963110f98819ee5",
+          "60c84dbcd9745c51999680dcb8beb6b7a94e1ff08feb705c63bc195ee88c33e1"
+        ],
+        "training_execution_verified_microbatches": [
+          36,
+          36
+        ],
+        "archive_lengths": [
+          36,
+          36
+        ],
+        "checkpoint_rng": [
+          true,
+          true
+        ]
+      },
+      {
+        "epoch": 4,
+        "distinct_rows": 131837,
+        "repeat_rows": 3,
+        "rank_order_sha256": [
+          "4fc5531b38b32fb744a46697153460a3e967a0171cdb5f1edd1a4042f78d4a01",
+          "24d680bcd355f9739da4fd370c9386673a7a14764f7eefe7e22cf5d32c69b45c"
+        ],
+        "training_execution_verified_microbatches": [
+          36,
+          36
+        ],
+        "archive_lengths": [
+          36,
+          36
+        ],
+        "checkpoint_rng": [
+          true,
+          true
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "measurement_scope": "real RTX 4090, original model and Instruments samples in bounded pilot",
+  "observed": {
+    "gpu_device_seconds_training_and_generation": [
+      1133.949702,
+      509.26572
+    ],
+    "superseded_generation_snapshot_seconds": 515.383247,
+    "gpu_device_seconds_total": 2158.598669,
+    "microbatch_count": 80,
+    "after_first_microbatch_in_each_epoch_median_seconds": 0.9646008969284594,
+    "after_first_microbatch_in_each_epoch_p90_seconds": 1.057327593676746,
+    "validation_subset_examples": 32,
+    "validation_wall_seconds_by_epoch": [
+      1.2215,
+      1.3422,
+      1.2649,
+      1.0478
+    ],
+    "checkpoint_wall_seconds_by_epoch": [
+      100.70998188667,
+      90.88413965795189,
+      106.19065524451435,
+      95.96550437901169
+    ],
+    "per_condition_synchronized_generation_seconds": {
+      "normal": 11.102536339312792,
+      "shuffle2": 10.056460719555616,
+      "shuffle3a": 10.062629014253616,
+      "shuffle3b": 9.963131253607571,
+      "shuffle4": 9.95608941372484
+    },
+    "generation_user_conditions": 80,
+    "prediction_jsonl_bytes_for_sample": 1592024,
+    "max_checkpoint_bytes": 19252669367,
+    "training_peak_allocated_bytes": 14769125376,
+    "training_peak_reserved_bytes": 20866662400,
+    "generation_peak_allocated_bytes_final_process": 19331293184,
+    "generation_peak_reserved_bytes_final_process": 24729616384,
+    "generation_probe_peak_reserved_bytes": 19893583872,
+    "cpu_pilot_wall_seconds": 9.389208,
+    "device_total_bytes": 25252724736,
+    "current_free_work_volume": "Filesystem                   1B-blocks          Used     Available Use% Mounted on\n/dev/mapper/vg0-lv--data 7937302376448 5364438372352 2492831608832  69% /data\n"
+  },
+  "extrapolation": {
+    "training_updates": 8240,
+    "microbatches": 65920,
+    "validation_rows": 49544,
+    "five_condition_predictions": 123860,
+    "train_apply_median_hours": 17.662914201534456,
+    "train_apply_p90_hours": 19.360843048658637,
+    "validation_linear_hours": 2.097190638888889,
+    "four_checkpoint_writes_hours": 0.10937507810226331,
+    "generation_synchronized_linear_hours": 21.994115546085716,
+    "prediction_jsonl_linear_bytes_pilot_includes_capture": 2464863544,
+    "two_durable_and_one_inflight_checkpoint_bytes": 57758008101,
+    "normal_cpu_evaluation_and_comparison_budget_hours": [
+      0.1,
+      1.0
+    ],
+    "limits": "Pilot strata skew to length extremes; formal persistence, kernel warmup, variability and allocator padding have separate headroom."
+  },
+  "hard_caps": {
+    "training_seconds": 115200,
+    "generation_seconds": 100800,
+    "metrics_seconds": 10800,
+    "chain_seconds": 237600,
+    "monitor_seconds": 900,
+    "minimum_start_free_bytes": 77309411328,
+    "minimum_resume_free_bytes": 25769803776
+  },
+  "stop_conditions": [
+    "runner timeout or stage budget exhausted",
+    "selected GPU conflict",
+    "host or disk reserve exhausted",
+    "invalid input/asset/checkpoint/source identity",
+    "nonfinite training or invalid stage completion"
+  ]
+}
