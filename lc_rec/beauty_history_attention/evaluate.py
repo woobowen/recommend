@@ -373,6 +373,7 @@ class EvaluationProfile:
     derive_metrics: object
     bind_formal_metrics: object
     verify_bidirectional_runtime: bool = False
+    paired_config: Path | None = None
 
 
 def generate(args, profile=None):
@@ -879,7 +880,8 @@ def metrics(args, profile=None):
         old_argv = sys.argv
         try:
             sys.argv = ["lc_rec.shuffle_v2.statistics", "--output", str(output / "paired"),
-                        "--config", str(args.config), *(str(output / mode) for mode in CONDITIONS)]
+                        "--config", str(profile.paired_config or args.config),
+                        *(str(output / mode) for mode in CONDITIONS)]
             statistics.main()
         finally:
             sys.argv = old_argv

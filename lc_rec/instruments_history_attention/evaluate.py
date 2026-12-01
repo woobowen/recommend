@@ -127,7 +127,7 @@ def bind_primary(source, commit, stage):
 
 PROFILE = shared.EvaluationProfile(
     s.PROFILE, s.V2_COMMIT, s.REPLAY_SHA, read_replay, assignments, load_config, generation_guard,
-    metrics_guard, metrics_selection, derive_primary, bind_primary, verify_bidirectional_runtime=True,
+    metrics_guard, metrics_selection, derive_primary, bind_primary, verify_bidirectional_runtime=True, paired_config=s.A_V2_CONFIG,
 )
 
 
