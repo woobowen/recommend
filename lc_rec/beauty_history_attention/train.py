@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Single-GPU training for LETTER Beauty history bidirectionality.
+"""Single-GPU LETTER training with explicit history attention.
 
 Derived from the repository's single-GPU Beauty Trainer. The original LETTER
 model, optimizer behavior and virtual two-rank sample stream are reused.
@@ -21,8 +21,7 @@ import time
 from types import SimpleNamespace
 
 from .identity import (
-    ASSETS, EXPERIMENT_ID, HISTORICAL_COMMIT, HISTORICAL_CONFIG_SHA, IDENTITY_FILE,
-    MODES, NEW_TOKEN_COUNT, VOCAB_SIZE, TRAINABLE_PARAMETERS, EXECUTION_TOPOLOGY,
+    BEAUTY, IDENTITY_FILE, MODES, EXECUTION_TOPOLOGY,
     EXECUTION_PROFILE, atomic_json as write, sha, require, verify_assets,
     tokenizer_identity, verify_base_model, source_identity, write_adapter_identity,
     verify_adapter_identity, verify_execution_profile,
@@ -67,17 +66,17 @@ def approval_json(path, expected_sha256):
     return json.loads(raw)
 
 
-def load_config(path):
+def load_config(path, profile=BEAUTY):
     cfg = json.loads(Path(path).read_text())
-    original_path = Path(__file__).with_name("historical_train_config.json")
-    require(sha(original_path) == HISTORICAL_CONFIG_SHA, "archived LETTER Beauty train config identity")
+    original_path = profile.historical_config
+    require(sha(original_path) == profile.historical_config_sha256, "archived LETTER train config identity")
     expected = json.loads(original_path.read_text())
     mode = cfg.get("mode")
     require(mode in MODES, "invalid attention mode")
-    expected.update(recipe_identity="LETTER Beauty LLaMA-7B LoRA / serialized logical ranks",
+    expected.update(recipe_identity=f"LETTER {profile.dataset} LLaMA-7B LoRA / serialized logical ranks",
                     mode=mode, world_size=1, gradient_accumulation_steps=8, attention_backend="sdpa")
     expected.pop("flash_backward_deterministic")
-    require(cfg == expected, "unexpected change from the historical LETTER Beauty train config")
+    require(cfg == expected, "unexpected change from the historical LETTER train config")
     return cfg
 
 
@@ -91,14 +90,14 @@ def checkpoint_required_files(step):
             prefix+'bf16_zero_pp_rank_0_mp_rank_00_optim_states.pt'}
 
 
-def verify_checkpoint(path, run_commit, config_sha256, mode):
+def verify_checkpoint(path, run_commit, config_sha256, mode, profile=BEAUTY):
     path=Path(path)
     meta=json.loads((path/'complete.json').read_text())
     assert meta['run_commit']==run_commit, 'checkpoint source commit mismatch'
     assert meta['config_sha256']==config_sha256, 'checkpoint effective config mismatch'
-    assert meta['experiment_id']==EXPERIMENT_ID and meta['mode']==mode, 'checkpoint experiment or mode mismatch'
+    assert meta['experiment_id']==profile.experiment_id and meta['mode']==mode, 'checkpoint experiment or mode mismatch'
     assert meta['scope'] in ('PREFLIGHT','FORMAL'), 'checkpoint evidence scope mismatch'
-    assert meta['assets']==ASSETS, 'checkpoint LETTER Beauty assets mismatch'
+    assert meta['assets']==profile.assets, 'checkpoint LETTER assets mismatch'
     assert meta['collective_ranks']==1, 'checkpoint collective rank completion mismatch'
     assert meta['world_size']==1, 'checkpoint world size mismatch'
     assert meta['execution_topology']==EXECUTION_TOPOLOGY, 'checkpoint execution topology mismatch'
@@ -118,7 +117,7 @@ def verify_checkpoint(path, run_commit, config_sha256, mode):
         assert sha(f)==row['sha256'], 'checkpoint file identity mismatch: '+str(relative)
     assert (path/'latest').read_text().strip()=='global_step%d'%meta['global_step']
     assert json.loads((path/'trainer_state.json').read_text())['global_step']==meta['global_step']
-    adapter_identity=verify_adapter_identity(path,scope=meta['scope'],mode=mode,run_commit=run_commit)
+    adapter_identity=verify_adapter_identity(path,scope=meta['scope'],mode=mode,run_commit=run_commit,profile=profile)
     assert adapter_identity['config_sha256']==config_sha256
     return meta
 
@@ -133,7 +132,8 @@ def nosync_source_identity(callable_):
             'signature':str(inspect.signature(original))}
 
 
-def main():
+def main(profile=BEAUTY, verify_launch=None, check_preflight=require_preflight_destination):
+    """Run the same training implementation against a pinned LETTER dataset."""
     global FAILURE_OUTPUT
     require(not sys.flags.optimize, "training requires all runtime checks")
     p = argparse.ArgumentParser(description=__doc__)
@@ -150,7 +150,7 @@ def main():
     a = p.parse_args()
     require(re.fullmatch(r"[a-f0-9]{40}", a.run_commit), "full code commit required")
     require(Path(a.source_root).resolve() == VENDOR, "use the fixed LETTER vendor tree in this snapshot")
-    cfg = load_config(a.config)
+    cfg = load_config(a.config, profile)
     mode = cfg["mode"]
     vendor_identity = dict(zip(VENDOR_HASHES, source_identity([VENDOR / name for name in VENDOR_HASHES])))
     require({name: row["sha256"] for name, row in vendor_identity.items()} == VENDOR_HASHES,
@@ -163,15 +163,15 @@ def main():
     if a.boundary_preflight:
         require(not (a.formal_plan or a.formal_authorization or a.formal_authorization_sha256),
                 "the bounded preflight has a separate output scope and no formal gate")
-        require_preflight_destination(a.output)
+        check_preflight(a.output)
     else:
-        from .formal import verify_training_launch
-
-        authorization = verify_training_launch(a, mode)
+        if verify_launch is None:
+            from .formal import verify_training_launch as verify_launch
+        authorization = verify_launch(a, mode)
     rank = int(os.environ['RANK']); local = int(os.environ['LOCAL_RANK'])
     assert int(os.environ['WORLD_SIZE']) == 1
     require(not a.stop_after_epoch or a.boundary_preflight, "early stop is preflight-only")
-    schedule = execution_schedule(131413, preflight=a.boundary_preflight)
+    schedule = execution_schedule(profile.train_rows, preflight=a.boundary_preflight)
     gas = EXECUTION_PROFILE['gradient_accumulation_steps']
     approval = approval_json(PRECISION_APPROVAL, PRECISION_APPROVAL_SHA)
     require(approval['formal_a_only_bf16_authorized'] is True, "historical precision adaptation identity")
@@ -200,15 +200,15 @@ def main():
     from zero2_partial_state import snapshot as partial_snapshot, save_exclusive, restore as restore_partial
     from trainer_loop_patch import build as build_trainer_loop
     set_seed(42)
-    data_identity = verify_assets(a.data_root)
+    data_identity = verify_assets(a.data_root, profile)
     report = {'status': 'INITIALIZING', 'run_commit': a.run_commit, 'rank': rank,
               'argv': sys.argv, 'cwd': os.getcwd(), 'python': sys.executable,
               'started_utc': dt.datetime.now(dt.timezone.utc).isoformat(),
               'config_sha256': config_sha256, 'precision_approval': approval,
-              'historical_commit': HISTORICAL_COMMIT, 'formal_authorization': authorization,
+              'historical_commit': profile.historical_commit, 'formal_authorization': authorization,
               'mode': mode,
               'versions': versions, 'vendor_identity': vendor_identity, 'probe': a.boundary_preflight}
-    report.update(scope=evidence_scope,experiment_id=EXPERIMENT_ID,world_size=1,
+    report.update(scope=evidence_scope,experiment_id=profile.experiment_id,world_size=1,
         execution_topology=EXECUTION_TOPOLOGY,execution_profile=dict(EXECUTION_PROFILE),
         sample_flow=schedule,gpu_memory_stages=[])
     report['data_identity']=data_identity
@@ -260,7 +260,7 @@ def main():
     da = SimpleNamespace(**cfg)
     da.data_path = str(Path(a.data_root).resolve())
     train, valid = load_datasets(da)
-    assert (len(train), len(valid)) == (131413, 44726)
+    assert (len(train), len(valid)) == (profile.train_rows, profile.valid_rows)
     actual_imports += [inspect.getsourcefile(type(train)),inspect.getsourcefile(type(train.datasets[0])),
                        inspect.getsourcefile(restore_legacy_bnb_state_field),
                        inspect.getsourcefile(install_attention), inspect.getsourcefile(HistoryCollator),
@@ -269,16 +269,16 @@ def main():
     if a.boundary_preflight:
         from torch.utils.data import Subset
         valid=Subset(valid,list(range(32)))
-    tok = LlamaTokenizer.from_pretrained(a.model, model_max_length=2048, padding_side='right', local_files_only=True)
+    tok = LlamaTokenizer.from_pretrained(a.model, model_max_length=cfg['model_max_length'], padding_side='right', local_files_only=True)
     tok.pad_token_id = 0
     sid_tokens = train.datasets[0].get_new_tokens()
     added = tok.add_tokens(sid_tokens)
-    assert added == NEW_TOKEN_COUNT and len(tok) == VOCAB_SIZE
-    report['tokenizer_identity']=tokenizer_identity(tok, sid_tokens)
+    assert added == profile.new_token_count and len(tok) == profile.vocab_size
+    report['tokenizer_identity']=tokenizer_identity(tok, sid_tokens, profile)
     if rank == 0: tok.save_pretrained(out)
     dist.barrier()
-    reloaded_tok=LlamaTokenizer.from_pretrained(out,model_max_length=2048,padding_side='right',local_files_only=True)
-    assert tokenizer_identity(reloaded_tok, sid_tokens)==report['tokenizer_identity'], 'saved tokenizer mapping changed'
+    reloaded_tok=LlamaTokenizer.from_pretrained(out,model_max_length=cfg['model_max_length'],padding_side='right',local_files_only=True)
+    assert tokenizer_identity(reloaded_tok, sid_tokens, profile)==report['tokenizer_identity'], 'saved tokenizer mapping changed'
     del reloaded_tok
     collator = HistoryCollator(Collator(da, tok), tok, sid_tokens)
     model = LETTER.from_pretrained(a.model, load_in_8bit=True, device_map={'':local}, local_files_only=True)
@@ -299,11 +299,11 @@ def main():
     inventory = {n:{'shape':list(v.shape),'dtype_before_ds':str(v.dtype),'requires_grad':v.requires_grad}
                  for n,v in model.named_parameters()}
     names = [n for n,v in model.named_parameters() if v.requires_grad]
-    assert len(names)==450 and sum(v.numel() for v in model.parameters() if v.requires_grad)==TRAINABLE_PARAMETERS
+    assert len(names)==450 and sum(v.numel() for v in model.parameters() if v.requires_grad)==profile.trainable_parameters
     assert all(v.requires_grad == ('lora_' in n or 'modules_to_save.default' in n) for n,v in model.named_parameters())
     for name,value in model.named_parameters():
         if ('embed_tokens' in name or 'lm_head' in name) and ('original_module' in name or 'modules_to_save.default' in name):
-            assert tuple(value.shape)==(VOCAB_SIZE,4096), 'LETTER Beauty embedding/head shape: '+name
+            assert tuple(value.shape)==(profile.vocab_size,4096), 'LETTER embedding/head shape: '+name
     report['parameter_inventory'] = inventory
     require(all(inventory[name]["dtype_before_ds"] == "torch.float32" for name in names),
             "historical pre-ZeRO trainable precision mismatch")
@@ -317,7 +317,7 @@ def main():
         "checkpoint_resume": a.resume, "seed": cfg["seed"], "lora_b_zero_before_resume": not bool(a.resume),
     }
     gpu_memory('adapter_initialized_inventory_verified')
-    report['data']={'train_rows':len(train),'valid_rows':len(valid),'author_valid_rows':44726,
+    report['data']={'train_rows':len(train),'valid_rows':len(valid),'author_valid_rows':profile.valid_rows,
                     'validation_subset_preflight_only':a.boundary_preflight,'tokenizer_vocab':len(tok),
               'validation_weighting': 'Historical token-mean loss per eight-row batch, replicated per true row; last batch is padded with initial examples as in the historical rank sampler.'}
     ds=json.loads((Path(a.source_root)/'config/ds_z2_bf16.json').read_text())
@@ -370,7 +370,7 @@ def main():
         required=[name for name in groups if name not in deferred]
         report['parameter_update_validation']={
             'status':'CHECKING','scope':'actual boundary preflight optimizer trajectory before best reload',
-            'trainable_tensors':len(names),'trainable_parameters':TRAINABLE_PARAMETERS,
+            'trainable_tensors':len(names),'trainable_parameters':profile.trainable_parameters,
             'optimizer_membership_exact':report['optimizer_membership_exact'],
             'frozen_tensors':len(frozen),'all_frozen_tensor_bytes_unchanged':True,
             'frozen_baseline':'after first real forward/backward microbatch, before first optimizer update',
@@ -390,7 +390,7 @@ def main():
             path, mode=mode, scope=evidence_scope, run_commit=a.run_commit,
             config_sha256=config_sha256, data_identity=data_identity,
             tokenizer_record=report['tokenizer_identity'], base_model_identity=report['base_model_identity'],
-            source_identity=report['source_identity'], checkpoint_source=checkpoint_source,
+            source_identity=report['source_identity'], checkpoint_source=checkpoint_source, profile=profile,
         )
 
     class VirtualRankDataset(IndexedDataset):
@@ -512,7 +512,7 @@ def main():
     # Make the native HF/DS strict module load explicit and verify its step.
     def strict_ds_load(engine, path):
         gpu_memory('before_strict_checkpoint_reload')
-        cp_identity=verify_checkpoint(path,a.run_commit,config_sha256,mode)
+        cp_identity=verify_checkpoint(path,a.run_commit,config_sha256,mode,profile)
         assert cp_identity['scope']==evidence_scope, 'checkpoint scope mismatch'
         assert cp_identity['tokenizer_identity']==report['tokenizer_identity'], 'checkpoint tokenizer mismatch'
         assert cp_identity['source_identity']==report['source_identity'], 'checkpoint source mismatch'
@@ -536,7 +536,7 @@ def main():
     saved_loader=None;saved_partial=None
     if a.resume:
         cp=Path(a.resume)
-        meta=verify_checkpoint(cp,a.run_commit,config_sha256,mode)
+        meta=verify_checkpoint(cp,a.run_commit,config_sha256,mode,profile)
         assert meta['scope']==evidence_scope, 'resume evidence scope mismatch'
         assert meta['tokenizer_identity']==report['tokenizer_identity'], 'resume tokenizer mismatch'
         assert meta['source_identity']==report['source_identity'], 'resume source mismatch'
@@ -644,15 +644,15 @@ def main():
                       history_sid_mask_sha256=hashlib.sha256(inputs['history_sid_mask'].cpu().numpy().tobytes()).hexdigest(),
                       history_tokens_per_row=inputs['history_sid_mask'].sum(dim=1).tolist(),
                       shape=list(inputs['input_ids'].shape))
-            if a.boundary_preflight and mode == "causal" and self.replay_loader.consumed_total == 1:
-                with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU]) as profile:
+            if a.boundary_preflight and (mode == "causal" or profile is not BEAUTY) and self.replay_loader.consumed_total == 1:
+                with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU]) as trace:
                     loss = super().training_step(current, inputs)
-                kernels = {event.key: event.count for event in profile.key_averages() if
+                kernels = {event.key: event.count for event in trace.key_averages() if
                            "scaled_dot_product" in event.key or "_efficient_attention" in event.key}
                 require(kernels.get("aten::_scaled_dot_product_efficient_attention", 0) > 0
                         and kernels.get("aten::_scaled_dot_product_efficient_attention_backward", 0) > 0
                         and all("flash" not in name and "math" not in name and "cudnn" not in name
-                                for name in kernels), "causal preflight did not use efficient SDPA forward/backward")
+                                for name in kernels), "preflight did not use efficient SDPA forward/backward")
                 report["training_dispatch_trace"] = kernels
             else:
                 loss = super().training_step(current, inputs)
@@ -714,7 +714,7 @@ def main():
                 assert checkpoint_required_files(self.state.global_step) <= {r['path'] for r in rows}
                 assert all(r['bytes']>0 for r in rows)
                 complete={'run_commit':a.run_commit,'config_sha256':config_sha256,
-                     'scope':evidence_scope,'experiment_id':EXPERIMENT_ID,'assets':ASSETS,'mode':mode,
+                     'scope':evidence_scope,'experiment_id':profile.experiment_id,'assets':profile.assets,'mode':mode,
                      'tokenizer_identity':report['tokenizer_identity'],'source_identity':report['source_identity'],
                      'execution_topology':EXECUTION_TOPOLOGY,'execution_profile':dict(EXECUTION_PROFILE),
                      'world_size':1,'global_step':self.state.global_step,'files':rows,'collective_ranks':1}
@@ -871,7 +871,7 @@ def main():
             checkpoint_source = {'path': str(selected), 'complete_sha256': sha(selected/'complete.json'),
                                  'global_step': int(selected.name.split('-')[-1])}
             record = record_adapter(adapter, checkpoint_source=checkpoint_source)
-            verify_adapter_identity(adapter, scope=evidence_scope, mode=mode, run_commit=a.run_commit)
+            verify_adapter_identity(adapter, scope=evidence_scope, mode=mode, run_commit=a.run_commit, profile=profile)
             write(out/'best_selection.json', {
                 'scope': evidence_scope, 'mode': mode, 'checkpoint': str(selected),
                 'metric': 'eval_loss', 'greater_is_better': False, 'value': trainer.state.best_metric,

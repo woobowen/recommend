@@ -1,6 +1,7 @@
 """Content identity for the original LETTER Beauty inputs and new checkpoints."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
@@ -54,6 +55,32 @@ ADAPTER_MEMBERS = {
 IDENTITY_FILE = "history_attention.json"
 
 
+@dataclass(frozen=True)
+class DatasetIdentity:
+    dataset: str
+    experiment_id: str
+    assets: dict
+    items: int
+    distinct_sids: int
+    new_token_count: int
+    train_rows: int
+    valid_rows: int
+    trainable_parameters: int
+    historical_commit: str
+    historical_config: Path
+    historical_config_sha256: str
+    vocab_sha256: str | None = None
+
+    @property
+    def vocab_size(self):
+        return 32000 + self.new_token_count
+
+
+BEAUTY = DatasetIdentity(DATASET, EXPERIMENT_ID, ASSETS, 12101, 12088, NEW_TOKEN_COUNT,
+                         131413, 44726, TRAINABLE_PARAMETERS, HISTORICAL_COMMIT,
+                         Path(__file__).with_name("historical_train_config.json"), HISTORICAL_CONFIG_SHA)
+
+
 def require(condition, reason):
     if not condition:
         raise ValueError(reason)
@@ -86,14 +113,14 @@ def atomic_json(path, value):
     partial.replace(path)
 
 
-def verify_assets(data_root):
-    folder = Path(data_root) / DATASET
-    records = {key: source_identity([folder / f"Beauty.{key}.json"])[0] for key in ASSETS}
-    require({key: row["sha256"] for key, row in records.items()} == ASSETS, "LETTER Beauty asset identity mismatch")
-    indices = json.loads((folder / "Beauty.index.json").read_text())
-    require(set(indices) == set(map(str, range(12101))), "LETTER Beauty item axis mismatch")
-    require(all(len(sid) == 4 for sid in indices.values()), "LETTER Beauty SID length mismatch")
-    require(len({tuple(sid) for sid in indices.values()}) == 12088, "LETTER Beauty full SID collision count mismatch")
+def verify_assets(data_root, profile=BEAUTY):
+    folder = Path(data_root) / profile.dataset
+    records = {key: source_identity([folder / f"{profile.dataset}.{key}.json"])[0] for key in profile.assets}
+    require({key: row["sha256"] for key, row in records.items()} == profile.assets, f"LETTER {profile.dataset} asset identity mismatch")
+    indices = json.loads((folder / f"{profile.dataset}.index.json").read_text())
+    require(set(indices) == set(map(str, range(profile.items))), "LETTER item axis mismatch")
+    require(all(len(sid) == 4 for sid in indices.values()), "LETTER SID length mismatch")
+    require(len({tuple(sid) for sid in indices.values()}) == profile.distinct_sids, "LETTER full SID collision count mismatch")
     return records
 
 
@@ -121,15 +148,19 @@ def verify_base_model(path):
     return {"path": str(path), "revision": MODEL_REVISION, "files": records}
 
 
-def tokenizer_identity(tokenizer, tokens):
+def tokenizer_identity(tokenizer, tokens, profile=BEAUTY):
     encoded = {token: tokenizer.encode(token, add_special_tokens=False) for token in sorted(tokens)}
-    require(len(tokenizer) == VOCAB_SIZE and len(encoded) == NEW_TOKEN_COUNT, "LETTER Beauty tokenizer vocabulary mismatch")
-    require(all(len(value) == 1 for value in encoded.values()), "LETTER Beauty SID token split")
+    require(len(tokenizer) == profile.vocab_size and len(encoded) == profile.new_token_count, "LETTER tokenizer vocabulary mismatch")
+    require(all(len(value) == 1 for value in encoded.values()), "LETTER SID token split")
     mapping = {token: value[0] for token, value in encoded.items()}
-    require(set(mapping.values()) == set(range(32000, VOCAB_SIZE)), "LETTER Beauty SID token range mismatch")
-    require(tokenizer.pad_token_id == 0, "LETTER Beauty padding ID mismatch")
+    require(set(mapping.values()) == set(range(32000, profile.vocab_size)), "LETTER SID token range mismatch")
+    require(tokenizer.pad_token_id == 0, "LETTER padding ID mismatch")
+    if profile.vocab_sha256 is not None:
+        vocab = json.dumps(tokenizer.get_vocab(), ensure_ascii=False, separators=(",", ":")).encode()
+        require(hashlib.sha256(vocab).hexdigest() == profile.vocab_sha256,
+                f"LETTER {profile.dataset} tokenizer does not match historical V2")
     return {
-        "vocab_size": VOCAB_SIZE, "new_token_count": NEW_TOKEN_COUNT,
+        "vocab_size": profile.vocab_size, "new_token_count": profile.new_token_count,
         "token_to_id_sha256": json_digest(mapping),
         "full_vocab_sha256": json_digest(tokenizer.get_vocab()),
         "pad_token_id": tokenizer.pad_token_id,
@@ -141,12 +172,12 @@ def verify_execution_profile(profile):
 
 
 def write_adapter_identity(adapter, *, mode, scope, run_commit, config_sha256, data_identity,
-                           tokenizer_record, base_model_identity, source_identity, checkpoint_source=None):
+                           tokenizer_record, base_model_identity, source_identity, checkpoint_source=None, profile=BEAUTY):
     root = Path(adapter)
     require(mode in MODES and scope in {"PREFLIGHT", "FORMAL"}, "invalid model mode or checkpoint scope")
     files = {name: {"bytes": (root / name).stat().st_size, "sha256": sha(root / name)} for name in sorted(ADAPTER_MEMBERS)}
     value = {
-        "experiment_id": EXPERIMENT_ID, "dataset": DATASET, "mode": mode,
+        "experiment_id": profile.experiment_id, "dataset": profile.dataset, "mode": mode,
         "checkpoint_purpose": scope.lower(), "model_revision": MODEL_REVISION,
         "run_commit": run_commit, "config_sha256": config_sha256,
         "data_identity": {name: row["sha256"] for name, row in data_identity.items()},
@@ -159,22 +190,22 @@ def write_adapter_identity(adapter, *, mode, scope, run_commit, config_sha256, d
     return value
 
 
-def verify_adapter_identity(adapter, *, scope, mode=None, run_commit=None):
+def verify_adapter_identity(adapter, *, scope, mode=None, run_commit=None, profile=BEAUTY):
     root = Path(adapter)
     value = json.loads((root / IDENTITY_FILE).read_text())
     checks = (
-        value["experiment_id"] == EXPERIMENT_ID,
-        value["dataset"] == DATASET,
+        value["experiment_id"] == profile.experiment_id,
+        value["dataset"] == profile.dataset,
         value["mode"] in MODES and (mode is None or value["mode"] == mode),
         value["checkpoint_purpose"] == scope.lower(),
         value["model_revision"] == MODEL_REVISION,
         re.fullmatch(r"[a-f0-9]{40}", value["run_commit"]) is not None,
         run_commit is None or value["run_commit"] == run_commit,
-        value["data_identity"] == ASSETS,
+        value["data_identity"] == profile.assets,
         set(value["files"]) == ADAPTER_MEMBERS,
         value["adapter_sha256"] == value["files"]["adapter_model.bin"]["sha256"],
     )
-    require(all(checks), "LETTER Beauty history attention adapter metadata mismatch")
+    require(all(checks), f"LETTER {profile.dataset} history attention adapter metadata mismatch")
     verify_execution_profile(value["execution_profile"])
     for name, row in value["files"].items():
         member = root / name
