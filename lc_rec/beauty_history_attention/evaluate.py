@@ -3,6 +3,7 @@
 import argparse
 from contextlib import ExitStack, nullcontext
 from copy import deepcopy
+from dataclasses import dataclass
 import datetime as dt
 import difflib
 import hashlib
@@ -20,7 +21,7 @@ import traceback
 from types import SimpleNamespace
 
 from lc_rec.beauty_history_attention.identity import (
-    IDENTITY_FILE, MODES, require, tokenizer_identity, verify_adapter_identity, verify_base_model,
+    BEAUTY, DatasetIdentity, IDENTITY_FILE, MODES, require, tokenizer_identity, verify_adapter_identity, verify_base_model,
 )
 from lc_rec.beauty_history_attention.policy import require_preflight_destination
 from lc_rec.beauty_history_attention.prediction_store import (
@@ -114,7 +115,7 @@ def preflight_rows(rows, budget=None):
                        for i in range(extra)]
 
 
-def paired_inputs(raw, mask, groups, sid_vocab, replay_row):
+def paired_inputs(raw, mask, groups, sid_vocab, replay_row, manifest_sha=REPLAY_SHA["inputs.jsonl"]):
     index = replay_row['row_idx']
     canonical, verified = verify_history_groups(raw, mask, groups, sid_vocab, 0, index)
     assert canonical == raw and len(raw) == replay_row['encoded_length']
@@ -127,7 +128,7 @@ def paired_inputs(raw, mask, groups, sid_vocab, replay_row):
     assert sum(history) == 4 * len(groups) and all(mask[i] for i in positions)
     common = dict(row_idx=index, original_sha256=verified['original_sha256'],
                   attention_mask_sha256=verified['attention_mask_sha256'],
-                  cpu_manifest_sha256=REPLAY_SHA['inputs.jsonl'], history_group_count=len(groups),
+                  cpu_manifest_sha256=manifest_sha, history_group_count=len(groups),
                   history_sid_mask_sha256=core.canonical_sha256(history))
     conditions = {'normal': (raw, {**common, 'mode': 'normal', 'input_changed': False,
                                   'shuffled_sha256': common['original_sha256'], 'permutation_ids': []})}
@@ -144,8 +145,8 @@ def paired_inputs(raw, mask, groups, sid_vocab, replay_row):
     return history, conditions
 
 
-def checkpoint_binding(adapter, baseline, purpose, identities, mode="bidirectional"):
-    checkpoint = verify_adapter_identity(adapter, scope=purpose, mode=mode)
+def checkpoint_binding(adapter, baseline, purpose, identities, mode="bidirectional", profile=BEAUTY):
+    checkpoint = verify_adapter_identity(adapter, scope=purpose, mode=mode, profile=profile)
     assert checkpoint['model_revision'] == baseline['model_identity']['revision']
     assert checkpoint['data_identity'] == {kind: entry['sha256'] for kind, entry in identities.items()}
     assert checkpoint['adapter_sha256'] != baseline['adapter_identity']['sha256']
@@ -358,15 +359,33 @@ def _install_inference(base, backend, mode):
     return install_attention(base, mode)
 
 
-def generate(args):
+@dataclass(frozen=True)
+class EvaluationProfile:
+    identity: DatasetIdentity
+    historical_shuffle_run: str
+    replay_sha: dict
+    read_replay: object
+    assignments: object
+    load_config: object
+    generation_guard: object
+    metrics_guard: object
+    metrics_selection: object
+    derive_metrics: object
+    bind_formal_metrics: object
+    verify_bidirectional_runtime: bool = False
+
+
+def generate(args, profile=None):
+    if profile is None:
+        profile = beauty_evaluation_profile()
     require(not sys.flags.optimize, "Python optimization disables verified generation guards")
     started = time.monotonic()
     check_commit(args.run_commit)
     require(0 < args.max_seconds <= 96 * 3600, "invalid generation wall budget")
     require(1 <= args.chunk_users <= CHUNK_USERS, "invalid generation chunk user count")
     # No CUDA import, output directory, or model load before the formal gate.
-    plan_sha = _formal_generation_guard(args)
-    config = load_evaluation_config(args)
+    plan_sha = profile.generation_guard(args)
+    config = profile.load_config(args)
     baseline = config["baseline"]
     output = args.output.absolute()
     source_file = Path(baseline["entry"])
@@ -376,16 +395,16 @@ def generate(args):
             item for item in config["files"] if item["path"] == str(author / "utils.py"))]:
         assert frozen.sha(Path(item["path"])) == item["sha256"]
     index, catalog, users, identities = source.catalog_and_users(baseline["data-root"])
-    audit, manifest_rows, sampler = read_replay(args.replay_dir, config)
+    audit, manifest_rows, sampler = profile.read_replay(args.replay_dir, config)
     assert semantic_hash([row["user_id"] for row in users]) == config["user_axis_sha256"]
     assert all((row["user_id"], row["target"]) == (other["user_id"], other["target"])
                for row, other in zip(users, manifest_rows, strict=True))
-    single, ranks, _ = beauty.frozen_assignments(config, users, identities)
+    single, ranks, _ = profile.assignments(config, users, identities)
     assert [core.canonical_sha256(rank) for rank in ranks] == audit["full_rank_assignment_sha256"]
     assert core.canonical_sha256(single) == sampler["assignment_sha256"]
     capture = args.purpose == "preflight"
     assignment = preflight_rows(manifest_rows, args.sample_budget) if capture else single
-    checkpoint = checkpoint_binding(args.adapter, baseline, args.purpose, identities, args.mode)
+    checkpoint = checkpoint_binding(args.adapter, baseline, args.purpose, identities, args.mode, profile.identity)
     checkpoint_sha = frozen.sha(args.adapter / CHECKPOINT)
     require(capture or checkpoint["run_commit"] == args.run_commit,
             "formal generation must use the selected adapter from the same run snapshot")
@@ -397,12 +416,12 @@ def generate(args):
     binding = dict(run_commit=args.run_commit, purpose=args.purpose, backend=args.backend,
                    mode=checkpoint["mode"], plan_sha256=plan_sha, evaluation_config_sha256=evaluator_sha,
                    checkpoint_manifest_sha256=checkpoint_sha, adapter_sha256=checkpoint["adapter_sha256"],
-                   checkpoint_run_commit=checkpoint["run_commit"], replay_sha256=REPLAY_SHA,
+                   checkpoint_run_commit=checkpoint["run_commit"], replay_sha256=profile.replay_sha,
                    user_axis_sha256=config["user_axis_sha256"], sample_budget=args.sample_budget,
                    versions=versions, visible_gpu=os.environ.get("CUDA_VISIBLE_DEVICES"))
     report = dict(status="RUNNING", argv=sys.argv, RUN_COMMIT=args.run_commit, purpose=args.purpose,
-                  backend=args.backend, historical_training_commit=beauty.LETTER_RUN,
-                  historical_shuffle_run=SOURCE_V2, host=socket.gethostname(), pid=os.getpid(),
+                  backend=args.backend, historical_training_commit=profile.identity.historical_commit,
+                  historical_shuffle_run=profile.historical_shuffle_run, host=socket.gethostname(), pid=os.getpid(),
                   interpreter=sys.executable, cwd=str(Path.cwd()), utc_start=dt.datetime.now(dt.timezone.utc).isoformat(),
                   versions=versions, cuda_environment={k: os.environ.get(k) for k in config["gpu_environment"]},
                   author_sources=baseline["author_sources"], data_identity=identities,
@@ -417,7 +436,7 @@ def generate(args):
     sid_vocab = set(token_ids.values())
 
     def validate_row(row, i, mode):
-        verify_prediction(row, manifest_rows[i], mode, sid_vocab)
+        verify_prediction(row, manifest_rows[i], mode, sid_vocab, audit["manifest_sha256"])
         source.audit_prediction(row, users[i], catalog, evaluator)
 
     with open_store(output, binding, assignment, args.chunk_users, metadata=report) as store:
@@ -433,7 +452,7 @@ def generate(args):
 
         def guard():
             if elapsed() > args.max_seconds:
-                raise TimeoutError("Beauty generation wall-time limit reached")
+                raise TimeoutError("LETTER generation wall-time limit reached")
             mem = next(int(line.split()[1]) * 1024 for line in Path("/proc/meminfo").read_text().splitlines()
                        if line.startswith("MemAvailable:"))
             disk = shutil.disk_usage(output).free
@@ -466,12 +485,12 @@ def generate(args):
             assert report["adapter_files"][CHECKPOINT]["sha256"] == checkpoint_sha
             assert semantic_hash(tokenizer.get_vocab()) == audit["tokenizer_vocab_sha256"]
             assert tokenizer.get_added_vocab() == token_ids
-            assert tokenizer_identity(tokenizer, token_ids) == checkpoint["tokenizer_identity"]
+            assert tokenizer_identity(tokenizer, token_ids, profile.identity) == checkpoint["tokenizer_identity"]
             base = model.get_base_model()
             report["attention_runtime"] = _install_inference(base, args.backend, checkpoint["mode"])
             model.base_model_prepare_inputs_for_generation = base.prepare_inputs_for_generation
             settings, report["generation"] = generation_settings(model)
-            data_args = SimpleNamespace(dataset="Beauty", data_path=baseline["data-root"], max_his_len=20,
+            data_args = SimpleNamespace(dataset=profile.identity.dataset, data_path=baseline["data-root"], max_his_len=20,
                                         his_sep=", ", index_file=".index.json", add_prefix=False)
             dataset = SeqRecDataset(data_args, mode="test", sample_num=-1)
             dataset.set_prompt(0)
@@ -498,7 +517,7 @@ def generate(args):
                             assert targets == [user["target"]] == ["".join(index[str(seq[-1])])]
                             groups = [[token_ids[symbol] for symbol in index[str(item)]] for item in seq[:-1][-20:]]
                             raw, mask = inputs["input_ids"][0].tolist(), inputs["attention_mask"][0].tolist()
-                            history, conditions = paired_inputs(raw, mask, groups, sid_vocab, manifest_rows[i])
+                            history, conditions = paired_inputs(raw, mask, groups, sid_vocab, manifest_rows[i], audit["manifest_sha256"])
                             mask_tensor = inputs["attention_mask"].to("cuda:0")
                             history_tensor = torch.tensor([history], dtype=torch.bool, device="cuda:0")
                             generated_rows = {}
@@ -546,16 +565,17 @@ def generate(args):
                 for mode in CONDITIONS
             }
             report["generated_this_attempt"] = len(assignment) - report["reused_users"]
-            if args.mode == "causal":
+            if args.mode == "causal" or profile.verify_bidirectional_runtime:
                 runtime = report["attention_runtime"]
                 count = report["generated_this_attempt"] * len(CONDITIONS)
                 dtypes = {"torch.bfloat16": 5 * count} if count else {}
-                require(runtime["backend"] == "native_eager" and runtime["bidirectional_mask_calls"] == 0
+                require(runtime["backend"] == "native_eager"
+                        and runtime["bidirectional_mask_calls"] == (count if args.mode == "bidirectional" else 0)
                         and runtime["prefill_calls"] == count and runtime["cached_calls"] == 4 * count
                         and runtime["mask_calls"] == runtime["cache_reorders"] == 5 * count
                         and runtime["layer_count"] == 32 and runtime["layer_calls"] == 160 * count
                         and runtime["q1_calls"] == 128 * count and runtime["native_mask_dtypes"] == dtypes,
-                        "A-prime runtime does not match five-condition native causal beam generation")
+                        "runtime does not match five-condition native eager beam generation")
             report["committed_chunks"] = len(chunks)
             report["gpu_peak_allocated_bytes"] = torch.cuda.max_memory_allocated()
             report["gpu_peak_reserved_bytes"] = torch.cuda.max_memory_reserved()
@@ -581,14 +601,14 @@ def generate(args):
             store.note(report)
 
 
-def verify_prediction(row, replay, mode, sid_ids):
+def verify_prediction(row, replay, mode, sid_ids, manifest_sha=REPLAY_SHA["inputs.jsonl"]):
     evidence = row['shuffle']
     expected = (dict(input_sha256=replay['original_sha256'], input_changed=False, permutation_ids=[])
                 if mode == 'normal' else replay['conditions'][mode])
     assert evidence['mode'] == mode
     assert (row['row_idx'], row['user_id'], row['target']) == (replay['row_idx'], replay['user_id'], replay['target'])
     assert evidence['row_idx'] == row['row_idx']
-    assert evidence['cpu_manifest_sha256'] == REPLAY_SHA['inputs.jsonl']
+    assert evidence['cpu_manifest_sha256'] == manifest_sha
     assert (evidence['original_sha256'], evidence['attention_mask_sha256'], evidence['history_group_count']) == (
         replay['original_sha256'], replay['attention_mask_sha256'], replay['visible_history_length'])
     assert (evidence['input_changed'], evidence['shuffled_sha256'], evidence['permutation_ids']) == (
@@ -717,14 +737,16 @@ def _verify_formal_metrics_selection(args, plan, generation):
             "metrics do not use the generation produced by the authorized selected adapter")
 
 
-def metrics(args):
+def metrics(args, profile=None):
     """Verify saved preflight output or compute the full frozen metrics and paired statistics."""
     require(not sys.flags.optimize, "Python optimization disables verified evaluation guards")
-    plan = _formal_metrics_guard(args)
+    if profile is None:
+        profile = beauty_evaluation_profile()
+    plan = profile.metrics_guard(args)
     assert os.environ.get("CUDA_VISIBLE_DEVICES") == ""
     started = time.monotonic()
     check_commit(args.evaluation_commit)
-    config = load_evaluation_config(args)
+    config = profile.load_config(args)
     durable = os.path.lexists(args.predictions / SPEC)
     if durable:
         generation = verify_final(args.predictions)
@@ -738,7 +760,7 @@ def metrics(args):
     preflight = purpose == "preflight"
     assert purpose in ("preflight", "formal") and args.purpose == purpose
     assert generation["status"] == ("PREFLIGHT_INTERFACE_PASS" if preflight else "PASS")
-    assert generation["cpu_manifest_sha256"] == REPLAY_SHA["inputs.jsonl"]
+    assert generation["cpu_manifest_sha256"] == profile.replay_sha["inputs.jsonl"]
     assert generation["allowed_callback_sha256"] == baseline["allowed_callback_sha256"]
     assert generation["model"] == baseline["model_identity"]
     assert generation["history_attention"]["checkpoint_purpose"] == purpose
@@ -746,8 +768,8 @@ def metrics(args):
     assert generation["history_attention"]["adapter_sha256"] == generation["adapter_files"]["adapter_model.bin"]["sha256"]
     assert generation["checkpoint_manifest_sha256"] == generation["adapter_files"][CHECKPOINT]["sha256"]
     if plan is not None:
-        _verify_formal_metrics_selection(args, plan, generation)
-    audit, rows, sampler = read_replay(args.replay_dir, config)
+        profile.metrics_selection(args, plan, generation)
+    audit, rows, sampler = profile.read_replay(args.replay_dir, config)
     sample_budget = generation.get("prediction_binding", {}).get("sample_budget")
     if durable:
         assert generation["prediction_binding"]["evaluation_config_sha256"] == frozen.sha(args.config)
@@ -758,7 +780,7 @@ def metrics(args):
     sid_ids = set(audit["token_ids"].values())
     original_config = frozen_json(config, Path(config["normal_evaluation_config"]))
     assert original_config["user_axis_sha256"] == config["user_axis_sha256"]
-    if args.mode == "causal":
+    if args.mode == "causal" and "user_axis" in config:
         original_config["user_axis"] = config["user_axis"]
     run_commit = generation["RUN_COMMIT"]
     check_commit(run_commit)
@@ -781,7 +803,7 @@ def metrics(args):
     assert identities == generation["data_identity"]
 
     def check_row(row, mode):
-        verify_prediction(row, rows[row["row_idx"]], mode, sid_ids)
+        verify_prediction(row, rows[row["row_idx"]], mode, sid_ids, audit["manifest_sha256"])
 
     samples = {}
     stage_timings = {}
@@ -792,7 +814,7 @@ def metrics(args):
         frozen.write(output / "unit_tests.json", source.selftest(official))
     else:
         original = source_path.read_text()
-        derived = derive_metrics(original)
+        derived = profile.derive_metrics(original)
         (output / "offline_metrics.derived.py").write_text(derived)
         (output / "offline_metrics.diff").write_text("".join(difflib.unified_diff(
             original.splitlines(True), derived.splitlines(True), fromfile=str(source_path), tofile="V2-single-shard")))
@@ -834,7 +856,7 @@ def metrics(args):
             root = output / mode
             root.mkdir()
             stage_a = generation_source.aggregate_predictions([path], users, catalog, evaluator, run_commit=run_commit)
-            stage_a.update(RUN_COMMIT=run_commit, history_attention=generation["history_attention"], condition=mode)
+            stage_a.update(RUN_COMMIT=run_commit, run_commit=run_commit, history_attention=generation["history_attention"], condition=mode)
             stage_a_path = root / "stage-a.json"
             frozen.write(stage_a_path, stage_a)
             options = SimpleNamespace(test_dir=predictions, output=root / "primary",
@@ -842,6 +864,7 @@ def metrics(args):
                                       evaluation_commit=args.evaluation_commit, official_cce=cce_path,
                                       data_root=Path(baseline["data-root"]), assignments=ranges,
                                       check_row=lambda row, mode=mode: check_row(row, mode))
+            profile.bind_formal_metrics(source, run_commit, stage_a)
             summary = read(source.evaluate(options))
             summary.update(status="PASS_V2_EVALUATION", condition=mode, candidate_count=count * 20, shards=1,
                            history_attention=generation["history_attention"],
@@ -868,6 +891,14 @@ def metrics(args):
         "checkpoint": generation["history_attention"], "elapsed_seconds": time.monotonic() - started,
         "stage_seconds": stage_timings})
     atomically_write_json(output / "completion.json", {"schema": 1, "files": _metrics_inventory(output, sync=True)})
+
+
+def beauty_evaluation_profile():
+    return EvaluationProfile(
+        BEAUTY, SOURCE_V2, REPLAY_SHA, read_replay, beauty.frozen_assignments,
+        load_evaluation_config, _formal_generation_guard, _formal_metrics_guard,
+        _verify_formal_metrics_selection, derive_metrics, lambda source, commit, stage: None,
+    )
 
 
 def main():

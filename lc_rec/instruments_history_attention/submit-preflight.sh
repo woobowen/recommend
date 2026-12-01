@@ -12,7 +12,7 @@ ssh=/mnt/c/Windows/System32/OpenSSH/ssh.exe
 scp=/mnt/c/Windows/System32/OpenSSH/scp.exe
 root=/data/bwwu/lc-rec/instruments-history-attention-20261201
 jobroot=/home/bwwu/grid-audits/sid-extensions-p0/jobs
-runner=/home/bwwu/grid-audits/sid-extensions-p0/scripts/runner-beauty-cbb963fab68c34cc.py
+runner=/home/bwwu/grid-audits/sid-extensions-p0/scripts/runner-a1-96h-1fefc09a15c1cb73.py
 request="$stage/$job.json"
 python3 -B - "$commit" "$support" "$phase" "$job" "$request" "${6:-}" <<'PY'
 import json
@@ -31,7 +31,7 @@ module = {"train-pilot": "pilot", "generation-pilot": "validation",
 argv = [str(PYTHON), "-B", "-m", f"lc_rec.instruments_history_attention.{module}",
         "--commit", commit, "--output", str(out)]
 if phase in ("generation-pilot", "metrics-pilot"):
-    argv += ["--stage", phase, "--training-output", training_output]
+    argv += ["--stage", phase, "--upstream", training_output]
 files = Path(support, f"export-{commit}", "SOURCE.sha256").read_text().splitlines()
 inputs = [{"path": str(snapshot / name), "sha256": sha}
           for sha, name in (line.split("  ", 1) for line in files)]
