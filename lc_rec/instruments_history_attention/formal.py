@@ -1,6 +1,7 @@
 """Prepare, authorize, recover and observe the isolated Instruments B series."""
 import argparse
 from datetime import datetime
+import hashlib
 import json
 import math
 import os
@@ -129,7 +130,15 @@ def verify_child(args, commit, mode):
     attempt = int(own.rsplit("-r", 1)[1])
     require(own == job_id(attempt) and os.environ.get("GRID_JOB_DIR") == str(RUNNER_JOBS / own),
             "foreign Instruments runner")
-    request, _ = read_record(RUNNER_JOBS / own / "request.json")
+    job = RUNNER_JOBS / own
+    request, _ = read_record(job / "request.json")
+    accepted, _ = read_record(job / "accepted.json")
+    status, _ = read_record(job / "status.json")
+    canonical = json.dumps(request, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+    require(accepted["runner_sha256"] == RUNNER_SHA and accepted["runner_path"] == str(RUNNER)
+            and accepted["request_sha256"] == hashlib.sha256(canonical).hexdigest()
+            and request["job_id"] == status["job_id"] == own and status["status"] == "RUNNING",
+            "formal child lacks the exact accepted active runner request")
     values = request["argv"]
     received = args.formal_plan if hasattr(args, "formal_plan") else args.plan
     args.plan = Path(received)
@@ -149,8 +158,11 @@ def verify_child(args, commit, mode):
 def verify_training_launch(args, mode):
     plan = verify_child(args, args.run_commit, mode)
     attempt = int(os.environ["GRID_JOB_ID"].rsplit("-r", 1)[1])
-    choice, _ = read_record(OUTPUT / f"attempt-r{attempt}" / "training.json")
-    require(args.output == choice["path"] and args.resume == choice["resume_from"]
+    attempt_dir = OUTPUT / f"attempt-r{attempt}"
+    choice, _ = read_record(attempt_dir / "training.json")
+    launch_record, _ = read_record(attempt_dir / "train-execution.json")
+    require(launch_record["argv"] == [str(s.PYTHON), "-B", "-m", PACKAGE + ".train", *sys.argv[1:]]
+            and args.output == choice["path"] and args.resume == choice["resume_from"]
             and args.config == plan["train_config"] and args.data_root == str(s.DATA)
             and args.model == str(s.MODEL) and os.environ.get("CUDA_VISIBLE_DEVICES") == s.GPU,
             "formal training command differs from the authorized inputs and recovery point")
@@ -368,16 +380,13 @@ def worker(args):
     attempt = OUTPUT / f"attempt-r{args.attempt}"
     attempt.mkdir(exist_ok=False)
     generation = OUTPUT / "generation"
-    authority = dict(plan=args.plan, formal_authorization=args.formal_authorization,
-                     formal_authorization_sha256=args.formal_authorization_sha256, attempt=args.attempt,
-                     purpose="formal")
     with lock(OUTPUT / ".execution.lock"):
         with lock(s.GPU_LOCK):
             atomic_json(attempt / "resources-start.json", refresh(args.attempt))
             path = finish_training(plan, args, attempt)
             set_phase(attempt, "generation")
-            evaluate.run("generate", **authority, adapter=path, output=generation, run_commit=plan["run_commit"],
-                         max_seconds=BUDGETS["generation_seconds"])
+            launch("formal", ["generate", "--attempt", args.attempt, *request_args(args)],
+                   os.environ.copy(), BUDGETS["generation_seconds"], attempt / "generation-execution.json")
             shared_eval.verify_completed_generation(generation, plan["run_commit"], path, "eager")
         os.environ["CUDA_VISIBLE_DEVICES"] = ""
         set_phase(attempt, "metrics")
@@ -415,7 +424,7 @@ def main():
     prep.add_argument("--output", type=Path, required=True)
     obs = commands.add_parser("observe")
     obs.add_argument("--attempt", type=int, required=True)
-    for action in ("gate", "submit", "worker", "score"):
+    for action in ("gate", "submit", "worker", "generate", "score"):
         cmd = commands.add_parser(action)
         cmd.add_argument("--attempt", type=int, required=True)
         cmd.add_argument("--plan", type=Path)
@@ -427,6 +436,7 @@ def main():
     if args.action == "plan":
         plan = plan_fields(args.commit)
         runtime_files(plan)
+        verify_inputs()
         install_immutable(args.output, plan)
         result = {"plan": str(args.output), "sha256": sha(args.output), "authorized": False}
     elif args.action == "observe":
@@ -439,6 +449,16 @@ def main():
         result = {"status": "AUTHORIZATION_BOUND", "plan_sha256": digest, "resources": refresh(args.attempt)}
     elif args.action == "submit":
         result = submit(args)
+    elif args.action == "generate":
+        plan, _, _, _, _ = approval(args)
+        verify_child(args, plan["run_commit"], plan["mode"])
+        receipt, _ = read_record(OUTPUT / "training-result.json")
+        evaluate.run("generate", purpose="formal", adapter=Path(receipt["adapter"]),
+                     output=OUTPUT / "generation", run_commit=plan["run_commit"],
+                     max_seconds=BUDGETS["generation_seconds"], plan=args.plan, attempt=args.attempt,
+                     formal_authorization=args.formal_authorization,
+                     formal_authorization_sha256=args.formal_authorization_sha256)
+        return
     elif args.action == "score":
         plan, _, _, _, _ = approval(args)
         verify_child(args, plan["run_commit"], plan["mode"])
