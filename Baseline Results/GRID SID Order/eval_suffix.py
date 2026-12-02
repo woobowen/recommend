@@ -51,13 +51,13 @@ def model_for(original):
                 self._permutation_cache[key] = torch.tensor(rows, dtype=torch.long)
             return self._permutation_cache[key]
 
-        def _shuffle_hierarchical_embeddings(self, embeddings, mask, num_hierarchies=4,
+        def _shuffle_hierarchical_embeddings(self, id_embeddings, attention_mask, num_hierarchies=4,
                                              hierarchies_to_shuffle=3):
             shuffled = super()._shuffle_hierarchical_embeddings(
-                embeddings, mask, num_hierarchies, hierarchies_to_shuffle,
+                id_embeddings, attention_mask, num_hierarchies, hierarchies_to_shuffle,
             )
             orders = self.protocol_last_permutation
-            valid = mask.detach().cpu().reshape(*orders.shape).any(-1)
+            valid = attention_mask.detach().cpu().reshape(*orders.shape).any(-1)
             selected = orders[valid]
             assert (orders[..., :self.prefix] == torch.arange(self.prefix)).all()
             assert (orders[~valid] == torch.arange(4)).all()
