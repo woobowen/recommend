@@ -56,7 +56,10 @@ def main():
         if not any(k.startswith(prefix) for k in members):
             raise ValueError(f"review material missing: {prefix}")
     pending = output.with_name(output.name + ".partial")
-    with zipfile.ZipFile(pending, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+    # The immutable Git export uses epoch-zero tar metadata. Preserve
+    # payload bytes and clamp unsupported legacy timestamps for ZIP.
+    with zipfile.ZipFile(pending, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=6,
+                         strict_timestamps=False) as archive:
         for k, receipt in members.items():
             if receipt["stored_as"] == k:
                 archive.write(root / k, k)
