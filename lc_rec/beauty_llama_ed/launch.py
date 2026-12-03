@@ -62,14 +62,14 @@ def request(args):
         if args.phase == "generate1":
             opts += ["--one-chunk"]
     else:
-        limits = config["formal"]
+        limits = read_json(ROOT / "lc_rec/beauty_llama_ed/formal_limits.json")
         require(args.phase == "formal" and args.scope == "formal" and
                 all(limits[k] is not None for k in ("chain_seconds", "minimum_free_bytes")),
                 "formal entry has no frozen measured budget")
         timeout = limits["chain_seconds"]
         module = "pipeline"
         opts = [*common, "--output", str(args.output), "--attempt", str(args.attempt)]
-    limit = config[args.scope]["minimum_free_bytes"]
+    limit = config["preflight"]["minimum_free_bytes"] if args.scope == "preflight" else limits["minimum_free_bytes"]
     require(shutil.disk_usage(args.output.parent).free >= limit, "insufficient disk reserve")
     identifier = f"letter-beauty-v2-ed-{args.output.name}-{args.phase}-r{args.attempt}"
     return dict(schema=1, host=deployment["hostname"], uid=deployment["uid"], user=deployment["user"],

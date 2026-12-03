@@ -94,6 +94,9 @@ def beam(model, source_ids, source_mask, sid_positions, *, use_cache=True):
         order = sorted(range(BEAMS), key=lambda j: (values[i][j], j), reverse=True)
         outputs.append([(suffix[i][j], values[i][j]) for j in order])
     return outputs, dict(encoder_calls=1, source_count=samples, beam_expansion=BEAMS,
+                         actual_source_ids=source_ids.cpu().tolist(),
+                         actual_source_masks=source_mask.long().cpu().tolist(),
+                         actual_source_positions=(source_mask.long().cumsum(1)-1).clamp_min(0).cpu().tolist(),
                          cross_cache=use_cache, self_cache=use_cache, ancestry=ancestry,
                          temperature_in_beam_search=None, length_denominator=5)
 
@@ -169,7 +172,10 @@ def generation_probe(model, sources, data):
             # Near ties can change beam retention, so check divergence against
             # the final boundary and record the actual raw scores for review.
             comparisons.append(dict(common=len(common), max_abs_score_drift=drift,
-                                    same_order=list(a) == list(b), baseline=before, alternative=after))
+                                    same_order=list(a) == list(b),
+                                    baseline_last_gap=before[-2][1] - before[-1][1],
+                                    alternative_last_gap=after[-2][1] - after[-1][1],
+                                    baseline=before, alternative=after))
         checks[kind] = comparisons
     teacher_scores = []
     for i, pairs in enumerate(combined):
@@ -213,6 +219,12 @@ def main():
     require(selected.parent == args.training and sha(selected) == complete["selected_sha256"]
             and complete["scope"] == args.scope and train_binding["config_sha"] == sha(args.config)
             and (preflight or train_binding["source_commit"] == args.source_commit), "training/selection drift")
+    here = Path(__file__).resolve().parent
+    training_source = here.parents[2] / train_binding["source_commit"] / "lc_rec" / here.name
+    common_sources = {name: sha(here / name) for name in
+                      ("model.py", "state.py", "data.py", "train.py", "train_config.py", "config.json")}
+    require(all(sha(training_source / name) == value for name, value in common_sources.items()),
+            "model, data or train source differs from the selected preflight realization")
     data = Data(config)
     require(data.sid_ids == replay["token_ids"]
             and data.tokenizer_identity == train_binding["tokenizer"]
@@ -220,7 +232,8 @@ def main():
             and list(data.test.inters) == [r["user_id"] for r in rows], "eval inputs differ from training or V2")
     sid_vocab = set(data.sid_ids.values())
     binding = dict(selection=complete["selected_sha256"], commit=args.source_commit, training=train_binding,
-                   scope=args.scope, config_sha=sha(args.config), replay=replay["manifest_sha256"])
+                   scope=args.scope, config_sha=sha(args.config), replay=replay["manifest_sha256"],
+                   common_source_sha256=common_sources)
     runtime = dict(num_beams=BEAMS, decoder_start=1, forced_eos_at=4, eos=2, pad=0,
                    score="sum log_softmax over full vocab incl EOS / len(BOS+4SID), stable descending",
                    do_sample=False, use_cache=True, keep_cross_once_per_source=True,
@@ -272,10 +285,10 @@ def main():
                         seconds = time.monotonic()-when
                         output = candidates(data.tokenizer, prediction[0])
                         evidence["actual_prefill"] = dict(
-                            input_sha256=evidence["shuffled_sha256"],
-                            attention_mask_sha256=evidence["attention_mask_sha256"],
+                            input_sha256=canonical_sha256(probe["actual_source_ids"][0]),
+                            attention_mask_sha256=canonical_sha256(probe["actual_source_masks"][0]),
                             history_sid_mask_sha256=canonical_sha256(history_mask),
-                            position_ids_sha256=canonical_sha256(list(range(len(ids)))),
+                            position_ids_sha256=canonical_sha256(probe["actual_source_positions"][0]),
                             cache_length=0, beam_expansion=BEAMS)
                         generated[mode] = dict(row_idx=idx, user_id=user, target_item_id=target_id,
                                                target=data.test[idx]["labels"], prompt_id=0,
