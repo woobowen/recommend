@@ -253,7 +253,8 @@ def main():
             if best is None or validation["loss"] < best["loss"]:
                 best = validation
                 tick = time.monotonic()
-                atomic_save(args.output / "selected.pt", dict(binding=binding, selection=best, trainable=cpu_state(model)))
+                name = f"selection-epoch-{validation['epoch']}.pt"
+                atomic_save(args.output / name, dict(binding=binding, selection=best, trainable=cpu_state(model)))
                 event("selection", validation=best, seconds=time.monotonic()-tick)
             tick = time.monotonic()
             atomic_save(checkpoint, checkpoint_state(model, optim, scheduler, binding=binding,
@@ -281,7 +282,8 @@ def main():
             event("resume_reference_exact", first=per_epoch+1, last=end_probe, records=len(trace))
     atomically_write_json(args.output / "complete.json",
                           dict(scope=args.scope, binding=binding, best=best, evaluations=evaluations,
-                               selected_sha256=sha(args.output / "selected.pt"), updates=total_steps,
+                               selected_file=f"selection-epoch-{best['epoch']}.pt",
+                               selected_sha256=sha(args.output / f"selection-epoch-{best['epoch']}.pt"), updates=total_steps,
                                seconds=time.monotonic()-start, memory=memory("training_complete")))
 
 

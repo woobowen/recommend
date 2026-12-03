@@ -71,7 +71,7 @@ def request(args):
         opts = [*common, "--output", str(args.output), "--attempt", str(args.attempt)]
     limit = config[args.scope]["minimum_free_bytes"]
     require(shutil.disk_usage(args.output.parent).free >= limit, "insufficient disk reserve")
-    identifier = f"letter-beauty-ed-{args.output.name}-{args.phase}-r{args.attempt}"
+    identifier = f"letter-beauty-v2-ed-{args.output.name}-{args.phase}-r{args.attempt}"
     return dict(schema=1, host=deployment["hostname"], uid=deployment["uid"], user=deployment["user"],
                 namespace=deployment["namespace"], deployment_sha256=deployment["deployment_sha256"]
                 if "deployment_sha256" in deployment else sha(str(RUNNER) + ".deployment.json"),
