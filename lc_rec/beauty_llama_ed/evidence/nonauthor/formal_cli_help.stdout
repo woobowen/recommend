@@ -1,0 +1,34 @@
+usage: launch.py [-h] --scope {preflight,formal} --commit COMMIT --gpu GPU
+                 [--attempt ATTEMPT] [--stage {train,evaluation}] --output
+                 OUTPUT [--assignment ASSIGNMENT] [--submit]
+                 {train1,train2,generate1,generate2,diagnose,formal}
+
+Submit a fixed source snapshot to the project's accepted independent runner.
+
+positional arguments:
+  {train1,train2,generate1,generate2,diagnose,formal}
+
+options:
+  -h, --help            show this help message and exit
+  --scope {preflight,formal}
+  --commit COMMIT
+  --gpu GPU
+  --attempt ATTEMPT
+  --stage {train,evaluation}
+  --output OUTPUT
+  --assignment ASSIGNMENT
+  --submit
+usage: pipeline.py [-h] --config CONFIG --scope SCOPE --source-commit
+                   SOURCE_COMMIT --output OUTPUT --attempt ATTEMPT --stage
+                   {train,evaluation}
+
+Formal train → select → generate → CPU metrics and historical comparisons.
+
+options:
+  -h, --help            show this help message and exit
+  --config CONFIG
+  --scope SCOPE
+  --source-commit SOURCE_COMMIT
+  --output OUTPUT
+  --attempt ATTEMPT
+  --stage {train,evaluation}

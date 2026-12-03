@@ -41,8 +41,10 @@ for job in "$jobs"/letter-beauty-v2-ed-preflight-* "$jobs"/letter-beauty-v2-llam
     /usr/bin/python3 -B - "$target/readback.json" <<'PYTHON'
 import json, sys
 s = json.load(open(sys.argv[1]))
+observation = s.get("workgroup_observation", {})
 if (s.get("worker_alive") is not False or s.get("supervisor_alive") is not False
-    or s.get("workgroup_live") is not False or s.get("cleanup_verified") is not True):
+    or s.get("workgroup_live") is not False or observation.get("verified_empty") is not True
+    or observation.get("scan_complete") is not True or observation.get("scan_errors")):
     raise SystemExit("Run must have a verified-empty job group before receipt collection")
 PYTHON
     for file in request.json accepted.json attempt.json status.json cleanup.json supervisor.log work.log; do

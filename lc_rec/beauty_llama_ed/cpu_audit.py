@@ -86,7 +86,8 @@ def verify_legacy_batches(legacy, pairs, windows):
                               ('Archived B batch tensor differs', event['epoch_index'], event['loader_yielded'], field))
 
 
-def verify_full_training(data, seqs, catalog, templates, wrapper, legacy, tok, sid_positions, vocab, pack, b_training):
+def verify_full_training(data, seqs, catalog, templates, wrapper, legacy, tok, sid_positions, vocab, pack, b_training,
+                         prior_checks):
     raw_rows = []
     ids = []
     for user, seq in seqs.items():
@@ -117,6 +118,7 @@ def verify_full_training(data, seqs, catalog, templates, wrapper, legacy, tok, s
     pending = []
     updates = 0
     for epoch, current_batches in enumerate(data.replay(4), 1):
+        prior = prior_checks.get(epoch)
         path = b_training / f'epoch{epoch}_rows.json'
         recorded, = reference.read(path)['ranks']
         ranks = sampler_replay(torch, BatchSamplerShard, count, generator, torch.utils.data)
@@ -138,22 +140,23 @@ def verify_full_training(data, seqs, catalog, templates, wrapper, legacy, tok, s
             stop = min(len(rows), start + chunk)
             selected = rows[start:stop]
             selection = drawn[start:stop]
-            pairs = render([raw_rows[i] for i in selected], selection, templates, wrapper)
-            targets = [ids[i][2] for i in selected]
-            max_source = max(max_source, verify_source_target(legacy(pairs), sid_positions, pairs, item_parts, vocab,
-                                                             pack, tok, checksum, targets))
             actual_windows = [(p - start, windows[(epoch, p // 8)]) for p in range(start, stop, 8)
                               if (epoch, p // 8) in windows]
-            verify_legacy_batches(legacy, pairs, actual_windows)
-            for offset, event in actual_windows:
-                sl = slice(offset, offset + 8)
-                reference.require(data.samples(selected[sl], selection[sl]) == pairs[sl],
-                                  ('Actual train rendering differs from audited prompts', epoch, event['loader_yielded']))
-                expected = pack(legacy(pairs[sl]), sid_positions)
-                observed = data.train_batch(selected[sl], selection[sl])
-                reference.require(expected.keys() == observed.keys() and
-                                  all(torch.equal(expected[key], observed[key]) for key in expected),
-                                  ('Actual train collation differs', epoch, event['loader_yielded']))
+            if prior is None:
+                pairs = render([raw_rows[i] for i in selected], selection, templates, wrapper)
+                targets = [ids[i][2] for i in selected]
+                max_source = max(max_source, verify_source_target(legacy(pairs), sid_positions, pairs, item_parts, vocab,
+                                                                 pack, tok, checksum, targets))
+                verify_legacy_batches(legacy, pairs, actual_windows)
+                for offset, event in actual_windows:
+                    sl = slice(offset, offset + 8)
+                    reference.require(data.samples(selected[sl], selection[sl]) == pairs[sl],
+                                      ('Actual train rendering differs from audited prompts', epoch, event['loader_yielded']))
+                    expected = pack(legacy(pairs[sl]), sid_positions)
+                    observed = data.train_batch(selected[sl], selection[sl])
+                    reference.require(expected.keys() == observed.keys() and
+                                      all(torch.equal(expected[key], observed[key]) for key in expected),
+                                      ('Actual train collation differs', epoch, event['loader_yielded']))
             checked.extend(event['loader_yielded'] for _, event in actual_windows)
             for p, (i, template) in enumerate(zip(selected, selection, strict=True), start):
                 payload = [i, template, (p // 8) % 2, *ids[i]]
@@ -169,13 +172,20 @@ def verify_full_training(data, seqs, catalog, templates, wrapper, legacy, tok, s
                      presentations_sha256=identity.hexdigest(), tokenized_views_sha256=checksum.hexdigest(),
                      templates=dict(sorted(Counter(drawn).items())), archived_collation_batches=checked,
                      max_source_tokens=max_source, cumulative_updates=updates, pending_rows=len(pending))
+        if prior is not None:
+            for key in ('tokenized_views_sha256', 'max_source_tokens'):
+                check[key] = prior[key]
+            reference.require(json.loads(reference.compact(check)) == prior,
+                              ('Prior completed epoch identity differs', epoch))
+            check['tokenization_evidence'] = 'completed under the prior runner; order and identity recomputed here'
         checks.append(check)
         print(json.dumps({'stage': 'training_replay', **check}), flush=True)
     reference.require(not pending, 'Final optimizer group is incomplete')
     return raw_rows, item_parts, checks, optimizer_groups.hexdigest(), reference.file_identity(log)
 
 
-def verify_full_validation(valid, seqs, catalog, item_parts, templates, wrapper, legacy, tok, sid_positions, vocab, pack):
+def verify_full_validation(valid, seqs, catalog, item_parts, templates, wrapper, legacy, tok, sid_positions,
+                           vocab, pack, prior):
     rows, template_ids, target_ids = [], [], []
     generator = np.random.RandomState(42)
     for seq in seqs.values():
@@ -188,16 +198,23 @@ def verify_full_validation(valid, seqs, catalog, item_parts, templates, wrapper,
     reference.require(pairs == valid.valid_text_data, 'Validation split, target or sampled templates differ from author')
     checksum = sha256()
     max_source = 0
-    for begin in range(0, len(pairs), 128):
-        piece = pairs[begin:begin + 128]
-        max_source = max(max_source, verify_source_target(legacy(piece), sid_positions, piece, item_parts, vocab,
-                           pack, tok, checksum, target_ids[begin:begin + 128]))
+    if prior is None:
+        for begin in range(0, len(pairs), 128):
+            piece = pairs[begin:begin + 128]
+            max_source = max(max_source, verify_source_target(legacy(piece), sid_positions, piece, item_parts, vocab,
+                               pack, tok, checksum, target_ids[begin:begin + 128]))
     remainder = len(pairs) % 8
     final_rows = list(range(len(pairs) // 8 * 8, len(pairs))) + list(range((8 - remainder) % 8))
-    return {'rows': len(pairs), 'validations_in_full_plan': 4, 'batch_size': 8, 'batches': (len(pairs) + 7) // 8,
-            'templates': dict(sorted(Counter(template_ids).items())), 'tokenized_views_sha256': checksum.hexdigest(),
-            'max_source_tokens': max_source, 'last_loss_rows': final_rows[-8:],
-            'last_batch_gather_weight': remainder or 8, 'denominator': len(pairs), 'target_tokens_per_presented_row': 5}
+    check = {'rows': len(pairs), 'validations_in_full_plan': 4, 'batch_size': 8, 'batches': (len(pairs) + 7) // 8,
+             'templates': dict(sorted(Counter(template_ids).items())), 'tokenized_views_sha256': checksum.hexdigest(),
+             'max_source_tokens': max_source, 'last_loss_rows': final_rows[-8:],
+             'last_batch_gather_weight': remainder or 8, 'denominator': len(pairs), 'target_tokens_per_presented_row': 5}
+    if prior is not None:
+        for key in ('tokenized_views_sha256', 'max_source_tokens'):
+            check[key] = prior[key]
+        reference.require(json.loads(reference.compact(check)) == prior, 'Prior completed validation identity differs')
+        check['tokenization_evidence'] = 'completed under the prior runner; order and weights recomputed here'
+    return check
 
 
 def verify_test(test, seqs, catalog, parts, vocab, tok, replay, records, config):
@@ -231,6 +248,57 @@ def verify_test(test, seqs, catalog, parts, vocab, tok, replay, records, config)
             'prompt': config['test_prompt']}
 
 
+def read_prior(log_path, source_file):
+    if log_path is None:
+        return {}, None, None
+    request = reference.read(log_path.parent / 'request.json')
+    terminal = reference.read(log_path.parent / 'status.json')
+    cleanup_observation = None
+    if terminal['status'] == 'CLEANUP_UNCONFIRMED':
+        from lc_rec.beauty_history_attention.formal import check_runner, runner
+        check_runner()
+        cleanup_observation = runner('query', log_path.parent)
+        observation = cleanup_observation['workgroup_observation']
+        reference.require(cleanup_observation['job_id'] == terminal['job_id'] and
+                          cleanup_observation['status'] == terminal['status'] and
+                          not any(cleanup_observation[key] for key in ('worker_alive', 'supervisor_alive',
+                                                                       'workgroup_live')) and
+                          observation['scan_complete'] and observation['verified_empty'] and
+                          not observation['zombies'] and not observation['scan_errors'],
+                          'Prior CPU audit still has unconfirmed process state')
+    else:
+        reference.require(terminal['status'] in ('TIMED_OUT', 'FAILED', 'SUCCEEDED') and
+                          terminal['cleanup']['verified'] is True and terminal['worker_may_be_live'] is False,
+                          'Prior CPU audit is not cleanly terminal')
+    manifest = {Path(v['path']).name: v for v in request['inputs']}
+    for name in ('data.py', 'cpu_audit.py'):
+        recorded = manifest[name]
+        reference.require(reference.file_identity(Path(recorded['path']))['sha256'] == recorded['sha256'],
+                          f'Prior {name} identity changed')
+        if name == 'data.py':
+            reference.require(reference.file_identity(source_file)['sha256'] == recorded['sha256'],
+                              'Current dataset execution differs from prior tokenization audit')
+    checks = {}
+    validation = None
+    with log_path.open() as stream:
+        for line in stream:
+            if line.startswith('{"stage": "training_replay",'):
+                record = json.loads(line)
+                del record['stage']
+                epoch = record['epoch']
+                reference.require(epoch == len(checks) + 1 and len(record['tokenized_views_sha256']) == 64,
+                                  'Prior CPU audit does not provide consecutive completed epochs')
+                checks[epoch] = record
+            elif line.startswith('{"stage": "validation_replay",'):
+                reference.require(len(checks) == 4 and validation is None, 'Prior CPU validation is out of order')
+                validation = json.loads(line)
+                del validation['stage']
+    reference.require(checks, 'Prior CPU audit has no completed training epochs')
+    return checks, validation, {'prior_log': reference.file_identity(log_path), 'prior_source': manifest['cpu_audit.py'],
+                                'prior_train_data_source': manifest['data.py'], 'complete_prior_epochs': list(checks),
+                                'complete_prior_validation': validation is not None,
+                                'post_terminal_runner_query': cleanup_observation}
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
@@ -240,6 +308,7 @@ def main():
     parser.add_argument('--replay-root', type=Path, default=REPLAY)
     parser.add_argument('--b-training', type=Path, default=B_TRAINING)
     parser.add_argument('--preflight-users', type=int, default=12)
+    parser.add_argument('--completed-prior-log', type=Path)
     args = parser.parse_args()
     from .data import Data, pack
     sys.path.insert(0, str(args.source_root.resolve()))
@@ -248,6 +317,7 @@ def main():
     from utils import load_datasets, set_seed
 
     started = time.monotonic()
+    prior_checks, prior_validation, prior_proof = read_prior(args.completed_prior_log, Path(__file__).with_name('data.py'))
     if torch.cuda.is_available():
         raise RuntimeError('CPU audit requires CUDA_VISIBLE_DEVICES empty')
     torch.set_num_threads(1)
@@ -294,9 +364,9 @@ def main():
         for i in selection])
     print(json.dumps({'stage': 'preflight_users', 'assignment': selection}), flush=True)
     raw_rows, parts, checks, update_hash, archived_log = verify_full_training(
-        ed_data, seqs, catalog, templates, sft_prompt, legacy, tok, token_sets, vocab, pack, args.b_training)
+        ed_data, seqs, catalog, templates, sft_prompt, legacy, tok, token_sets, vocab, pack, args.b_training, prior_checks)
     validation = verify_full_validation(valid, seqs, catalog, parts, templates, sft_prompt, legacy, tok,
-                                        token_sets, vocab, pack)
+                                        token_sets, vocab, pack, prior_validation)
     print(json.dumps({'stage': 'validation_replay', **validation}), flush=True)
     reference.require(ed_data.valid.valid_text_data == valid.valid_text_data, "Actual ED validation data drift")
     testing = verify_test(ed_data.test, seqs, catalog, parts, vocab, tok, replay, records, config)
@@ -306,7 +376,7 @@ def main():
                collision_groups=dict(Counter(n for n in multiplicities.values() if n > 1)),
                training_rows=len(raw_rows), training=checks, optimizer_groups_sha256=update_hash,
                archived_B_training_log=archived_log, validation=validation, testing=testing,
-               preflight_selection=reference.file_identity(args.output / 'preflight_users.json'),
+               preflight_selection=reference.file_identity(args.output / 'preflight_users.json'), prior_proof=prior_proof,
                elapsed_seconds=time.monotonic() - started))
     print(json.dumps({'status': 'PASS', 'output': str(args.output)}, ensure_ascii=False), flush=True)
 

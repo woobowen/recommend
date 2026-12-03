@@ -81,6 +81,7 @@ def decode_candidates(row, allowed):
 def evaluate(predictions, output, data_root, replay_root, assignment_path=None, evaluator_path=FROZEN_EVALUATOR):
     started = time.monotonic()
     generation = verify_final(predictions)
+    storage_verified = time.monotonic()
     spec = reference.read(predictions / SPEC)
     assignment = spec['assignment']
     records, multiplicities, allowed, assets, replay, _, replay_files, _ = load_inputs(data_root / 'Beauty', replay_root)
@@ -94,6 +95,7 @@ def evaluate(predictions, output, data_root, replay_root, assignment_path=None, 
         reference.require(assignment == list(range(len(records))), 'Formal evaluation user axis is not canonical')
     check_cce = load_source(OFFICIAL, OFFICIAL_SHA, 'letter_official_cce').compute_cce_metrics
     evaluator = load_source(evaluator_path, FROZEN_EVALUATOR_SHA, 'beauty_frozen_evaluator')
+    fixed_assets_loaded = time.monotonic()
     comparisons = {mode: Counter() for mode in reference.MODES}
     matrices = np.empty((len(reference.MODES), len(assignment), len(reference.METRICS)), dtype=np.float64)
     first_ranks = np.zeros(matrices.shape[:2], dtype=np.int64)
@@ -135,6 +137,7 @@ def evaluate(predictions, output, data_root, replay_root, assignment_path=None, 
                 per_user.append(dict(condition=mode, row_idx=row_idx, user_id=record[0],
                                      target_item_id=record[1], target_sid=target, first_target_rank=first,
                                      **dict(zip(reference.METRICS, values, strict=True))))
+    scoring_finished = time.monotonic()
     output.parent.mkdir(parents=True, exist_ok=True)
     reference.require(not output.exists() and not output.is_symlink(), ('Output already exists', output))
     stage = Path(tempfile.mkdtemp(prefix=f'.{output.name}.', dir=output.parent))
@@ -160,6 +163,10 @@ def evaluate(predictions, output, data_root, replay_root, assignment_path=None, 
                           'generation_completion': reference.file_identity(predictions / 'final' / 'completion.json'),
                           'metric_reference': reference.file_identity(Path(reference.__file__)),
                           'frozen_evaluator': reference.file_identity(evaluator_path)},
+                  timings=dict(storage_integrity_seconds=storage_verified-started,
+                               frozen_asset_load_seconds=fixed_assets_loaded-storage_verified,
+                               raw_candidate_audit_and_metric_compute_seconds=scoring_finished-fixed_assets_loaded,
+                               csv_npz_write_seconds=time.monotonic()-scoring_finished),
                   elapsed_seconds=time.monotonic() - started)
     write_json(stage / 'summary.json', result)
     write_json(stage / 'completion.json', {'files': {p.name: reference.file_identity(p) | {'path': p.name}

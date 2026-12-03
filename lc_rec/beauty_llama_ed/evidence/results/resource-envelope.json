@@ -1,0 +1,506 @@
+{
+  "formal_budget_ready": false,
+  "disposition": "planning estimates from raw candidates; GPU cache/beam acceptance FAILED",
+  "assumptions": [
+    "one exclusive 24 GiB GPU at observed clocks and current pinned environment",
+    "actual preflight uses training prefixes; full training length/time distribution is not benchmarked",
+    "beam generation length buckets use the nearest timed length when an exact length was not observed",
+    "validation retains four full 8-row-microbatch epoch evaluations",
+    "CPU read/scoring/write scales with users, frozen asset load and full-axis bootstrap stay fixed",
+    "training cap uses the observed empirical p90 per accumulation phase and a 25% overhead allowance",
+    "generation cap uses the largest observed per-length bucket cost and a 25% overhead allowance"
+  ],
+  "corpus": {
+    "train_microbatches": 65712,
+    "updates": 8214,
+    "validation_batches_per_epoch": 5591,
+    "generated_users_per_condition": 22363,
+    "condition_count": 5,
+    "source_lengths": {
+      "79": 7162,
+      "84": 4221,
+      "89": 2680,
+      "94": 1811,
+      "99": 1366,
+      "104": 881,
+      "109": 695,
+      "114": 558,
+      "119": 439,
+      "124": 361,
+      "129": 262,
+      "134": 207,
+      "139": 213,
+      "144": 141,
+      "149": 118,
+      "154": 112,
+      "159": 1136
+    }
+  },
+  "measured": {
+    "training_seconds_per_cursor": {
+      "2": 2.2563260160386562,
+      "3": 2.1541165858507156,
+      "4": 2.0270888777449727,
+      "5": 2.222986316308379,
+      "6": 1.8806655844673514,
+      "7": 2.2640566723421216,
+      "8": 2.0196507396176457,
+      "9": 1.9161527222022414,
+      "10": 2.74552842695266,
+      "11": 1.8848426975309849,
+      "12": 1.8800382921472192,
+      "13": 2.1731337774544954,
+      "14": 1.9125394998118281,
+      "15": 1.9016395527869463,
+      "16": 2.2864295607432723,
+      "17": 1.92164942715317,
+      "18": 2.2636203886941075,
+      "19": 1.9496241295710206,
+      "20": 2.3110237875953317,
+      "21": 2.1819989597424865,
+      "22": 2.205313072539866,
+      "23": 1.889342208392918,
+      "24": 2.1020883778110147,
+      "25": 2.2097329199314117,
+      "26": 2.284950296394527,
+      "27": 1.8695655334740877,
+      "28": 2.068598972633481,
+      "29": 2.6748159965500236,
+      "30": 2.2125289142131805,
+      "31": 1.8981035007163882,
+      "32": 1.9600939555093646,
+      "33": 1.9040849693119526,
+      "34": 2.27999952621758,
+      "35": 2.220763236284256,
+      "36": 1.8746992899104953,
+      "37": 1.8815187066793442,
+      "38": 1.9196910727769136,
+      "39": 2.1764022381976247,
+      "40": 2.4535011323168874
+    },
+    "validation_seconds_per_batch": {
+      "1": 0.6435510392766446,
+      "2": 0.6386156533844769
+    },
+    "reload_seconds": [
+      81.88058825582266,
+      80.39259771443903,
+      21.52665481157601
+    ],
+    "selection_and_checkpoint_seconds": [
+      8.015017664059997,
+      30.72640053741634,
+      7.591424715705216,
+      22.9795257775113
+    ],
+    "generation_reported_memory": {
+      "last_observed_chunk": {
+        "stage": "beam_20",
+        "allocated": 14316036096,
+        "reserved": 15927869440,
+        "peak_allocated": 15116820480,
+        "peak_reserved": 15927869440,
+        "device_free": 8803581952,
+        "device_total": 25252724736
+      },
+      "exact_full_generation_time_available": false
+    },
+    "generation_chunk_memory": [
+      {
+        "stage": "beam_20",
+        "allocated": 14316036096,
+        "reserved": 15927869440,
+        "peak_allocated": 15116820480,
+        "peak_reserved": 15927869440,
+        "device_free": 8803581952,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "beam_20",
+        "allocated": 14316036096,
+        "reserved": 15927869440,
+        "peak_allocated": 15116820480,
+        "peak_reserved": 15927869440,
+        "device_free": 8803581952,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "beam_20",
+        "allocated": 14316036096,
+        "reserved": 15927869440,
+        "peak_allocated": 15116820480,
+        "peak_reserved": 15927869440,
+        "device_free": 8803581952,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "beam_20",
+        "allocated": 14316036096,
+        "reserved": 15927869440,
+        "peak_allocated": 15116820480,
+        "peak_reserved": 15927869440,
+        "device_free": 8803581952,
+        "device_total": 25252724736
+      }
+    ],
+    "generation_stage_wall_seconds": 363.256601,
+    "training_and_validation_memory": [
+      {
+        "stage": "model_loaded",
+        "allocated": 8950669312,
+        "reserved": 9651093504,
+        "peak_allocated": 8950669312,
+        "peak_reserved": 9651093504,
+        "device_free": 15122300928,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "validation",
+        "allocated": 11893495296,
+        "reserved": 17255366656,
+        "peak_allocated": 15735822336,
+        "peak_reserved": 17255366656,
+        "device_free": 7406878720,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "saved",
+        "allocated": 11887203328,
+        "reserved": 17255366656,
+        "peak_allocated": 15735822336,
+        "peak_reserved": 17255366656,
+        "device_free": 7406878720,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "checkpoint_mode",
+        "allocated": 10589627392,
+        "reserved": 17263755264,
+        "peak_allocated": 15735822336,
+        "peak_reserved": 17263755264,
+        "device_free": 7398490112,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "checkpoint_mode",
+        "allocated": 10593568768,
+        "reserved": 17263755264,
+        "peak_allocated": 15735822336,
+        "peak_reserved": 17263755264,
+        "device_free": 7398490112,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "model_loaded",
+        "allocated": 8950669312,
+        "reserved": 9651093504,
+        "peak_allocated": 8950669312,
+        "peak_reserved": 9651093504,
+        "device_free": 15122300928,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "validation",
+        "allocated": 10580086272,
+        "reserved": 17618173952,
+        "peak_allocated": 16417971200,
+        "peak_reserved": 17618173952,
+        "device_free": 7044071424,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "saved",
+        "allocated": 10573794304,
+        "reserved": 17618173952,
+        "peak_allocated": 16417971200,
+        "peak_reserved": 17618173952,
+        "device_free": 7044071424,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "validation",
+        "allocated": 11893495296,
+        "reserved": 17255366656,
+        "peak_allocated": 15735822336,
+        "peak_reserved": 17255366656,
+        "device_free": 7406878720,
+        "device_total": 25252724736
+      },
+      {
+        "stage": "validation",
+        "allocated": 10580086272,
+        "reserved": 17618173952,
+        "peak_allocated": 16417971200,
+        "peak_reserved": 17618173952,
+        "device_free": 7044071424,
+        "device_total": 25252724736
+      }
+    ],
+    "cpu_stage_seconds": {
+      "storage_integrity_seconds": 0.006445080973207951,
+      "frozen_asset_load_seconds": 0.7161684483289719,
+      "raw_candidate_audit_and_metric_compute_seconds": 0.03196977451443672,
+      "csv_npz_write_seconds": 0.004548041149973869
+    },
+    "full_user_bootstrap_fixture_seconds": 9.918795671314001,
+    "max_logical_checkpoint_bytes": 5178476774,
+    "selected_weights_bytes": 1294594758
+  },
+  "estimate_seconds": {
+    "train": 138552.78293864182,
+    "validation_all_epochs": 14337.18795733666,
+    "load": 183.7998407818377,
+    "serialization": 245.8112042993307,
+    "generation_core": 115934.92069036668,
+    "generation_extra": 298.4475853282774,
+    "cpu_metrics_and_pairing": 90.69990224523158,
+    "gpu_device_time": 269552.9502167546
+  },
+  "generation_conditions": {
+    "normal": {
+      "inference_seconds": 25556.943267244846,
+      "candidate_jsonl_bytes": 145765795,
+      "timed_source_lengths": {
+        "79": [
+          0.9196687648072839,
+          0.9312449907884002
+        ],
+        "84": [
+          1.4492890806868672,
+          1.25586461648345,
+          0.9254394313320518
+        ],
+        "94": [
+          1.263404074124992
+        ],
+        "104": [
+          1.2578858146443963
+        ],
+        "139": [
+          1.2554179299622774
+        ],
+        "159": [
+          1.4539367454126477,
+          1.2581107318401337
+        ]
+      },
+      "nearest_bucket_upper_seconds": 27370.562717507593
+    },
+    "shuffle2": {
+      "inference_seconds": 23511.710170226637,
+      "candidate_jsonl_bytes": 148791307,
+      "timed_source_lengths": {
+        "79": [
+          1.0615638112649322,
+          0.9253982361406088,
+          0.9207803001627326,
+          0.9203944215551019
+        ],
+        "84": [
+          1.5205437690019608,
+          1.0514987874776125,
+          0.9207188468426466
+        ],
+        "94": [
+          0.9212015923112631
+        ],
+        "104": [
+          0.9237205237150192
+        ],
+        "139": [
+          1.3163445107638836
+        ],
+        "159": [
+          1.5189072052016854,
+          1.0542416479438543
+        ]
+      },
+      "nearest_bucket_upper_seconds": 27009.059677559882
+    },
+    "shuffle3a": {
+      "inference_seconds": 22857.593732430756,
+      "candidate_jsonl_bytes": 148821846,
+      "timed_source_lengths": {
+        "79": [
+          1.0658974265679717,
+          0.9216610407456756,
+          0.9209278300404549,
+          0.9203188447281718
+        ],
+        "84": [
+          1.5253576906397939,
+          0.9208559589460492,
+          0.9201986817643046
+        ],
+        "94": [
+          0.91472705360502
+        ],
+        "104": [
+          0.922350499778986
+        ],
+        "139": [
+          1.321562608703971
+        ],
+        "159": [
+          1.0958799477666616,
+          0.9205902833491564
+        ]
+      },
+      "nearest_bucket_upper_seconds": 26528.079168764874
+    },
+    "shuffle3b": {
+      "inference_seconds": 22705.930571465597,
+      "candidate_jsonl_bytes": 148860301,
+      "timed_source_lengths": {
+        "79": [
+          1.0654080715030432,
+          0.9232399184256792,
+          0.9214466465637088,
+          0.9258717112243176
+        ],
+        "84": [
+          1.5171335441991687,
+          0.9204562101513147,
+          0.9433972556143999
+        ],
+        "94": [
+          0.9127844218164682
+        ],
+        "104": [
+          0.9212042903527617
+        ],
+        "139": [
+          1.1905456809327006
+        ],
+        "159": [
+          1.0649997238069773,
+          0.9221324613317847
+        ]
+      },
+      "nearest_bucket_upper_seconds": 26249.576075697318
+    },
+    "shuffle4": {
+      "inference_seconds": 21302.74294899885,
+      "candidate_jsonl_bytes": 149009107,
+      "timed_source_lengths": {
+        "79": [
+          1.0640369541943073,
+          0.920136091299355,
+          0.918479485437274,
+          0.9205337855964899
+        ],
+        "84": [
+          1.0657481290400028,
+          0.9241592474281788,
+          0.9217962799593806
+        ],
+        "94": [
+          0.9235917646437883
+        ],
+        "104": [
+          0.9221450323238969
+        ],
+        "139": [
+          0.9204543065279722
+        ],
+        "159": [
+          1.0883148852735758,
+          0.9214241532608867
+        ]
+      },
+      "nearest_bucket_upper_seconds": 22838.939192808233
+    }
+  },
+  "disk": {
+    "estimated_intermediate_bytes": 17017829292,
+    "formal_prediction_bytes_without_debug_fields": 741248356,
+    "minimum_free_bytes": 27917287424,
+    "basis": "two concurrent latest checkpoint files + four selected-state candidates + two prediction copies, plus one extra aborted checkpoint and selected write, then round to GiB with 20% reserve"
+  },
+  "inputs": [
+    {
+      "path": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/letter-beauty-v2-ed-preflight-r3-train1-r1/work.log",
+      "bytes": 22632,
+      "sha256": "bb9f44ad6d84069d6db1e51f960b083bfa4e4befe73cd7d83b58a00e401dbb4d"
+    },
+    {
+      "path": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/letter-beauty-v2-ed-preflight-r3-train2-r1/work.log",
+      "bytes": 21132,
+      "sha256": "7a0386dd5f4963306335d59ffcafa1f1b83d2398251a4b552bddec6ac5395dfe"
+    },
+    {
+      "path": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/letter-beauty-v2-ed-preflight-r3-generate1-r1/work.log",
+      "bytes": 1364,
+      "sha256": "88a366de6e8d220d9f76f3f46c5870034e4af3fcbc08c45790c304a97b3c8e44"
+    },
+    {
+      "path": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/letter-beauty-v2-ed-preflight-r3-generate2-r1/work.log",
+      "bytes": 3240,
+      "sha256": "5c89b3af0146ec2eab6faeaaf2c46584657573cc0c383eba465f506f1ef64207"
+    },
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-audit-20261203-resume/output/summary.json",
+      "bytes": 55774,
+      "sha256": "ce75200c991514cd988908e412a0982a4e24252c5a4259864cace049284e66fd"
+    },
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/failed-generation-audit/metrics/summary.json",
+      "bytes": 7636,
+      "sha256": "48b56f25bdd2da94fa5d615c585c9da7212abfd0c2460018cd8e387834225cdc"
+    },
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-compare-fixture-20261203-r0/fixture-output/summary.json",
+      "bytes": 3309,
+      "sha256": "9ea1c75b735542ad44cada5989874c638fb6c944aa560f2a5859dbf4e78456f0"
+    },
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/failed-generation-audit/../training/complete.json",
+      "bytes": 3814,
+      "sha256": "13ae17103f6c92fdc4d742587735fd03ce83bdd14a34e8ed8d3f18126c56939c"
+    },
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/failed-generation-audit/metric-audit-view/final/completion.json",
+      "bytes": 1809,
+      "sha256": "8714ff40ae2c5ad97c5b94e57393239bdeb05d67fcfb27759849e699352f5d47"
+    },
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/failed-generation-audit/audit-view-receipt.json",
+      "bytes": 10747,
+      "sha256": "15684b58e00939f81f0169ea11f28f38e7410ffc7cca811da4d24b1905267dc8"
+    }
+  ],
+  "planning_envelope_only": {
+    "train_seconds": 207151,
+    "generation_seconds": 162869,
+    "metrics_seconds": 137,
+    "minimum_free_bytes": 27917287424,
+    "chain_seconds": 370157
+  },
+  "argv": [
+    "/data/bwwu/envs/letter-20261110/bin/python",
+    "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/failed-generation-audit/budget-source/lc_rec/beauty_llama_ed/tools/extrapolate.py",
+    "--cpu-audit",
+    "/data/bwwu/lc-rec/beauty-llama-ed-audit-20261203-resume/output/summary.json",
+    "--training",
+    "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/failed-generation-audit/../training",
+    "--train-log",
+    "/home/bwwu/grid-audits/sid-extensions-p0/jobs/letter-beauty-v2-ed-preflight-r3-train1-r1/work.log",
+    "/home/bwwu/grid-audits/sid-extensions-p0/jobs/letter-beauty-v2-ed-preflight-r3-train2-r1/work.log",
+    "--generation",
+    "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/failed-generation-audit/metric-audit-view",
+    "--generation-warmup-users",
+    "0",
+    "734",
+    "--generation-log",
+    "/home/bwwu/grid-audits/sid-extensions-p0/jobs/letter-beauty-v2-ed-preflight-r3-generate1-r1/work.log",
+    "/home/bwwu/grid-audits/sid-extensions-p0/jobs/letter-beauty-v2-ed-preflight-r3-generate2-r1/work.log",
+    "--failed-generation-receipt",
+    "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/failed-generation-audit/audit-view-receipt.json",
+    "--metrics",
+    "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/failed-generation-audit/metrics/summary.json",
+    "--comparison-fixture",
+    "/data/bwwu/lc-rec/beauty-llama-ed-compare-fixture-20261203-r0/fixture-output/summary.json",
+    "--output",
+    "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/failed-generation-audit/resource-envelope.json"
+  ]
+}
