@@ -66,7 +66,7 @@ def pipeline(args):
     require(args.scope == "formal" and os.environ.get("BEAUTY_ED_SCOPE") == "formal"
             and os.environ.get("GRID_JOB_ID"), "formal worker requires an explicit formal runner request")
     budgets = read_json(HERE / "formal_limits.json")
-    require(budgets["chain_seconds"] <= 96*3600, "runner hard bound")
+    require(budgets[args.stage + "_job_seconds"] <= 96*3600, "runner hard bound")
     card = resources(os.environ["CUDA_VISIBLE_DEVICES"])
     require(not card["compute"] and int(card["gpu"][4]) < 100, "GPU is no longer free")
     dest = args.output
@@ -76,7 +76,7 @@ def pipeline(args):
     generation = dest / "generation"
     metrics = dest / "metrics"
     compare = dest / "comparison"
-    local = dest / f"pipeline-attempt-{args.attempt}"
+    local = dest / f"pipeline-{args.stage}-attempt-{args.attempt}"
     local.mkdir()
     require(shutil.disk_usage(dest).free >= budgets["minimum_free_bytes"], "formal disk reserve")
     atomically_write_json(local / "initial-resources.json", card)
@@ -88,6 +88,7 @@ def pipeline(args):
 
     complete = training / "complete.json"
     if not complete.exists():
+        require(args.stage == "train", "no complete formal training stage")
         flags = []
         if (training / "latest.pt").is_file():
             flags.append("--resume")
@@ -99,6 +100,8 @@ def pipeline(args):
             and state["updates"] == 8214 and len(state["evaluations"]) == 4
             and state["selected_sha256"] == sha(training / state["selected_file"]),
             "formal selection is incomplete or drifted")
+    if args.stage == "train":
+        return
     run("generate", [*common, "--training", training, "--output", generation], "generation_seconds")
     result = verify_final(generation)
     require(result["assigned_users"] == 22363 and result["prediction_binding"]["selection"] == state["selected_sha256"],
@@ -127,6 +130,7 @@ def main():
     ap.add_argument("--source-commit", required=True)
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--attempt", type=int, required=True)
+    ap.add_argument("--stage", choices=("train", "evaluation"), required=True)
     args = ap.parse_args()
     require(args.output.is_dir(), "runner did not establish output root")
     with (args.output / ".pipeline.lock").open("a+") as lock:

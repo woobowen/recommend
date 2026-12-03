@@ -9,7 +9,7 @@ import re
 import shutil
 
 from lc_rec.beauty_history_attention.formal import (
-    GPU_IDS, PYTHON, RUNNER, RUNNER_JOBS, check_runner, runner,
+    GPU_IDS, PYTHON, RUNNER, RUNNER_JOBS, check_runner, resources, runner,
 )
 from lc_rec.beauty_history_attention.identity import require, sha
 from lc_rec.beauty_history_attention.prediction_store import atomically_write_json, read_json
@@ -23,10 +23,10 @@ ENV = dict(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", PYTHONDONTWRITEBYTECODE
            CUDA_DEVICE_ORDER="PCI_BUS_ID", TORCHINDUCTOR_COMPILE_THREADS="1", CUBLAS_WORKSPACE_CONFIG=":4096:8")
 
 
-def remaining_formal_budget(output, attempt, total):
+def remaining_formal_budget(output, stage, attempt, total):
     seconds = 0.0
     for number in range(1, attempt):
-        previous = RUNNER_JOBS / f"letter-beauty-v2-ed-{output.name}-formal-r{number}"
+        previous = RUNNER_JOBS / f"letter-beauty-v2-ed-{output.name}-formal-{stage}-r{number}"
         observed = runner("query", previous)
         require(observed.get("supervisor_alive") is False and observed.get("worker_alive") is False
                 and observed.get("workgroup_live") is False and observed.get("cleanup_verified") is True
@@ -37,8 +37,8 @@ def remaining_formal_budget(output, attempt, total):
         seconds += (datetime.fromisoformat(observed["ended_at"])
                     - datetime.fromisoformat(observed["started_at"])).total_seconds()
     remaining = total - int(seconds + .999)
-    require(remaining > 0 and not (output / "complete.json").exists(),
-            "formal run already complete or its total wall budget exhausted")
+    terminal = output / ("training/complete.json" if stage == "train" else "complete.json")
+    require(remaining > 0 and not terminal.exists(), "formal stage complete or its wall budget exhausted")
     return remaining
 
 
@@ -81,17 +81,29 @@ def request(args):
                 "--training", str(args.output / "training"), "--assignment", str(args.assignment)]
         if args.phase == "generate1":
             opts += ["--one-chunk"]
+    elif args.phase == "diagnose":
+        require(args.scope == "preflight" and args.assignment and args.assignment.is_file(),
+                "diagnosis requires the fixed bounded assignment")
+        files[str(args.assignment)] = sha(args.assignment)
+        timeout = 600
+        module = "diagnose_beams"
+        opts = [*common, "--output", str(args.output / "diagnostic"),
+                "--training", str(args.output / "training"), "--assignment", str(args.assignment)]
     else:
         limits = read_json(ROOT / "lc_rec/beauty_llama_ed/formal_limits.json")
         require(args.phase == "formal" and args.scope == "formal" and
+                args.stage in ("train", "evaluation") and
                 all(limits[k] is not None for k in ("chain_seconds", "minimum_free_bytes")),
                 "formal entry has no frozen measured budget")
-        timeout = remaining_formal_budget(args.output, args.attempt, limits["chain_seconds"])
+        total = limits[args.stage + "_job_seconds"]
+        require(total <= 96 * 3600, "stage exceeds runner maximum")
+        timeout = remaining_formal_budget(args.output, args.stage, args.attempt, total)
         module = "pipeline"
-        opts = [*common, "--output", str(args.output), "--attempt", str(args.attempt)]
+        opts = [*common, "--output", str(args.output), "--attempt", str(args.attempt), "--stage", args.stage]
     limit = config["preflight"]["minimum_free_bytes"] if args.scope == "preflight" else limits["minimum_free_bytes"]
     require(shutil.disk_usage(args.output.parent).free >= limit, "insufficient disk reserve")
-    identifier = f"letter-beauty-v2-ed-{args.output.name}-{args.phase}-r{args.attempt}"
+    phase = args.phase + ("-" + args.stage if args.phase == "formal" else "")
+    identifier = f"letter-beauty-v2-ed-{args.output.name}-{phase}-r{args.attempt}"
     return dict(schema=1, host=deployment["hostname"], uid=deployment["uid"], user=deployment["user"],
                 namespace=deployment["namespace"], deployment_sha256=deployment["deployment_sha256"]
                 if "deployment_sha256" in deployment else sha(str(RUNNER) + ".deployment.json"),
@@ -102,11 +114,12 @@ def request(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("phase", choices=("train1", "train2", "generate1", "generate2", "formal"))
+    ap.add_argument("phase", choices=("train1", "train2", "generate1", "generate2", "diagnose", "formal"))
     ap.add_argument("--scope", choices=("preflight", "formal"), required=True)
     ap.add_argument("--commit", required=True)
     ap.add_argument("--gpu", required=True)
     ap.add_argument("--attempt", type=int, default=1)
+    ap.add_argument("--stage", choices=("train", "evaluation"))
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--assignment", type=Path)
     ap.add_argument("--submit", action="store_true")
@@ -117,13 +130,17 @@ def main():
         print(json.dumps(spec, indent=2))
         return
 
+    if args.phase == "formal" and args.stage == "evaluation":
+        selection = read_json(args.output / "training" / "complete.json")
+        require(selection["scope"] == "formal" and selection["binding"]["source_commit"] == args.commit,
+                "evaluation needs the original full formal training receipt")
     args.output.mkdir(exist_ok=True)
     path = args.output / (spec["job_id"] + ".json")
     if path.exists():
         require(read_json(path) == spec, "request changed for existing job ID")
     else:
-        from lc_rec.beauty_history_attention.formal import check_idle
-        check_idle({"gpu_uuid": args.gpu}, True)
+        card = resources(args.gpu)
+        require(not card["compute"] and int(card["gpu"][4]) < 100, "selected GPU is occupied")
         atomically_write_json(path, spec)
     print(runner("submit", RUNNER_JOBS, path))
 
