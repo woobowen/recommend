@@ -1,6 +1,7 @@
 """Submit a fixed source snapshot to the project's accepted independent runner."""
 
 import argparse
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -19,7 +20,26 @@ ROOT = Path(__file__).resolve().parents[2]
 ENV = dict(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", PYTHONDONTWRITEBYTECODE="1",
            PYTHONUNBUFFERED="1", TOKENIZERS_PARALLELISM="false", OMP_NUM_THREADS="4",
            MKL_NUM_THREADS="4", OPENBLAS_NUM_THREADS="4", USE_TF="0", USE_FLAX="0",
-           CUDA_DEVICE_ORDER="PCI_BUS_ID")
+           CUDA_DEVICE_ORDER="PCI_BUS_ID", TORCHINDUCTOR_COMPILE_THREADS="1", CUBLAS_WORKSPACE_CONFIG=":4096:8")
+
+
+def remaining_formal_budget(output, attempt, total):
+    seconds = 0.0
+    for number in range(1, attempt):
+        previous = RUNNER_JOBS / f"letter-beauty-v2-ed-{output.name}-formal-r{number}"
+        observed = runner("query", previous)
+        require(observed.get("supervisor_alive") is False and observed.get("worker_alive") is False
+                and observed.get("workgroup_live") is False and observed.get("cleanup_verified") is True
+                and observed.get("status") in {"FAILED", "WORKERS_TERMINATED", "TIMED_OUT", "INTERRUPTED",
+                                              "SUPERVISOR_ERROR", "SUCCEEDED"}
+                and observed.get("started_at") and observed.get("ended_at"),
+                "prior attempt lacks a verified terminal process group")
+        seconds += (datetime.fromisoformat(observed["ended_at"])
+                    - datetime.fromisoformat(observed["started_at"])).total_seconds()
+    remaining = total - int(seconds + .999)
+    require(remaining > 0 and not (output / "complete.json").exists(),
+            "formal run already complete or its total wall budget exhausted")
+    return remaining
 
 
 def request(args):
@@ -66,7 +86,7 @@ def request(args):
         require(args.phase == "formal" and args.scope == "formal" and
                 all(limits[k] is not None for k in ("chain_seconds", "minimum_free_bytes")),
                 "formal entry has no frozen measured budget")
-        timeout = limits["chain_seconds"]
+        timeout = remaining_formal_budget(args.output, args.attempt, limits["chain_seconds"])
         module = "pipeline"
         opts = [*common, "--output", str(args.output), "--attempt", str(args.attempt)]
     limit = config["preflight"]["minimum_free_bytes"] if args.scope == "preflight" else limits["minimum_free_bytes"]
@@ -91,6 +111,7 @@ def main():
     ap.add_argument("--assignment", type=Path)
     ap.add_argument("--submit", action="store_true")
     args = ap.parse_args()
+    require(args.attempt >= 1, "attempt must be positive")
     spec = request(args)
     if not args.submit:
         print(json.dumps(spec, indent=2))

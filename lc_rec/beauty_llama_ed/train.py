@@ -220,6 +220,7 @@ def main():
         initial_frozen = digests(model, trainable=False)
         initial_trainable = digests(model, trainable=True)
     trace = []
+    cross_oracle = {}
     for index in range(cursor, len(batches)):
         tick = time.monotonic()
         rows, templates = batches[index]
@@ -245,6 +246,10 @@ def main():
                 record["parameters_or_pending"] = {
                     n: digest(named[n] if boundary else named[n].grad) for n in probe_names(named)}
                 trace.append({key: value for key, value in record.items() if key != "seconds"})
+                cross_oracle[done] = {
+                    n: (named[n] if boundary else named[n].grad).detach().cpu()
+                    for n in probe_names(named) if n.startswith("cross.")
+                    and n.endswith((".query.weight", ".norm.weight"))}
             event("microbatch", **record)
         if done % per_epoch == 0:
             validation = validate(model, data, limit)
@@ -276,10 +281,29 @@ def main():
                                            trainable_before=initial_trainable, trainable_after=evolved,
                                            checkpoint_parity=parity))
                 atomically_write_json(file, trace)
+                atomic_save(args.output / "resume-cross-oracle.pt", cross_oracle)
                 event("intentional_stop_after_reference", actual_cursor=done, saved_cursor=per_epoch)
                 return
-            require(args.resume and json.loads(file.read_bytes()) == trace, "resume diverged from continuous control")
-            event("resume_reference_exact", first=per_epoch+1, last=end_probe, records=len(trace))
+            require(args.resume, "resume oracle is only valid after process restart")
+            reference = json.loads(file.read_bytes())
+            require(len(reference) == len(trace), "resume reference coverage differs")
+            residuals = {}
+            reference_tensors = torch.load(args.output / "resume-cross-oracle.pt", map_location="cpu", weights_only=True)
+            for expected, actual in zip(reference, trace, strict=True):
+                keys = ("cursor", "loss", "rows", "templates")
+                require(all(expected[key] == actual[key] for key in keys), "resume input/cursor/loss drift")
+                cursor_number = expected["cursor"]
+                before, after = (r["parameters_or_pending"] for r in (expected, actual))
+                require(before.keys() == after.keys(), "resume probe keys differ")
+                for name in before:
+                    if before[name] != after[name]:
+                        require(name in cross_oracle[cursor_number], f"resume diverged in {name}")
+                        left = reference_tensors[cursor_number][name]
+                        right = cross_oracle[cursor_number][name]
+                        torch.testing.assert_close(left, right, rtol=1e-5, atol=1e-8, msg=name)
+                        residuals[f"{cursor_number}:{name}"] = float((left-right).abs().max())
+            event("resume_reference_verified", first=per_epoch+1, last=end_probe, records=len(trace),
+                  exact=not residuals, max_abs_tensor_residuals=residuals, rtol=1e-5, atol=1e-8)
     atomically_write_json(args.output / "complete.json",
                           dict(scope=args.scope, binding=binding, best=best, evaluations=evaluations,
                                selected_file=f"selection-epoch-{best['epoch']}.pt",

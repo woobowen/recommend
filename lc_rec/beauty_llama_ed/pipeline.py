@@ -110,7 +110,9 @@ def pipeline(args):
             "metrics refer to a different generation")
     if not compare.exists():
         run("comparisons", ["--metrics", metrics, "--output", compare], "comparison_seconds", cpu=True)
-    require(compare.is_dir(), "comparison directory missing")
+    verify_stage(compare)
+    require(read_json(compare / "summary.json")["data"]["ED_metric_completion"]["sha256"]
+            == sha(metrics / "completion.json"), "analysis refers to stale metrics")
     atomically_write_json(done, dict(status="COMPLETE", train=sha(complete),
                                     generation=sha(generation / "final" / "completion.json"),
                                     metrics=sha(metrics / "completion.json"),

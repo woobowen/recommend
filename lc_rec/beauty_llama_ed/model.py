@@ -5,6 +5,7 @@ from types import MethodType
 import torch
 from torch import nn
 from torch.nn import functional as F
+from torch.nn.attention import SDPBackend, sdpa_kernel
 from torch.utils.checkpoint import checkpoint
 from transformers.models.llama.modeling_llama import LlamaRMSNorm, apply_rotary_pos_emb
 
@@ -63,7 +64,10 @@ class CrossAttention(nn.Module):
     def forward(self, state, memory, source_bias, projected=None):
         q = self.split(self.query(self.norm(state)))
         k, v = self.project(memory) if projected is None else projected
-        result = F.scaled_dot_product_attention(q, k, v, attn_mask=source_bias, dropout_p=0.0)
+        # Target length is at most five. The math path avoids atomic-reduction
+        # drift in cross Q/norm backward observed in the resume oracle.
+        with sdpa_kernel(SDPBackend.MATH):
+            result = F.scaled_dot_product_attention(q, k, v, attn_mask=source_bias, dropout_p=0.0)
         return state + self.output(result.transpose(1, 2).flatten(2))
 
 
