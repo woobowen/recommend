@@ -1,7 +1,6 @@
 """Submit a fixed source snapshot to the project's accepted independent runner."""
 
 import argparse
-from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -15,7 +14,8 @@ from lc_rec.beauty_history_attention.formal import (
 from lc_rec.beauty_history_attention.identity import require, sha
 from lc_rec.beauty_history_attention.prediction_store import atomically_write_json, read_json
 from .train_config import config_at
-from .formal_gate import formal_gate
+from .formal_budget import account, job_id, limits_at
+from .formal_gate import RUN_ROOT as SERVER_ROOT, formal_gate, snapshot_files
 
 PACKAGE = "lc_rec.beauty_llama_ed"
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,23 +25,11 @@ ENV = dict(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", PYTHONDONTWRITEBYTECODE
            CUDA_DEVICE_ORDER="PCI_BUS_ID", TORCHINDUCTOR_COMPILE_THREADS="1", CUBLAS_WORKSPACE_CONFIG=":4096:8")
 
 
-def remaining_formal_budget(output, stage, attempt, total):
-    seconds = 0.0
-    for number in range(1, attempt):
-        previous = RUNNER_JOBS / f"letter-beauty-v2-ed-{output.name}-formal-{stage}-r{number}"
-        observed = runner("query", previous)
-        require(observed.get("supervisor_alive") is False and observed.get("worker_alive") is False
-                and observed.get("workgroup_live") is False and observed.get("cleanup_verified") is True
-                and observed.get("status") in {"FAILED", "WORKERS_TERMINATED", "TIMED_OUT", "INTERRUPTED",
-                                              "SUPERVISOR_ERROR", "SUCCEEDED"}
-                and observed.get("started_at") and observed.get("ended_at"),
-                "prior attempt lacks a verified terminal process group")
-        seconds += (datetime.fromisoformat(observed["ended_at"])
-                    - datetime.fromisoformat(observed["started_at"])).total_seconds()
-    remaining = total - int(seconds + .999)
-    terminal = output / ("training/complete.json" if stage == "train" else "complete.json")
-    require(remaining > 0 and not terminal.exists(), "formal stage complete or its wall budget exhausted")
-    return remaining
+def validate_output(output):
+    require(output.parent == SERVER_ROOT and output.resolve() == output and SERVER_ROOT.is_dir()
+            and re.fullmatch(r"formal-[a-z0-9][a-z0-9-]{0,39}", output.name),
+            "use a canonical, isolated formal output root")
+    return output
 
 
 def request(args):
@@ -53,15 +41,9 @@ def request(args):
     require(args.output.is_absolute() and args.output.parent.is_dir()
             and args.output.parent.name == "beauty-llama-ed-20261203", "invalid isolated output root")
     require(args.gpu in GPU_IDS, "unknown GPU identity")
-    manifest = ROOT / "SOURCE.sha256"
-    files = {}
-    for line in manifest.read_text().splitlines():
-        digest, name = line.split("  ", 1)
-        file = ROOT / name
-        require(file.is_relative_to(ROOT) and ".." not in Path(name).parts and file.is_file()
-                and not file.is_symlink() and sha(file) == digest, f"snapshot drift: {name}")
-        files[str(file)] = digest
-    files[str(manifest)] = sha(manifest)
+    source = snapshot_files(ROOT)
+    files = {str(ROOT / name): digest for name, digest in source[0].items()}
+    files[str(ROOT / "SOURCE.sha256")] = source[1]
     env = ENV | read_json(Path(config["evaluation_config"]))["gpu_environment"]
     env.update(CUDA_VISIBLE_DEVICES=args.gpu, BEAUTY_ED_SCOPE=args.scope)
     common = ["--config", str(config_path), "--scope", args.scope, "--source-commit", args.commit]
@@ -92,26 +74,26 @@ def request(args):
         opts = [*common, "--output", str(args.output / "diagnostic"),
                 "--training", str(args.output / "training"), "--assignment", str(args.assignment)]
     else:
-        limits = read_json(ROOT / "lc_rec/beauty_llama_ed/formal_limits.json")
-        require(args.phase == "formal" and args.scope == "formal" and
-                args.stage in ("train", "evaluation") and
-                all(limits[k] is not None for k in ("chain_seconds", "minimum_free_bytes")),
-                "formal entry has no frozen measured budget")
-        total = limits[args.stage + "_job_seconds"]
-        require(total <= 96 * 3600, "stage exceeds runner maximum")
-        gate_status, gate_inputs = formal_gate(ROOT, args.commit, args.formal_gate,
-                                                   args.formal_gate_sha256, required=args.submit)
+        validate_output(args.output)
+        limits = limits_at(ROOT / "lc_rec/beauty_llama_ed/formal_limits.json")
+        require(args.phase == "formal" and args.scope == "formal" and args.stage in ("train", "evaluation"),
+                "invalid formal runner stage")
+        gate_status, gate_inputs = formal_gate(ROOT, args.commit, args.formal_gate, args.formal_gate_sha256,
+                                               output=args.output, gpu=args.gpu, required=args.submit, source=source)
         files.update(gate_inputs)
         print(json.dumps({"formal_execution_gate": gate_status}), file=sys.stderr)
-        timeout = remaining_formal_budget(args.output, args.stage, args.attempt, total)
+        budget = account(args.stage, args.attempt, args.output, limits, jobs=RUNNER_JOBS,
+                         query=lambda path: runner("query", path), commit=args.commit)
+        timeout = budget["timeout_seconds"]
         module = "pipeline"
-        opts = [*common, "--output", str(args.output), "--attempt", str(args.attempt), "--stage", args.stage]
+        opts = [*common, "--output", str(args.output), "--attempt", str(args.attempt), "--stage", args.stage,
+                "--budget", json.dumps(budget, sort_keys=True, separators=(",", ":"))]
         if args.formal_gate:
             opts += ["--formal-gate", str(args.formal_gate), "--formal-gate-sha256", args.formal_gate_sha256]
     limit = config["preflight"]["minimum_free_bytes"] if args.scope == "preflight" else limits["minimum_free_bytes"]
     require(shutil.disk_usage(args.output.parent).free >= limit, "insufficient disk reserve")
-    phase = args.phase + ("-" + args.stage if args.phase == "formal" else "")
-    identifier = f"letter-beauty-v2-ed-{args.output.name}-{phase}-r{args.attempt}"
+    identifier = (job_id(args.output, args.stage, args.attempt) if args.phase == "formal" else
+                  f"letter-beauty-v2-ed-{args.output.name}-{args.phase}-r{args.attempt}")
     return dict(schema=1, host=deployment["hostname"], uid=deployment["uid"], user=deployment["user"],
                 namespace=deployment["namespace"], deployment_sha256=deployment["deployment_sha256"]
                 if "deployment_sha256" in deployment else sha(str(RUNNER) + ".deployment.json"),
@@ -140,10 +122,7 @@ def main():
         print(json.dumps(spec, indent=2))
         return
 
-    if args.phase == "formal" and args.stage == "evaluation":
-        selection = read_json(args.output / "training" / "complete.json")
-        require(selection["scope"] == "formal" and selection["binding"]["source_commit"] == args.commit,
-                "evaluation needs the original full formal training receipt")
+    require(args.phase != "formal", "formal submission uses the server-side chain start entry")
     args.output.mkdir(exist_ok=True)
     path = args.output / (spec["job_id"] + ".json")
     if path.exists():

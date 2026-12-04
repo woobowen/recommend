@@ -1,6 +1,6 @@
 # LETTER-Beauty-LLaMA-ED
 
-固定 Beauty 数据划分、LETTER SID 与 LLaMA revision `4782ad278652c7c71b72204d462d6d01eaaf7549`。在 Normal 上训练及选模，随后测量同一状态的 Normal、Shuffle2、Shuffle3a、Shuffle3b、Shuffle4。历史 A、执行条件更匹配的 A′ 和 H-only 双向的 B 保留原实验身份。见 [方法依据](method_basis.md)、[正式执行](FORMAL.md) 和 [历史预跑](evidence/README.md)。本轮修复结论、数值证据和新预算见 [最终审核报告](evidence/repair-20261204/FINAL_REPORT.md)：真实7B闭环通过，正式时间包络超出原限额，总体PARTIAL；正式实验未启动。
+固定 Beauty 数据划分、LETTER SID 与 LLaMA revision `4782ad278652c7c71b72204d462d6d01eaaf7549`。在 Normal 上训练及选模，随后测量同一状态的 Normal、Shuffle2、Shuffle3a、Shuffle3b、Shuffle4。历史 A、执行条件更匹配的 A′ 和 H-only 双向的 B 保留原实验身份。见 [方法依据](method_basis.md)、[正式执行](FORMAL.md) 和 [历史预跑](evidence/README.md)。[历史修复报告](evidence/repair-20261204/FINAL_REPORT.md)保存有界真实 7B 闭环和旧限额下的 PARTIAL。当前预算、接续入口、V2 原件补齐、复核及部署对应见[正式前收尾报告](evidence/closeout-20261204/FINAL_REPORT.md)。正式实验未启动，最终快照等待网页二审和用户正式指令。
 
 ## 数据流
 
@@ -12,10 +12,14 @@
 
 ## 协议
 
-`train.py` 使用按原 Accelerate 规则串行化的两个逻辑 rank，两个 seed 42 的 Python 数据随机流选择 17 个原模板。加载验证时用同样的 NumPy 流，每用户 2 个验证模板。8 行微批，每 8 微批累积到有效 batch 64。每轮 131,424 次训练呈现，4 轮 8,214 次更新。验证/选模边界为更新 2,053 / 4,107 / 6,160 / 8,214。第 1、3 个边界保留 4 个待累积微批。验证正常微批是 8 行目标 token-mean；尾批仍补齐 8 行 forward 来固定形状，但 loss 只计算真正的 6 行及其 30 个目标 token，填充的两行不进入选模损失。旧实现先求 8 行均值再乘真实行数，会错误计入补齐行，本轮修正这一聚合缺陷。选模取完整 Normal 验证损失严格最小的较早 epoch。保留 warmup 1%、AdamW 2e-4、weight decay 0.01、betas 0.9/0.999、epsilon 1e-8 和 cosine，同样的 max grad norm 1。训练在单卡上用原 recipe 对应的 FP32 AdamW 更新，存在相对于 A′/B 的 ZeRO BF16 运行路径和数值执行差异。
+`train.py` 使用按原 Accelerate 规则串行化的两个逻辑 rank，两个 seed 42 的 Python 数据随机流选择 17 个原模板。加载验证时用同样的 NumPy 流，每用户 2 个验证模板。8 行微批，每 8 微批累积到有效 batch 64。每轮 131,424 次训练呈现，4 轮 8,214 次更新。验证/选模边界为更新 2,053 / 4,107 / 6,160 / 8,214。第 1、3 个边界保留 4 个待累积微批。验证正常微批是 8 行目标 token-mean；尾批仍补齐 8 行 forward 来固定形状，但 loss 只计算真正的 6 行及其 30 个目标 token，填充的两行不进入选模损失。旧实现先求 8 行均值再乘真实行数，会计入补齐行。历史 Beauty A′/B 仍保留旧聚合。缺少历史逐行 loss，现存证据无法确定聚合差异是否影响它们选中的 checkpoint。选模取完整 Normal 验证损失严格最小的较早 epoch。保留 warmup 1%、AdamW 2e-4、weight decay 0.01、betas 0.9/0.999、epsilon 1e-8 和 cosine，同样的 max grad norm 1。训练在单卡上用原 recipe 对应的 FP32 AdamW 更新，存在相对于 A′/B 的 ZeRO BF16 运行路径和数值执行差异。
 
 `generate.py` 使用原作者逐位置允许集合，四个 SID 位后强制 EOS。20 个 beam / 20 返回，沿用确定性 full-vocabulary log-softmax、在其后应用有约束的 top-k，保留目录外和重复候选。一个用户的历史只 encoder 一次，K/V 投影也只为该来源计算一次。正式生成路径是 `FixedPrefixInference`：每一步执行同样的 20 beams × 5 decoder 物理位置，未出现的未来位置填 0 并被 causal mask 屏蔽。只复用 encoder memory 与 projected cross K/V；decoder self-cache 已禁用，显式传入 cache/past 会报错。旧 BF16 cached/no-cache 及变长 FP32 self-cache 都不能作为已验收生产入口。beam 每一步保存父索引并检查用户归属。每条完整候选的 score 为含 EOS 的五个 log 概率之和除以 5，即 HF 4.31 的 EOS 前解码前缀长度（BOS + 四个 SID）。历史 decoder-only 的分母还包括 prompt；在各自用户内该定长分母保持排序。保存原 token、候选、分数、稳定排序、源身份与五条件分块回执。
 
 `independent_metrics.py` 对每一条原候选按 frozen Beauty evaluator 和作者 CCE 三方逐项复算，不过滤目录外组合。保留全部 16 项与逐用户值。主表采用 item CCE Recall/NDCG@5/10/20。`comparisons.py` 顺次输出 Normal、各模型相对自身 Normal 的绝对/相对变化及保持率、强弱扰动差异与差中差。用户配对 bootstrap 采用同一用户轴及固定 PCG64 20261113、5,000 次抽样和线性百分位 95% 区间。区间未作多指标校正，描述固定 seed 模型与固定扰动实例的用户抽样变异。
 
 结构、容量、训练路径及计算预算均不同于 A′ 和 B。保留 RoPE 的双向 source 仍可对排列敏感。既有 A 使用历史训练条件，是描述性参照。正式五条件结果才回答本轮研究问题。
+
+## 有界证据的适用范围
+
+真实 7B 预跑执行过 5 次更新并产生零命中，覆盖技术闭环。40 个 native 对照的成对完整输出矩阵在原运行中未保存，cursor20 完整状态已被后续状态覆盖。20 套同 logits 的 beam 重放验证 scorer 在固定 logits 下的实现；完整模型的自由生成跨实现一致性及正式推荐能力仍待正式结果。结果解释顺序为 Normal、各模型 Shuffle 相对自身 Normal 的变化、模型间对照。
