@@ -14,7 +14,7 @@
   --formal-gate "$ED_GATE" --formal-gate-sha256 "$ED_GATE_SHA256"
 ```
 
-`start` 保存计划并在服务器启动独立会话。控制进程持有文件锁，stdin 关闭，日志写入 `$ED_OUTPUT/chain/controller.log`。两个实际作业通过既有 runner 管理。控制进程确认原训练 job 的成功终态、退出码、进程组清收、四次完整 Normal 验证、最小 loss 对应状态与评价输入身份，然后以同一门禁交评价。绑定的卡暂忙时进入 `WAITING_FOR_GPU`，保留计划和原 job，每 15 分钟复查实际资源。存储、产物、版本、门禁及不明确的 runner 终态都会阻断提交，并保存原因。服务器重新启动或控制进程丢失时按原计划恢复观察，已有 runner 请求原地识别。
+`start` 保存计划并在服务器启动独立会话。控制进程使用冻结的 LETTER 解释器，持有文件锁，stdin 关闭，日志写入 `$ED_OUTPUT/chain/controller.log`。两个实际作业通过既有 runner 管理。控制进程确认原训练 job 的成功终态、退出码、进程组清收、四次完整 Normal 验证、最小 loss 对应状态与评价输入身份，然后以同一门禁交评价。绑定的卡暂忙时进入 `WAITING_FOR_GPU`，保留计划和原 job，每 15 分钟复查实际资源。存储、产物、版本、门禁及不明确的 runner 终态都会阻断提交，并保存原因。服务器重新启动或控制进程丢失时按原计划恢复观察，已有 runner 请求原地识别。
 
 ```bash
 /usr/bin/python3 -B -m lc_rec.beauty_llama_ed.chain query --output "$ED_OUTPUT"

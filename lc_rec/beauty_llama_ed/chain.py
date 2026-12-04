@@ -326,7 +326,7 @@ def detach(output, plan, *, resume):
                     stamp = read_json(stop)["at"].replace(":", "-")
                     stop.rename(folder / f"stop-{stamp}.json")
                     fsync_dir(folder)
-        args = [sys.executable, "-B", "-m", PACKAGE, "_worker", "--output", str(output),
+        args = [str(launch.PYTHON), "-B", "-m", PACKAGE, "_worker", "--output", str(output),
                 "--controller-fd", str(lock.fileno()), "--plan-sha256", sha(plan_path)]
         if resume:
             args.append("--resume")
