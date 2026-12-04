@@ -1,0 +1,67 @@
+{
+  "status": "PARTIAL",
+  "arithmetic": "PASS",
+  "reviewer": "/root/independent_review",
+  "estimate_seconds": {
+    "train": 137939.54658775483,
+    "validation_all_epochs": 15574.112722925842,
+    "load": 182.55941722914577,
+    "serialization": 242.2140871360898,
+    "generation_core": 118492.9622988541,
+    "generation_extra": 256.41360156983137,
+    "cpu_metrics_and_pairing": 88.94297235257302,
+    "gpu_device_time": 272687.80871546984
+  },
+  "estimate_hours": {
+    "train": 38.31654071882078,
+    "validation_all_epochs": 4.326142423034956,
+    "load": 0.05071094923031827,
+    "serialization": 0.06728169087113606,
+    "generation_core": 32.91471174968169,
+    "generation_extra": 0.07122600043606427,
+    "cpu_metrics_and_pairing": 0.024706381209048063,
+    "gpu_device_time": 75.74661353207496
+  },
+  "suggested": {
+    "train_seconds": 213579,
+    "generation_seconds": 170585,
+    "metrics_seconds": 134,
+    "minimum_free_bytes": 27917287424,
+    "chain_seconds": 384298
+  },
+  "checks": {
+    "train_suggested_within_stage": false,
+    "generation_suggested_within_stage": false,
+    "train_within_runner": false,
+    "evaluation_within_runner": false,
+    "disk_reserve_within_entry": true
+  },
+  "runner_overage_seconds": {
+    "train": 1179,
+    "evaluation": 2585
+  },
+  "unchanged_limits": {
+    "budget_basis": "Previously user-approved 59 h training and 47 h evaluation runner caps are unchanged. Repair-path timing and readiness are established separately by the final real-7B preflight resource report; dry-run is not formal submission or authorization.",
+    "train_seconds": 208800,
+    "generation_seconds": 165600,
+    "metrics_seconds": 600,
+    "comparison_seconds": 600,
+    "train_job_seconds": 212400,
+    "evaluation_job_seconds": 169200,
+    "chain_seconds": 381600,
+    "minimum_free_bytes": 30064771072,
+    "stop_below_bytes": 8589934592,
+    "monitor_seconds": 900
+  },
+  "mean_gpu_change_percent": 1.1573364477496906,
+  "required_decision": "Current empirical p90/max bucket envelope plus unchanged25% allowance exceeds current stage/runner hard caps; revise authorized caps or provide new justified evidence before formal submission. This audit does not lower allowance or start a run.",
+  "limitations": [
+    "one exclusive 24 GiB GPU at observed clocks and current pinned environment",
+    "actual preflight uses training prefixes; full training length/time distribution is not benchmarked",
+    "beam generation length buckets use the nearest timed length when an exact length was not observed",
+    "validation retains four full 8-row-microbatch epoch evaluations",
+    "CPU read/scoring/write scales with users, frozen asset load and full-axis bootstrap stay fixed",
+    "training cap uses the observed empirical p90 per accumulation phase and a 25% overhead allowance",
+    "generation cap uses the largest observed per-length bucket cost and a 25% overhead allowance"
+  ]
+}

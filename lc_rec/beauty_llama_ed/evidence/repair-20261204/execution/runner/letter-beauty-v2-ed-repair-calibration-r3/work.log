@@ -1,0 +1,23 @@
+[2026-12-04 05:26:53,151] [INFO] [real_accelerator.py:254:get_accelerator] Setting ds_accelerator to cuda (auto detect)
+2026-12-04 05:26:55.020106: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+You are using the legacy behaviour of the <class 'transformers.models.llama.tokenization_llama.LlamaTokenizer'>. This means that tokens that come after special tokens will not be properly handled. We recommend you to read the related pull request available at https://github.com/huggingface/transformers/pull/24565
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:10<00:10, 10.12s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:13<00:00,  6.34s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:13<00:00,  6.90s/it]
+Traceback (most recent call last):
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/5b1af464bd4ba2e47951ce7bd7c7479890a0ef4f/lc_rec/beauty_llama_ed/numerical_audit.py", line 163, in <module>
+    main()
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/5b1af464bd4ba2e47951ce7bd7c7479890a0ef4f/lc_rec/beauty_llama_ed/numerical_audit.py", line 160, in main
+    audit(FixedPrefixInference(base), data, args.output, args.cohort)
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/5b1af464bd4ba2e47951ce7bd7c7479890a0ef4f/lc_rec/beauty_llama_ed/numerical_audit.py", line 99, in audit
+    native = audit_beam(model, ids, mask, data.positions, output/f'native-{idx}-{mode}')
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/5b1af464bd4ba2e47951ce7bd7c7479890a0ef4f/lc_rec/beauty_llama_ed/tools/beam_same_logits.py", line 78, in audit_beam
+    assert max_score_error == 0., max_score_error
+AssertionError: 2.384185791015625e-07

@@ -1,0 +1,1069 @@
+diff --git a/lc_rec/beauty_llama_ed/FORMAL.md b/lc_rec/beauty_llama_ed/FORMAL.md
+index 60478e72..1573dd3e 100644
+--- a/lc_rec/beauty_llama_ed/FORMAL.md
++++ b/lc_rec/beauty_llama_ed/FORMAL.md
+@@ -15,7 +15,7 @@
+   --attempt 1
+ ```
+ 
+-正式启动使用上述命令加 `--submit`。训练 job 终态、进程组清收、完整验证和选模绑定通过后，在同一授权和输出根内以 `--stage evaluation --attempt 1 --submit` 续交生成、CPU 评价及分析。两个阶段依赖顺序执行，各自的硬限适配 runner 的单次 96 小时上限。每次请求绑定源码及配置成员哈希、设备 UUID、解释器、环境和 wall-time。runner 独立于 SSH。`GRID_JOB_ID` 形如 `letter-beauty-v2-ed-${ED_FORMAL_RUN}-formal-train-r1`。提交响应丢失时先查同名请求与原 job，确认原 ID 终态再判断是否恢复。恢复只递增 `--attempt`，保留同一输出根与 commit。launcher 查询所有前序 attempt 的真实进程组和已耗预算，pipeline 按完整 checkpoint 恢复，跳过已校验的阶段及已提交的预测块。
++正式启动还必须提供 `--formal-gate` 与 `--formal-gate-sha256`，记录需绑定同一源码和实现验收、网页二审及后续用户正式授权；再加 `--submit`。缺少真实记录时，launcher 在写请求和提交 runner 前拒绝，pipeline 会再次核验。上述不带 submit 的 dry-run 允许门禁为 PENDING。当前修复授权不等于网页 PASS 或正式授权。训练 job 终态、进程组清收、完整验证和选模绑定通过后，在同一授权和输出根内以 `--stage evaluation --attempt 1 --submit` 续交生成、CPU 评价及分析。两个阶段依赖顺序执行，各自的硬限适配 runner 的单次 96 小时上限。每次请求绑定源码及配置成员哈希、设备 UUID、解释器、环境和 wall-time。runner 独立于 SSH。`GRID_JOB_ID` 形如 `letter-beauty-v2-ed-${ED_FORMAL_RUN}-formal-train-r1`。提交响应丢失时先查同名请求与原 job，确认原 ID 终态再判断是否恢复。恢复只递增 `--attempt`，保留同一输出根与 commit。launcher 查询所有前序 attempt 的真实进程组和已耗预算，pipeline 按完整 checkpoint 恢复，跳过已校验的阶段及已提交的预测块。
+ 
+ ```bash
+ ED_RUNNER_ROOT=/home/bwwu/grid-audits/sid-extensions-p0
+@@ -24,7 +24,7 @@ ED_JOB="$ED_RUNNER_ROOT/jobs/letter-beauty-v2-ed-${ED_FORMAL_RUN}-formal-train-r
+ tail -n 20 "$ED_JOB/work.log"
+ ```
+ 
+-每 15 分钟检查原 job 的阶段、进度、显存、GPU 归属和存储。train 记录逐更新 loss/grad/LR 与统计。验证在实际 epoch 边界聚合，选择一次全局最低 Normal loss。保存会保留选中 epoch 状态，并原子替换最新可接续状态。独立恢复时重建样本/模板 replay，读回 optimizer、scheduler、cursor 和 pending gradients。在验证尾批 forward 中把最初的两行接在末尾六行后，以六个 genuine rows 对该批的标量 token-mean 加权。
++每 15 分钟检查原 job 的阶段、进度、显存、GPU 归属和存储。train 记录逐更新 loss/grad/LR 与统计。验证在实际 epoch 边界聚合，选择一次全局最低 Normal loss。保存会保留选中 epoch 状态，并原子替换最新可接续状态。独立恢复时重建样本/模板 replay，读回 optimizer、scheduler、cursor 和 pending gradients。验证尾批 forward 仍以最初两行补足 8 行，但只对真实六行计算 CE，再按 30 个监督 token 聚合；补齐两行不进入选模。
+ 
+ generate 严格复载选中状态，用 32 用户的原子 chunks 写齐五条件，每块均按 manifest 核对。CPU 指标进程关闭 GPU 可见性，校验全部预测并输出 16 项候选与用户矩阵。比较阶段使用实际 A/A′/B 归档矩阵和共同用户重采样。pipeline 只有在各阶段退出和应有产物绑定校验通过后写 `complete.json`。归档包含正式请求、有效值、峰值、训练及恢复日志、选模、完整候选与逐用户指标、bootstrap 复算与版本映射。
+ 
+@@ -32,10 +32,10 @@ generate 严格复载选中状态，用 32 用户的原子 chunks 写齐五条
+ 
+ 冻结资源表以 [预算配置](formal_limits.json) 和 [原始实测](evidence/README.md) 对应。单卡使用场景与两张卡分开的设备身份一致。任何泄漏、数据身份/输出绑定错误、状态损坏、非有限 loss/grad、OOM、用卡冲突或存储/时限不足都须保留实际失败证据。阶段失败会传递到 runner；恢复沿用同一协议与权重初始化约定。短窗口 loss 波动、目录外候选多或正式指标不升不单独触发停止。
+ 
+-### 当前预算与准入
++### 历史预算与本轮准入
+ 
+-按实际 39 个去除每进程首批的训练观测、两个 32 行验证和 12 用户的原始缓存生成块外推，训练约 38.49 h，四次验证约 3.98 h，五条件约 32.20 h，额外读取与分块开销另计，合计约 74.88 单卡小时。CPU 计分与重采样约 91 秒，来自有界候选复算按行扩展及完整历史矩阵 bootstrap fixture。原始计时、长度重加权、假设和磁盘估算保存于本轮资源回执。实际工作盘最低估计 26 GiB，启动预留 28 GiB，运行低于 8 GiB 停止新增写入。
++以下为旧失败路径的历史估算，不是最终修复路径的新保证。按实际 39 个去除每进程首批的训练观测、两个 32 行验证和 12 用户的原始缓存生成块外推，训练约 38.49 h，四次验证约 3.98 h，五条件约 32.20 h，额外读取与分块开销另计，合计约 74.88 单卡小时。CPU 计分与重采样约 91 秒，来自有界候选复算按行扩展及完整历史矩阵 bootstrap fixture。原始计时、长度重加权、假设和磁盘估算保存于本轮资源回执。实际工作盘最低估计 26 GiB，启动预留 28 GiB，运行低于 8 GiB 停止新增写入。
+ 
+ 训练实测的高分位加 25% 得 57.54 h，按整小时向上留出 58 h 阶段预算及 59 h runner 限额。按来源长度的最大观测加 25% 得到 45.24 h，向上留出 46 h 生成预算。两项 CPU 各留 10 分钟，以覆盖冷启动、文件校验与 I/O 变化。评价链 runner 限额 47 h。总限额 106 h，全程使用一张独立显卡。第二阶段取得完整训练验收及终态后才进入。估算来自小窗口，不能作为全量吞吐实测。
+ 
+-本轮源于 G2 的 cache/no-cache 验收失败仍待解决。两阶段请求可 dry-run，正式运行准入仍为 NO。
++本轮已退役 decoder self-cache，改用固定五位置 FP32 decoder 与一次 encoder/cross K/V。具体修复结果、新实测外推及是否满足既有 59/47 h 限额以 `evidence/repair-20261204/FINAL_REPORT.md` 为准；在最终预跑、内部及非作者审核完成之前不得宣称实现就绪。无论实现结论如何，网页二审和后续用户正式启动授权仍为独立门禁，当前正式运行准入为 NO。
+diff --git a/lc_rec/beauty_llama_ed/README.md b/lc_rec/beauty_llama_ed/README.md
+index d1873f2f..54317f28 100644
+--- a/lc_rec/beauty_llama_ed/README.md
++++ b/lc_rec/beauty_llama_ed/README.md
+@@ -1,6 +1,6 @@
+ # LETTER-Beauty-LLaMA-ED
+ 
+-固定 Beauty 数据划分、LETTER SID 与 LLaMA revision `4782ad278652c7c71b72204d462d6d01eaaf7549`。在 Normal 上训练及选模，随后测量同一状态的 Normal、Shuffle2、Shuffle3a、Shuffle3b、Shuffle4。历史 A、执行条件更匹配的 A′ 和 H-only 双向的 B 保留原实验身份。见 [方法依据](method_basis.md)、[正式执行](FORMAL.md) 和 [本轮实测](evidence/README.md)。
++固定 Beauty 数据划分、LETTER SID 与 LLaMA revision `4782ad278652c7c71b72204d462d6d01eaaf7549`。在 Normal 上训练及选模，随后测量同一状态的 Normal、Shuffle2、Shuffle3a、Shuffle3b、Shuffle4。历史 A、执行条件更匹配的 A′ 和 H-only 双向的 B 保留原实验身份。见 [方法依据](method_basis.md)、[正式执行](FORMAL.md) 和 [历史预跑](evidence/README.md)。本轮修复的实际结论、数值证据和新预算由 `evidence/repair-20261204/FINAL_REPORT.md` 交付；其发布前不预填通过。
+ 
+ ## 数据流
+ 
+@@ -8,13 +8,13 @@
+ 
+ `model.py` 对同一组 32 个 LLaMA blocks 执行两次计算。第一个计算使用 source mask 产出逐 token 的最终 encoder memory。第二个计算使用因果 target mask，在第 8、16、24、32 个 block 后各用一个独立 cross-attention 读取这个 memory。四个模块内部为 512 维、8 heads × 64，包含可训练 query RMSNorm、Q/K/V/O。Q/K/V 使用独立 CPU RNG seed 314159 和 PyTorch Linear 的 fan-in 初始化，RMSNorm 缩放从 1 起，O 从 0 起。共享的 LoRA 和 embedding 由 source 和 target 两条反传路径更新，独立的原 LM head 仅用于 target 预测且和 embedding 不绑。全量 embedding/head 保持可训练。新模块计算数据依赖 target query 与 source K/V。训练每个微批重新编码，无跨 step memory。gradient checkpointing 显式传入各自 attention mask、位置及当前 memory。
+ 
+-`state.py` 从相同的只读预训练源和原 tokenizer 启动。复用现有 Transformers 4.31.0、PEFT 0.5.0、bitsandbytes 0.45.5 路径。共享 backbone 线性权重训练时 int8，生成时加载原 BF16，采用 BF16 计算和 FP32 训练参数，LLaMA 冻结的 RMSNorm 在 BF16 路径。PEFT rank 8、alpha 16、dropout 0.05，目标为 Q/K/V/O 及 MLP 三类投影。正向使用旧项目已经审查的 PEFT int8 residual 兼容层。源和目标公用一个 adapter，checkpoint 重算无需切换 adapter。全量训练状态另包含 FP32 AdamW moments、cosine scheduler、CPU/CUDA/Python/NumPy RNG、由固定 replay plan 决定的下一微批 cursor、选模记录和待累积梯度。重载核对名称集合、张量形状和类型，预跑额外验证内容与恢复后的更新。
++`state.py` 从相同的只读预训练源和原 tokenizer 启动。复用现有 Transformers 4.31.0、PEFT 0.5.0、bitsandbytes 0.45.5 路径。共享 backbone 线性权重训练时 int8，采用 BF16 计算和 FP32 训练参数。生成从原资产加载 BF16 数值权重；source encoder 仍用原 BF16 路径，每个 source 独立计算以固定形状。decoder 将这些现存数值权重逐投影上转 FP32，LoRA、embedding/head 与 cross 使用 FP32；没有重新加载另一份高精度模型。该路径关闭 TF32，复用原 RoPE buffer，保留原位置与可见性语义。PEFT rank 8、alpha 16、dropout 0.05，目标为 Q/K/V/O 及 MLP 三类投影。正向使用旧项目已经审查的 PEFT int8 residual 兼容层。源和目标公用一个 adapter，checkpoint 重算无需切换 adapter。全量训练状态另包含 FP32 AdamW moments、cosine scheduler、CPU/CUDA/Python/NumPy RNG、由固定 replay plan 决定的下一微批 cursor、选模记录和待累积梯度。重载核对名称集合、张量形状和类型，预跑额外验证内容与恢复后的更新。
+ 
+ ## 协议
+ 
+-`train.py` 使用按原 Accelerate 规则串行化的两个逻辑 rank，两个 seed 42 的 Python 数据随机流选择 17 个原模板。加载验证时用同样的 NumPy 流，每用户 2 个验证模板。8 行微批，每 8 微批累积到有效 batch 64。每轮 131,424 次训练呈现，4 轮 8,214 次更新。验证/选模边界为更新 2,053 / 4,107 / 6,160 / 8,214。第 1、3 个边界保留 4 个待累积微批。每个验证微批的标量是 8 行目标 token-mean，尾批用最初的验证行补齐 forward，再按真实行数聚合。选模取完整 Normal 验证损失严格最小的较早 epoch。保留 warmup 1%、AdamW 2e-4、weight decay 0.01、betas 0.9/0.999、epsilon 1e-8 和 cosine，同样的 max grad norm 1。训练在单卡上用原 recipe 对应的 FP32 AdamW 更新，存在相对于 A′/B 的 ZeRO BF16 运行路径和数值执行差异。
++`train.py` 使用按原 Accelerate 规则串行化的两个逻辑 rank，两个 seed 42 的 Python 数据随机流选择 17 个原模板。加载验证时用同样的 NumPy 流，每用户 2 个验证模板。8 行微批，每 8 微批累积到有效 batch 64。每轮 131,424 次训练呈现，4 轮 8,214 次更新。验证/选模边界为更新 2,053 / 4,107 / 6,160 / 8,214。第 1、3 个边界保留 4 个待累积微批。验证正常微批是 8 行目标 token-mean；尾批仍补齐 8 行 forward 来固定形状，但 loss 只计算真正的 6 行及其 30 个目标 token，填充的两行不进入选模损失。旧实现先求 8 行均值再乘真实行数，会错误计入补齐行，本轮修正这一聚合缺陷。选模取完整 Normal 验证损失严格最小的较早 epoch。保留 warmup 1%、AdamW 2e-4、weight decay 0.01、betas 0.9/0.999、epsilon 1e-8 和 cosine，同样的 max grad norm 1。训练在单卡上用原 recipe 对应的 FP32 AdamW 更新，存在相对于 A′/B 的 ZeRO BF16 运行路径和数值执行差异。
+ 
+-`generate.py` 使用原作者逐位置允许集合，四个 SID 位后强制 EOS。20 个 beam / 20 返回，沿用确定性 full-vocabulary log-softmax、在其后应用有约束的 top-k，保留目录外和重复候选。一个用户的历史只 encoder 一次，K/V 投影也只为该来源计算一次。每一步实际按父 beam 重排 decoder self K/V，并检查所有父 beam 始终属于同一用户。每条完整候选的 score 为含 EOS 的五个 log 概率之和除以 5，即 HF 4.31 的 EOS 前解码前缀长度（BOS + 四个 SID）。历史 decoder-only 的分母还包括 prompt；在各自用户内该定长分母保持排序。保存原 token、候选、分数、稳定排序、源身份与五条件分块回执。
++`generate.py` 使用原作者逐位置允许集合，四个 SID 位后强制 EOS。20 个 beam / 20 返回，沿用确定性 full-vocabulary log-softmax、在其后应用有约束的 top-k，保留目录外和重复候选。一个用户的历史只 encoder 一次，K/V 投影也只为该来源计算一次。正式生成路径是 `FixedPrefixInference`：每一步执行同样的 20 beams × 5 decoder 物理位置，未出现的未来位置填 0 并被 causal mask 屏蔽。只复用 encoder memory 与 projected cross K/V；decoder self-cache 已禁用，显式传入 cache/past 会报错。旧 BF16 cached/no-cache 及变长 FP32 self-cache 都不能作为已验收生产入口。beam 每一步保存父索引并检查用户归属。每条完整候选的 score 为含 EOS 的五个 log 概率之和除以 5，即 HF 4.31 的 EOS 前解码前缀长度（BOS + 四个 SID）。历史 decoder-only 的分母还包括 prompt；在各自用户内该定长分母保持排序。保存原 token、候选、分数、稳定排序、源身份与五条件分块回执。
+ 
+ `independent_metrics.py` 对每一条原候选按 frozen Beauty evaluator 和作者 CCE 三方逐项复算，不过滤目录外组合。保留全部 16 项与逐用户值。主表采用 item CCE Recall/NDCG@5/10/20。`comparisons.py` 顺次输出 Normal、各模型相对自身 Normal 的绝对/相对变化及保持率、强弱扰动差异与差中差。用户配对 bootstrap 采用同一用户轴及固定 PCG64 20261113、5,000 次抽样和线性百分位 95% 区间。区间未作多指标校正，描述固定 seed 模型与固定扰动实例的用户抽样变异。
+ 
+diff --git a/lc_rec/beauty_llama_ed/config.json b/lc_rec/beauty_llama_ed/config.json
+index 80542a40..3321ada5 100644
+--- a/lc_rec/beauty_llama_ed/config.json
++++ b/lc_rec/beauty_llama_ed/config.json
+@@ -5,11 +5,16 @@
+   "model": "/data/bwwu/lc-rec/assets/llama-7b/4782ad278652c7c71b72204d462d6d01eaaf7549",
+   "data_root": "/home/bwwu/grid-audits/sid-extensions-p0/transfers/letter-a0-beauty-author-8d0154e28de3",
+   "evaluation_config": "lc_rec/shuffle_v2/a0_beauty_letter_aprime.json",
+-  "cross_layers": [7, 15, 23, 31],
++  "cross_layers": [
++    7,
++    15,
++    23,
++    31
++  ],
+   "cross_width": 512,
+   "cross_seed": 314159,
+   "train_precision": "int8 backbone; BF16 autocast, FP32 trainable parameters/AdamW",
+-  "inference_precision": "BF16 backbone and compute, FP32 saved trainable weights and score",
++  "inference_precision": "BF16 stored base and per-valid-source encoder; FP32 decoder and cross math; TF32 off",
+   "preflight": {
+     "epochs": 2,
+     "microbatches_per_epoch": 20,
+diff --git a/lc_rec/beauty_llama_ed/evidence/README.md b/lc_rec/beauty_llama_ed/evidence/README.md
+index 648382ef..a6cb0470 100644
+--- a/lc_rec/beauty_llama_ed/evidence/README.md
++++ b/lc_rec/beauty_llama_ed/evidence/README.md
+@@ -1,3 +1,7 @@
++# 历史记录说明
++
++以下保留 2026-12-03 上轮 PARTIAL 及三轮修正的原事实；不代表新一轮已授权修复的最终状态。新轮次单独记录于 `repair-20261204/FINAL_REPORT.md`，旧失败不改为通过。
++
+ # LETTER-Beauty-LLaMA-ED 预跑证据
+ 
+ ## 修正与原件
+diff --git a/lc_rec/beauty_llama_ed/formal_gate.py b/lc_rec/beauty_llama_ed/formal_gate.py
+new file mode 100644
+index 00000000..82a6b132
+--- /dev/null
++++ b/lc_rec/beauty_llama_ed/formal_gate.py
+@@ -0,0 +1,96 @@
++"""Verify existing external ED readiness, web review and formal authorization records.
++
++This module never creates approval records. Bounded preflight does not call it.
++Like beauty_history_attention.formal.gate_records, records are distinct files
++whose hashes and source bindings are checked before a formal request is written.
++"""
++
++import hashlib
++import json
++import os
++from pathlib import Path
++import re
++import stat
++
++
++def require(ok, message):
++    if not ok:
++        raise ValueError(message)
++
++
++def sha(path):
++    digest = hashlib.sha256()
++    with Path(path).open("rb") as stream:
++        for block in iter(lambda: stream.read(4 * 1024**2), b""):
++            digest.update(block)
++    return digest.hexdigest()
++
++
++def read_external(info, inputs):
++    require(isinstance(info, dict), "missing external gate record identity")
++    path = Path(info.get("path", ""))
++    expected = info.get("sha256", "")
++    require(path.is_absolute() and path.resolve() == path
++            and re.fullmatch(r"[0-9a-f]{64}", expected), "invalid external gate path or digest")
++    require(str(path) not in inputs, "gate roles require distinct external records")
++    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
++    with os.fdopen(fd, "rb") as stream:
++        require(stat.S_ISREG(os.fstat(stream.fileno()).st_mode), "gate evidence must be a regular file")
++        raw = stream.read()
++    require(hashlib.sha256(raw).hexdigest() == expected, "external gate record changed")
++    inputs[str(path)] = expected
++    return raw
++
++
++def formal_gate(snapshot, commit, gate_path=None, gate_sha256=None, *, required=False):
++    """Return (status, runner_inputs); fail closed when required by actual submit.
++
++    A dry-run with no supplied gate deliberately reports PENDING. A dry-run
++    with invalid supplied evidence reports INVALID and cannot be submitted.
++    The pipeline must invoke this again with required=True before computation.
++    """
++    snapshot = Path(snapshot)
++    inputs = {}
++    try:
++        require(gate_path and gate_sha256, "implementation/web/formal authorization gate is pending")
++        gate = json.loads(read_external({"path": str(gate_path), "sha256": gate_sha256}, inputs))
++        binding = dict(source_commit=commit, source_manifest_sha256=sha(snapshot / "SOURCE.sha256"))
++        require(re.fullmatch(r"[0-9a-f]{40}", commit) and snapshot.name == commit,
++                "gate requires a commit-named source snapshot")
++        require(gate.get("schema") == 1 and gate.get("experiment") == "LETTER-Beauty-LLaMA-ED"
++                and all(gate.get(k) == v for k, v in binding.items()), "formal gate source binding differs")
++        role_digests = {}
++        for role, kind, success in (("implementation_ready", "IMPLEMENTATION_READY", "PRE_FORMAL_READY_PENDING_WEB_REVIEW"),
++                                    ("web_second_review", "WEB_SECOND_REVIEW", "PASS"),
++                                    ("formal_authorization", "USER_TASK_FORMAL_RUN", None)):
++            info = gate.get(role)
++            record = json.loads(read_external(info, inputs))
++            require(record.get("kind") == kind and all(record.get(k) == v for k, v in binding.items()),
++                    f"{role} does not cover the exact source snapshot")
++            if success:
++                require(record.get("status") == success, f"{role} is not approved")
++            else:
++                require(record.get("formal_run_authorized") is True,
++                        "current user authorization does not permit formal execution")
++                require(record.get("web_review_sha256") == role_digests["web_second_review"],
++                        "formal authorization refers to a different web review")
++            if role == "web_second_review":
++                require(bool(record.get("reviewer")), "web second review has no reviewer")
++                require(record.get("implementation_ready_sha256") == role_digests["implementation_ready"],
++                        "web review refers to a different implementation readiness receipt")
++            if role == "implementation_ready":
++                proof = json.loads(read_external(record.get("preflight_receipt"), inputs))
++                require(proof.get("status") == "PASS" and proof.get("scope") == "preflight"
++                        and proof.get("prediction_binding", {}).get("commit") == commit,
++                        "readiness lacks successful final preflight publication for this snapshot")
++            # These are original review/user task texts, not generated approvals.
++            if role != "implementation_ready":
++                evidence = read_external(record.get("evidence"), inputs)
++                require(evidence.strip(), f"{role} original evidence is empty")
++            role_digests[role] = info["sha256"]
++        return dict(status="PASS", **binding, gate_sha256=gate_sha256, records=role_digests), inputs
++    except (ValueError, OSError, KeyError, TypeError, json.JSONDecodeError) as error:
++        if required:
++            raise ValueError(f"formal execution gate rejected: {error}") from error
++        return dict(status="PENDING" if not gate_path and not gate_sha256 else "INVALID",
++                    reason=str(error)), {}
+diff --git a/lc_rec/beauty_llama_ed/formal_limits.json b/lc_rec/beauty_llama_ed/formal_limits.json
+index 9312fb79..989788ae 100644
+--- a/lc_rec/beauty_llama_ed/formal_limits.json
++++ b/lc_rec/beauty_llama_ed/formal_limits.json
+@@ -1,5 +1,5 @@
+ {
+-  "budget_basis": "Round 3 actual training plus checksum-verified bounded cached generation chunks. Pre-formal eligibility remains pending the failed beam consistency gate.",
++  "budget_basis": "Previously user-approved 59 h training and 47 h evaluation runner caps are unchanged. Repair-path timing and readiness are established separately by the final real-7B preflight resource report; dry-run is not formal submission or authorization.",
+   "train_seconds": 208800,
+   "generation_seconds": 165600,
+   "metrics_seconds": 600,
+diff --git a/lc_rec/beauty_llama_ed/generate.py b/lc_rec/beauty_llama_ed/generate.py
+index c406bdd3..90f82d72 100644
+--- a/lc_rec/beauty_llama_ed/generate.py
++++ b/lc_rec/beauty_llama_ed/generate.py
+@@ -17,6 +17,7 @@ from lc_rec.beauty_history_attention.prediction_store import (
+ )
+ from lc_rec.shuffle_v2.core import canonical_sha256
+ from .data import Data
++from .inference import FixedPrefixInference
+ from .state import build, digest, digests, load_exact
+ from .train import event, memory
+ from .train_config import CONFIG, config_at
+@@ -41,13 +42,16 @@ def reorder_self(past, parents):
+ 
+ 
+ @torch.no_grad()
+-def beam(model, source_ids, source_mask, sid_positions, *, use_cache=True):
++def beam(model, source_ids, source_mask, sid_positions, *, use_cache=None):
+     """HF 4.31's fixed-depth beam scoring, with forced EOS at target position 4.
+ 
+     At the four SID steps only non-EOS entries can be finite, so native scorer
+     takes the first 20 of the top 40. At EOS the 20 finite continuations become
+     the final hypotheses and the lower, masked entries are discarded.
+     """
++    if use_cache is None:
++        use_cache = getattr(model, "supports_self_cache", True)
++    require(not use_cache or getattr(model, "supports_self_cache", True), "retired decoder self-cache requested")
+     samples = source_ids.shape[0]
+     device = source_ids.device
+     with torch.autocast(device.type, torch.bfloat16):
+@@ -56,7 +60,7 @@ def beam(model, source_ids, source_mask, sid_positions, *, use_cache=True):
+         masks = source_mask.index_select(0, owners)
+         encoded_beams = encoded.index_select(0, owners)
+         projected = ({k: tuple(x.index_select(0, owners) for x in kv)
+-                      for k, kv in model.project_memory(encoded).items()} if use_cache else None)
++                      for k, kv in model.project_memory(encoded).items()})
+         prefix = torch.ones((samples * BEAMS, 1), device=device, dtype=torch.long)
+         scores = torch.full((samples, BEAMS), -1e9, device=device)
+         scores[:, 0] = 0.
+@@ -97,7 +101,7 @@ def beam(model, source_ids, source_mask, sid_positions, *, use_cache=True):
+                          actual_source_ids=source_ids.cpu().tolist(),
+                          actual_source_masks=source_mask.long().cpu().tolist(),
+                          actual_source_positions=(source_mask.long().cumsum(1)-1).clamp_min(0).cpu().tolist(),
+-                         cross_cache=use_cache, self_cache=use_cache, ancestry=ancestry,
++                         cross_cache=True, self_cache=use_cache, ancestry=ancestry,
+                          temperature_in_beam_search=None, length_denominator=5)
+ 
+ 
+@@ -151,47 +155,16 @@ def visibility_probe(model, sources, data):
+ 
+ @torch.no_grad()
+ def generation_probe(model, sources, data):
+-    right = padded(sources)
+-    left = padded(sources, left=True)
+-    def run(batch, cache=True):
+-        return beam(model, *batch, data.positions, use_cache=cache)[0]
+-    combined = run(right)
+-    variants = {"no_cache": run(right, False), "left_padding": run(left),
+-                "single": [run(padded([source]))[0] for source in sources]}
+-
+-    checks = {}
+-    for kind, variant in variants.items():
+-        comparisons = []
+-        for before, after in zip(combined, variant, strict=True):
+-            a = {tuple(ids): score for ids, score in before}
+-            b = {tuple(ids): score for ids, score in after}
+-            common = set(a) & set(b)
+-            require(len(common) >= 18, f"beam cohort divergence: {kind}")
+-            drift = max(abs(a[k] - b[k]) for k in common)
+-            require(drift <= .06, f"beam score divergence: {kind}")
+-            # Near ties can change beam retention, so check divergence against
+-            # the final boundary and record the actual raw scores for review.
+-            comparisons.append(dict(common=len(common), max_abs_score_drift=drift,
+-                                    same_order=list(a) == list(b),
+-                                    baseline_last_gap=before[-2][1] - before[-1][1],
+-                                    alternative_last_gap=after[-2][1] - after[-1][1],
+-                                    baseline=before, alternative=after))
+-        checks[kind] = comparisons
+-    teacher_scores = []
+-    for i, pairs in enumerate(combined):
+-        targets = right[0].new_tensor([ids for ids, _ in pairs])
+-        decoder = torch.cat((torch.ones_like(targets[:, :1]), targets[:, :4]), 1)
+-        with torch.autocast("cuda", torch.bfloat16):
+-            enc = model.encode(right[0][i:i+1], right[1][i:i+1])
+-            logits, _ = model.decode(decoder, enc.expand(BEAMS, -1, -1), right[1][i:i+1].expand(BEAMS, -1))
+-        manual = logits.double().log_softmax(-1).gather(-1, targets[..., None]).squeeze(-1).sum(1) / 5
+-        expected = manual.new_tensor([score for _, score in pairs])
+-        error = float((manual-expected).abs().max())
+-        require(error <= .06, "teacher-forced path score disagrees with beam scores")
+-        teacher_scores.append(dict(independent_scores=manual.tolist(), cached_scores=expected.tolist(), max_abs=error))
+-    return dict(paths=checks, teacher_scoring=teacher_scores,
+-                tolerances=dict(minimum_candidate_intersection=18, maximum_absolute_score_error=.06),
+-                memory=memory("batched_cache_probe"))
++    # Technical smoke only. Full independent reference/held-out audit is a
++    # separate required receipt; candidate-overlap heuristics are retired.
++    from .numerical_audit import compare_prefix
++    records = []
++    for source in sources:
++        ids, mask = padded([source])
++        generated, _ = beam(model, ids, mask, data.positions)
++        target = ids.new_tensor([tokens for tokens, score in generated[0]])
++        records.append(compare_prefix(model, ids, mask, target, reference=True))
++    return dict(fixed_prefix=records, policy="numerical_policy.json; no overlap acceptance heuristic")
+ 
+ 
+ def main():
+@@ -236,7 +209,9 @@ def main():
+                    common_source_sha256=common_sources)
+     runtime = dict(num_beams=BEAMS, decoder_start=1, forced_eos_at=4, eos=2, pad=0,
+                    score="sum log_softmax over full vocab incl EOS / len(BOS+4SID), stable descending",
+-                   do_sample=False, use_cache=True, keep_cross_once_per_source=True,
++                   do_sample=False, use_cache=False, keep_cross_once_per_source=True,
++                   arithmetic="FP32 decoder from BF16 base numerical values; per-valid-source BF16 encoder",
++                   self_attention_backend="explicit FP32 HF4.31 equations", tf32=False, production_source_batch=1,
+                    torch=torch.__version__, gpu=os.environ["CUDA_VISIBLE_DEVICES"])
+ 
+     def validate(row, idx, mode):
+@@ -263,6 +238,7 @@ def main():
+                              for name, value in payload["trainable"].items()}, "strict inference reload changed values")
+         del payload
+         model.eval()
++        model = FixedPrefixInference(model)
+         store.note(dict(load_seconds=time.monotonic()-tick, strict_trainable_sha256=restored,
+                         model=model_identity, resumed_after_chunks=len(prior), runtime=runtime))
+         timings = defaultdict(list)
+diff --git a/lc_rec/beauty_llama_ed/inference.py b/lc_rec/beauty_llama_ed/inference.py
+new file mode 100644
+index 00000000..70acac7e
+--- /dev/null
++++ b/lc_rec/beauty_llama_ed/inference.py
+@@ -0,0 +1,128 @@
++"""Production inference arithmetic: current BF16 base values, FP32 decoder.
++
++No extra parameters or second persistent base. Only one projection matrix is
++temporarily upcast. Training retains the existing int8/BF16 execution.
++"""
++import math
++import torch
++from torch.nn import functional as F
++from torch.nn.attention import SDPBackend, sdpa_kernel
++from transformers.models.llama.modeling_llama import apply_rotary_pos_emb
++from lc_rec.beauty_history_attention.identity import require
++
++
++def linear(module, value):
++    result = F.linear(value, module.weight.float(),
++                      None if getattr(module, "bias", None) is None else module.bias.float())
++    if hasattr(module, "lora_A") and not module.disable_adapters:
++        active = module.active_adapter
++        if active in module.lora_A:
++            result = result + F.linear(F.linear(value, module.lora_A[active].weight),
++                                        module.lora_B[active].weight) * module.scaling[active]
++    return result
++
++
++def norm(module, value):
++    return value * torch.rsqrt(value.square().mean(-1, keepdim=True) + module.variance_epsilon) * module.weight.float()
++
++
++class StableInference:
++    def __init__(self, base):
++        require(not base.training, "stable inference requires eval mode")
++        require(not any(getattr(l.self_attn.q_proj, "merged", False) for l in base.backbone.model.layers),
++                "merged LoRA is not supported")
++        torch.backends.cuda.matmul.allow_tf32 = False
++        torch.backends.cudnn.allow_tf32 = False
++        self.base = base
++
++    @torch.no_grad()
++    def encode(self, ids, mask):
++        # One canonical valid source per call. Padding and other users cannot
++        # select a different encoder arithmetic shape for this user's memory.
++        output = torch.zeros((*ids.shape, self.base.backbone.config.hidden_size),
++                             device=ids.device, dtype=self.base.precision)
++        for i in range(ids.shape[0]):
++            valid = ids[i, mask[i]].unsqueeze(0)
++            require(valid.shape[1] > 0, "empty source")
++            with torch.autocast(ids.device.type, dtype=torch.bfloat16):
++                memory = self.base.encode(valid, torch.ones_like(valid, dtype=torch.bool))
++            output[i, mask[i]] = memory[0]
++        return output
++
++    @torch.no_grad()
++    def project_memory(self, memory):
++        with torch.autocast(memory.device.type, enabled=False):
++            return self.base.project_memory(memory.float())
++
++    @torch.no_grad()
++    def decode(self, decoder_ids, memory, source_mask, *, past=None, projected=None, cache=False):
++        require(not self.base.training, "inference adapter cannot train")
++        with torch.autocast(memory.device.type, enabled=False), sdpa_kernel(SDPBackend.MATH):
++            model = self.base.backbone.model
++            b, qlen = decoder_ids.shape
++            seen = 0 if past is None else past[0][0].shape[2]
++            pos = torch.arange(seen, seen+qlen, device=decoder_ids.device)[None].expand(b, -1)
++            keys = torch.arange(seen+qlen, device=decoder_ids.device)
++            bias = torch.zeros((1, 1, qlen, seen+qlen), device=memory.device).masked_fill_(
++                ~(keys <= pos[0, :, None])[None, None], -torch.inf)
++            source_bias = torch.zeros_like(source_mask[:, None, None, :], dtype=torch.float32).masked_fill_(
++                ~source_mask[:, None, None, :], -torch.inf)
++            state = model.embed_tokens(decoder_ids).float()
++            saved = []
++            for i, layer in enumerate(model.layers):
++                att = layer.self_attn
++                hidden = norm(layer.input_layernorm, state)
++                q, k, v = (linear(proj, hidden).view(b, qlen, att.num_heads, att.head_dim).transpose(1, 2)
++                           for proj in (att.q_proj, att.k_proj, att.v_proj))
++                cos, sin = att.rotary_emb(v, seq_len=seen+qlen)
++                q, k = apply_rotary_pos_emb(q, k, cos, sin, pos)
++                if past is not None:
++                    k = torch.cat((past[i][0], k), 2)
++                    v = torch.cat((past[i][1], v), 2)
++                if cache:
++                    saved.append((k, v))
++                attention = torch.softmax((q @ k.transpose(-2,-1)) / math.sqrt(att.head_dim) + bias, dim=-1) @ v
++                state = state + linear(att.o_proj, attention.transpose(1, 2).reshape(b, qlen, -1))
++                hidden = norm(layer.post_attention_layernorm, state)
++                mlp = layer.mlp
++                state = state + linear(mlp.down_proj, mlp.act_fn(linear(mlp.gate_proj, hidden)) * linear(mlp.up_proj, hidden))
++                name = str(i)
++                if name in self.base.cross:
++                    cross = self.base.cross[name]
++                    q = cross.split(linear(cross.query, norm(cross.norm, state)))
++                    k, v = cross.project(memory.float()) if projected is None else projected[name]
++                    out = F.scaled_dot_product_attention(q, k, v, attn_mask=source_bias, dropout_p=0.)
++                    state = state + linear(cross.output, out.transpose(1, 2).flatten(2))
++            return linear(self.base.backbone.lm_head, norm(model.norm, state)), tuple(saved) if cache else None
++
++
++class FixedPrefixInference(StableInference):
++    """Accepted candidate: five decoder positions; no decoder self-cache.
++
++    Canonical 20-lane groups and valid memory columns give every supported
++    source the same arithmetic shape under batching or source padding. Smaller
++    semantic probes use independent one-lane groups. Future slots are causal.
++    """
++    supports_self_cache = False
++
++    @torch.no_grad()
++    def decode(self, decoder_ids, memory, source_mask, *, past=None, projected=None, cache=False):
++        require(not cache and past is None, "decoder self-cache is retired; use fixed-prefix inference")
++        b, length = decoder_ids.shape
++        require(1 <= length <= 5, "decoder prefix outside four SID plus EOS task")
++        full = F.pad(decoder_ids, (0,5-length), value=0)
++        group = 20 if b % 20 == 0 else 1
++        outputs = []
++        for start in range(0,b,group):
++            end = start+group
++            mask = source_mask[start:end]
++            require(torch.equal(mask,mask[:1].expand_as(mask)), "canonical decoder group spans different source masks")
++            valid = mask[0]
++            mem = memory[start:end,valid].contiguous()
++            kv = None if projected is None else {
++                name: tuple(t[start:end,:,valid].contiguous() for t in entries)
++                for name, entries in projected.items()}
++            logits,_ = super().decode(full[start:end].contiguous(), mem, torch.ones_like(mask[:,valid]),
++                                      projected=kv, cache=False)
++            outputs.append(logits[:,:length])
++        return torch.cat(outputs,0), None
+diff --git a/lc_rec/beauty_llama_ed/launch.py b/lc_rec/beauty_llama_ed/launch.py
+index 03ad40f5..23a4e393 100644
+--- a/lc_rec/beauty_llama_ed/launch.py
++++ b/lc_rec/beauty_llama_ed/launch.py
+@@ -7,6 +7,7 @@ import os
+ from pathlib import Path
+ import re
+ import shutil
++import sys
+ 
+ from lc_rec.beauty_history_attention.formal import (
+     GPU_IDS, PYTHON, RUNNER, RUNNER_JOBS, check_runner, resources, runner,
+@@ -14,6 +15,7 @@ from lc_rec.beauty_history_attention.formal import (
+ from lc_rec.beauty_history_attention.identity import require, sha
+ from lc_rec.beauty_history_attention.prediction_store import atomically_write_json, read_json
+ from .train_config import config_at
++from .formal_gate import formal_gate
+ 
+ PACKAGE = "lc_rec.beauty_llama_ed"
+ ROOT = Path(__file__).resolve().parents[2]
+@@ -97,9 +99,15 @@ def request(args):
+                 "formal entry has no frozen measured budget")
+         total = limits[args.stage + "_job_seconds"]
+         require(total <= 96 * 3600, "stage exceeds runner maximum")
++        gate_status, gate_inputs = formal_gate(ROOT, args.commit, args.formal_gate,
++                                                   args.formal_gate_sha256, required=args.submit)
++        files.update(gate_inputs)
++        print(json.dumps({"formal_execution_gate": gate_status}), file=sys.stderr)
+         timeout = remaining_formal_budget(args.output, args.stage, args.attempt, total)
+         module = "pipeline"
+         opts = [*common, "--output", str(args.output), "--attempt", str(args.attempt), "--stage", args.stage]
++        if args.formal_gate:
++            opts += ["--formal-gate", str(args.formal_gate), "--formal-gate-sha256", args.formal_gate_sha256]
+     limit = config["preflight"]["minimum_free_bytes"] if args.scope == "preflight" else limits["minimum_free_bytes"]
+     require(shutil.disk_usage(args.output.parent).free >= limit, "insufficient disk reserve")
+     phase = args.phase + ("-" + args.stage if args.phase == "formal" else "")
+@@ -122,6 +130,8 @@ def main():
+     ap.add_argument("--stage", choices=("train", "evaluation"))
+     ap.add_argument("--output", type=Path, required=True)
+     ap.add_argument("--assignment", type=Path)
++    ap.add_argument("--formal-gate", type=Path)
++    ap.add_argument("--formal-gate-sha256")
+     ap.add_argument("--submit", action="store_true")
+     args = ap.parse_args()
+     require(args.attempt >= 1, "attempt must be positive")
+diff --git a/lc_rec/beauty_llama_ed/numerical_audit.py b/lc_rec/beauty_llama_ed/numerical_audit.py
+new file mode 100644
+index 00000000..9430ff40
+--- /dev/null
++++ b/lc_rec/beauty_llama_ed/numerical_audit.py
+@@ -0,0 +1,163 @@
++"""Fixed-prefix probability and native beam audit of the final inference path."""
++import argparse
++import json
++from pathlib import Path
++import time
++
++import torch
++
++from lc_rec.beauty_history_attention.evaluate import paired_inputs, read_replay
++from lc_rec.beauty_history_attention.formal import REPLAY
++from lc_rec.beauty_history_attention.identity import require, sha
++from lc_rec.beauty_history_attention.prediction_store import atomically_write_json, read_json
++from .data import Data
++from .inference import FixedPrefixInference
++from .state import build, load_exact
++from .train_config import CONFIG, config_at
++from .tools.reference_native_fp32 import reference_full_fp32
++
++POLICY = read_json(Path(__file__).with_name('numerical_policy.json'))
++
++def errors(a, b):
++    delta = (a.double()-b.double()).abs()
++    return dict(max_abs=float(delta.max()), rms=float(delta.square().mean().sqrt()),
++                relative_l2=float(delta.norm()/a.double().norm().clamp_min(1e-30)))
++
++@torch.no_grad()
++def compare_prefix(model, ids, mask, targets, *, reference=False):
++    memory = model.encode(ids, mask)
++    lanes = targets.shape[0]
++    mem = memory.expand(lanes, -1, -1)
++    masks = mask.expand(lanes, -1)
++    decoder = torch.cat((torch.ones_like(targets[:, :1]), targets[:, :4]), 1)
++    projected = {k: tuple(t.expand(lanes, -1, -1, -1).contiguous() for t in kv)
++                 for k, kv in model.project_memory(memory).items()}
++    full, _ = model.decode(decoder, mem, masks, projected=projected)
++    repeat, _ = model.decode(decoder, mem, masks, projected=projected)
++    require(torch.equal(full, repeat), 'same-shape repeated inference differs')
++    # Five physical decoder positions on every production step. Changing or
++    # zeroing causally future slots must leave all preceding outputs exact.
++    future = []
++    for step in range(5):
++        short,_ = model.decode(decoder[:,:step+1], mem, masks, projected=projected)
++        require(torch.equal(full[:,:step+1],short), 'future padding changes earlier logits')
++        future.append(dict(step=step, max_abs=0.0))
++    candidates = {}
++    pointers = {n: (p.data_ptr(), p.dtype) for n, p in model.base.named_parameters()}
++    if reference:
++        candidates['native_hf_fp32'] = reference_full_fp32(model.base, decoder, mem, masks)
++        require(pointers == {n: (p.data_ptr(), p.dtype) for n, p in model.base.named_parameters()},
++                'native reference did not restore original parameter storage')
++    logp = full.double().log_softmax(-1)
++    output = {}
++    for name, other in candidates.items():
++        otherp = other.double().log_softmax(-1)
++        stats = dict(logits=errors(full, other), logprob=errors(logp, otherp),
++                     chosen_logprob=errors(logp.gather(-1, targets[..., None]),
++                                          otherp.gather(-1, targets[..., None])),
++                     normalized_score=errors(logp.gather(-1, targets[..., None]).sum(1)/5,
++                                             otherp.gather(-1, targets[..., None]).sum(1)/5))
++        require(stats['logprob']['max_abs'] <= POLICY['absolute_logprob_budget'],
++                f'fixed-prefix probability error exceeds frozen budget: {name} {stats}')
++        output[name] = stats
++    return dict(status='PASS', comparison=output, source_length=int(mask.sum()),
++                decoder_ids=decoder.cpu().tolist(), target_ids=targets.cpu().tolist(),
++                per_token_full_logprob=logp.gather(-1, targets[..., None]).squeeze(-1).cpu().tolist(),
++                fixed_future_padding=future, retired_decoder_self_cache=True)
++
++@torch.no_grad()
++def audit(model, data, output, cohort='heldout'):
++    from .generate import beam, padded, visibility_probe
++    from .tools.beam_same_logits import audit_beam
++    output.mkdir(parents=True)
++    _, rows, _ = read_replay(REPLAY, read_json(Path(data._evaluation_config)))
++    users = POLICY[cohort+'_users']
++    results = []
++    tick = time.monotonic()
++    for ordinal, idx in enumerate(users):
++        frozen = rows[idx]
++        user = frozen['user_id']
++        history = data.test.inters[user]
++        raw = data.tokenizer(data.test[idx]['input_ids'])['input_ids']
++        groups = [[data.sid_ids[s] for s in data.index[str(item)]] for item in history[:-1][-20:]]
++        _, inputs = paired_inputs(raw, [1]*len(raw), groups, set(data.sid_ids.values()), frozen)
++        for mode, (source, _) in inputs.items():
++            ids, mask = padded([source])
++            # Fixed targets are catalog position-legal and independent of test hit metrics.
++            targets = ids.new_tensor([[slot[(lane*17+step) % len(slot)] for step, slot in enumerate(data.positions)]+[2]
++                                     for lane in range(20)])
++            comparison = compare_prefix(model, ids, mask, targets, reference=True)
++            if ordinal < 2:
++                a, _ = beam(model, ids, mask, data.positions)
++                b, _ = beam(model, ids, mask, data.positions, use_cache=False)
++                require([[x[0] for x in group] for group in a] == [[x[0] for x in group] for group in b],
++                        'same fixed production beam repeated differently')
++                score_error = max(abs(x[1]-y[1]) for x, y in zip(a[0], b[0], strict=True))
++                require(score_error <= POLICY['absolute_logprob_budget'], 'free beam score error')
++                comparison['free_beam'] = dict(all_ids_and_order_equal=True, max_score_error=score_error,
++                                                repeat_a=a, repeat_b=b)
++                native = audit_beam(model, ids, mask, data.positions, output/f'native-{idx}-{mode}')
++                comparison['native_beam'] = dict(status=native['status'], max_score_error=native['max_score_error'])
++            comparison.update(user=idx, condition=mode)
++            results.append(comparison)
++            atomically_write_json(output/'partial.json', results)
++    # Same batch size/mask/position negative controls remain separate from shape checks.
++    sources = [data.tokenizer(data.test[i]['input_ids'])['input_ids'] for i in users[:2]]
++    visibility = visibility_probe(model, sources, data)
++    right_ids, right_mask = padded(sources)
++    left_ids, left_mask = padded(sources, left=True)
++    right, left = model.encode(right_ids, right_mask), model.encode(left_ids, left_mask)
++    for i in range(2):
++        require(torch.equal(right[i, right_mask[i]], left[i, left_mask[i]]), 'padding changes valid memory')
++        one = model.encode(*padded([sources[i]]))
++        require(torch.equal(one[0], right[i, right_mask[i]]), 'batch shape changes canonical memory')
++    # Decoder shape checks keep prefix and memory values fixed. Left/right
++    # memory padding changes only placement of masked columns, not valid data.
++    targets = right_ids.new_tensor([[slot[(lane*17+step) % len(slot)] for step, slot in enumerate(data.positions)]
++                                   for lane in range(20)])
++    decoder = torch.cat((torch.ones_like(targets[:, :1]), targets), 1)
++    def decode_memory(mem, valid):
++        return model.decode(decoder, mem.expand(20,-1,-1), valid.expand(20,-1))[0]
++    single_logits = [decode_memory(model.encode(*padded([sources[i]])), padded([sources[i]])[1]) for i in range(2)]
++    mixed_mem = right.repeat_interleave(20,0)
++    mixed_mask = right_mask.repeat_interleave(20,0)
++    mixed_logits = model.decode(decoder.repeat(2,1),mixed_mem,mixed_mask)[0]
++    shape_checks = []
++    for i in range(2):
++        basep = single_logits[i].double().log_softmax(-1)
++        for kind, logits in (("mixed", mixed_logits[i*20:(i+1)*20]),
++                             ("left",decode_memory(left[i:i+1],left_mask[i:i+1])),
++                             ("right",decode_memory(right[i:i+1],right_mask[i:i+1]))):
++            diff = errors(basep,logits.double().log_softmax(-1))
++            require(diff['max_abs'] <= POLICY['absolute_logprob_budget'], 'decoder batch/padding probability error')
++            shape_checks.append(dict(user=users[i], variant=kind, logprob=diff))
++    summary = dict(status='PASS', cohort=cohort, users=users, conditions=POLICY['conditions'],
++                   policy=POLICY, visibility=visibility, decoder_shapes=shape_checks, results=results, elapsed=time.monotonic()-tick,
++                   peak_allocated=torch.cuda.max_memory_allocated(), peak_reserved=torch.cuda.max_memory_reserved())
++    atomically_write_json(output/'summary.json', summary)
++    print(json.dumps({k:v for k,v in summary.items() if k != 'results'}), flush=True)
++    return summary
++
++def main():
++    ap = argparse.ArgumentParser(description=__doc__)
++    ap.add_argument('--config', type=Path, default=CONFIG)
++    ap.add_argument('--training', type=Path, required=True)
++    ap.add_argument('--output', type=Path, required=True)
++    ap.add_argument('--cohort', choices=('calibration','heldout'), required=True)
++    args = ap.parse_args()
++    torch.set_num_threads(4)
++    config = config_at(args.config)
++    data = Data(config)
++    data._evaluation_config = config['evaluation_config']
++    receipt = read_json(args.training/'complete.json')
++    selected = args.training/receipt['selected_file']
++    require(sha(selected) == receipt['selected_sha256'], 'numerical audit selection changed')
++    base, _ = build(config, data.tokenizer, quantized=False)
++    payload = torch.load(selected, map_location='cpu', weights_only=True)
++    load_exact(base, payload['trainable'])
++    del payload
++    base.eval()
++    audit(FixedPrefixInference(base), data, args.output, args.cohort)
++
++if __name__ == '__main__':
++    main()
+diff --git a/lc_rec/beauty_llama_ed/numerical_policy.json b/lc_rec/beauty_llama_ed/numerical_policy.json
+new file mode 100644
+index 00000000..0db0e6a3
+--- /dev/null
++++ b/lc_rec/beauty_llama_ed/numerical_policy.json
+@@ -0,0 +1,27 @@
++{
++  "calibration_users": [
++    0,
++    8
++  ],
++  "heldout_users": [
++    123,
++    2345,
++    6789,
++    9012,
++    12001,
++    15003,
++    19007,
++    22001
++  ],
++  "conditions": [
++    "normal",
++    "shuffle2",
++    "shuffle3a",
++    "shuffle3b",
++    "shuffle4"
++  ],
++  "absolute_logprob_budget": 0.000244140625,
++  "basis": "Predeclared FP32 engineering budget 32 layers * 64 * eps32, checked against independent native HF FP32 reference on calibration then unchanged heldout. This is not a rigorous nonlinear whole-model error bound. No recommendation metrics select this budget or path. Initial FP32 self-cache calibration failed this unchanged budget. Final candidate retires self-cache, fixes all target calls at five positions and canonicalizes each source/20-lane group; native HF explicit FP32 self-attention equations reduce avoidable operator differences.",
++  "beam_ids_must_equal_on_audited_cases": true,
++  "same_shape_repeat_must_equal": true
++}
+diff --git a/lc_rec/beauty_llama_ed/pipeline.py b/lc_rec/beauty_llama_ed/pipeline.py
+index 5fa17857..86526319 100644
+--- a/lc_rec/beauty_llama_ed/pipeline.py
++++ b/lc_rec/beauty_llama_ed/pipeline.py
+@@ -14,6 +14,8 @@ from lc_rec.beauty_history_attention.formal import resources
+ from lc_rec.beauty_history_attention.identity import require, sha
+ from lc_rec.beauty_history_attention.prediction_store import atomically_write_json, read_json, verify_final
+ 
++from .formal_gate import formal_gate
++
+ PACKAGE = "lc_rec.beauty_llama_ed"
+ HERE = Path(__file__).resolve().parent
+ GIB = 1024**3
+@@ -65,6 +67,8 @@ def start_phase(module, phase_args, timeout, reserve, folder, *, cpu=False):
+ def pipeline(args):
+     require(args.scope == "formal" and os.environ.get("BEAUTY_ED_SCOPE") == "formal"
+             and os.environ.get("GRID_JOB_ID"), "formal worker requires an explicit formal runner request")
++    formal_gate(HERE.parents[1], args.source_commit, args.formal_gate,
++                args.formal_gate_sha256, required=True)
+     budgets = read_json(HERE / "formal_limits.json")
+     require(budgets[args.stage + "_job_seconds"] <= 96*3600, "runner hard bound")
+     card = resources(os.environ["CUDA_VISIBLE_DEVICES"])
+@@ -131,6 +135,8 @@ def main():
+     ap.add_argument("--output", type=Path, required=True)
+     ap.add_argument("--attempt", type=int, required=True)
+     ap.add_argument("--stage", choices=("train", "evaluation"), required=True)
++    ap.add_argument("--formal-gate", type=Path)
++    ap.add_argument("--formal-gate-sha256")
+     args = ap.parse_args()
+     require(args.output.is_dir(), "runner did not establish output root")
+     with (args.output / ".pipeline.lock").open("a+") as lock:
+diff --git a/lc_rec/beauty_llama_ed/tools/beam_same_logits.py b/lc_rec/beauty_llama_ed/tools/beam_same_logits.py
+new file mode 100644
+index 00000000..8b939341
+--- /dev/null
++++ b/lc_rec/beauty_llama_ed/tools/beam_same_logits.py
+@@ -0,0 +1,128 @@
++"""Non-author native HF4.31 scorer replay over exact production logits.
++
++Call audit_beam(model, source_ids, source_mask, slots, output, **beam_kwargs)
++from a bounded real-model runner. Captures only five final-position logits.
++No model inputs or parameters are modified. No training or job submission.
++"""
++import json
++from pathlib import Path
++import struct
++
++import torch
++from transformers.generation.beam_search import BeamSearchScorer
++
++from lc_rec.beauty_llama_ed.generate import beam, BEAMS
++
++
++def fp32(value):
++    return struct.unpack("<f", struct.pack("<f", value))[0]
++
++
++@torch.no_grad()
++def audit_beam(model, source_ids, source_mask, slots, output, **beam_kwargs):
++    output = Path(output)
++    output.mkdir(parents=True, exist_ok=False)
++    original = model.decode
++    raw = []
++    production_topk = []
++    original_topk = torch.topk
++
++    def observe_topk(*args, **kwargs):
++        result = original_topk(*args, **kwargs)
++        production_topk.append(dict(scores=result.values.detach().cpu().clone(),
++                                    indices=result.indices.detach().cpu().clone()))
++        return result
++
++    def observe(ids, *args, **kwargs):
++        logits, cache = original(ids, *args, **kwargs)
++        raw.append(dict(ids=ids.detach().cpu().clone(),
++                        logits=logits[:, -1].detach().cpu().clone(),
++                        logp=logits[:, -1].log_softmax(-1).detach().cpu().clone()))
++        return logits, cache
++
++    model.decode = observe
++    torch.topk = observe_topk
++    try:
++        actual, production = beam(model, source_ids, source_mask, slots, **beam_kwargs)
++    finally:
++        model.decode = original
++        torch.topk = original_topk
++    assert len(raw) == 5, len(raw)
++    assert len(production_topk) == 5, len(production_topk)
++    samples = source_ids.shape[0]
++    device = source_ids.device
++    scorer = BeamSearchScorer(batch_size=samples, num_beams=BEAMS, device=device,
++        length_penalty=1., do_early_stopping=False, num_beam_hyps_to_keep=BEAMS)
++    prefixes = torch.ones(samples*BEAMS, 1, dtype=torch.long, device=device)
++    scores = torch.full((samples, BEAMS), -1e9, device=device)
++    scores[:, 0] = 0.
++    records = []
++    for step, allowed in enumerate((*slots, (2,))):
++        logp = raw[step]["logp"].to(device)
++        vocab = logp.shape[-1]
++        allowed_mask = torch.zeros(vocab, dtype=torch.bool, device=device)
++        allowed_mask[list(allowed)] = True
++        expanded = (logp.masked_fill(~allowed_mask, -torch.inf).reshape(samples, BEAMS, vocab)
++                    + scores.unsqueeze(-1))
++        top_scores, indices = expanded.flatten(1).topk(2*BEAMS, dim=1, sorted=True)
++        assert torch.equal(top_scores.cpu(), production_topk[step]["scores"]), "unnormalized top40 sums differ"
++        assert torch.equal(indices.cpu(), production_topk[step]["indices"]), "top40 token/parent IDs differ"
++        next_tokens, next_indices = indices % vocab, indices // vocab
++        if step == 4:
++            final_parents = (next_indices[:, :BEAMS]+torch.arange(samples,device=device)[:, None]*BEAMS).flatten()
++            final_ids = torch.cat((prefixes.index_select(0,final_parents), next_tokens[:, :BEAMS].reshape(-1,1)),1)
++            final_sums = top_scores[:, :BEAMS].cpu().tolist()
++            sums_by_ids = [{tuple(ids):score for ids,score in zip(group, values, strict=True)}
++                           for group, values in zip(final_ids[:,1:].reshape(samples,BEAMS,5).cpu().tolist(), final_sums, strict=True)]
++            assert all(len(group) == BEAMS for group in sums_by_ids)
++        result = scorer.process(prefixes, top_scores, next_tokens, next_indices,
++                                pad_token_id=0, eos_token_id=2)
++        next_scores = result["next_beam_scores"]
++        parents = result["next_beam_indices"]
++        tokens = result["next_beam_tokens"]
++        if step < 4:
++            assert production["ancestry"][step] == (parents % BEAMS).reshape(samples, BEAMS).cpu().tolist()
++        fp64_logp = raw[step]["logits"].double().log_softmax(-1)
++        probability_error = (fp64_logp[:, list(allowed)]-raw[step]["logp"][:, list(allowed)].double()).abs()
++        gaps = (top_scores[:, 19]-top_scores[:, 20]).cpu().tolist()
++        records.append(dict(step=step, retained_pruning_gap=gaps,
++            top40_scores=top_scores.cpu().tolist(), top40_tokens=next_tokens.cpu().tolist(),
++            top40_parents=next_indices.cpu().tolist(),
++            native_parents=parents.cpu().tolist(), native_tokens=tokens.cpu().tolist(),
++            native_scores=next_scores.cpu().tolist(),
++            full_denominator_fp64_logprob_max_error=float(probability_error.max())))
++        prefixes = torch.cat((prefixes.index_select(0, parents), tokens[:, None]), 1)
++        scores = next_scores.reshape(samples, BEAMS)
++    native = scorer.finalize(prefixes, scores.flatten(), tokens, parents, max_length=6,
++                             pad_token_id=0, eos_token_id=2)
++    expected_ids = native["sequences"][:, 1:].reshape(samples, BEAMS, 5).cpu().tolist()
++    expected_scores = native["sequence_scores"].reshape(samples, BEAMS).cpu().tolist()
++    assert [[ids for ids, _ in group] for group in actual] == expected_ids
++    max_score_error = max(abs(score-expected_scores[i][j]) for i, group in enumerate(actual)
++                          for j, (_, score) in enumerate(group))
++    rounding = []
++    for i, group in enumerate(actual):
++        for j, (ids, score) in enumerate(group):
++            cumulative = sums_by_ids[i][tuple(ids)]
++            cuda_reciprocal_result = fp32(fp32(cumulative)*fp32(1./5.))
++            native_python_result = fp32(float(cumulative)/5.)
++            production_reference = cuda_reciprocal_result if device.type == "cuda" else native_python_result
++            assert score == production_reference, ("production final rounding differs",score,production_reference)
++            assert expected_scores[i][j] == native_python_result, ("native final rounding differs",expected_scores[i][j],native_python_result)
++            rounding.append(dict(user=i,rank=j,unnormalized_sum=cumulative,
++                production_device=device.type,cuda_fp32_reciprocal_result=cuda_reciprocal_result,
++                hf_python_divide_then_fp32=native_python_result,difference=score-expected_scores[i][j]))
++    torch.save(raw, output/"same-logits.pt")
++    torch.save(production_topk, output/"production-top40.pt")
++    summary = dict(status="PASS", production=production, native_ids=expected_ids,
++                   native_scores=expected_scores, ordered_candidates_equal=True,
++                   max_score_error=max_score_error, unnormalized_top40_sums_exact=True,
++                   final_rounding_exact_for_each_implementation=True,
++                   final_rounding=rounding, per_step=records,
++                   note="HF4.31 native BeamSearchScorer replays exact captured logits; GPU topk identical shape. "
++                        "Independent FP64 logsoftmax validates full-vocabulary denominator. "
++                        "CUDA scalar /5 uses FP32 reciprocal multiplication; HF Python float /5 then FP32 rounds differently. "
++                        "Both arithmetic orders are checked exactly with no tolerance. "
++                        "This checks beam pruning, not full-tree exact search.")
++    (output/"native-scorer-replay.json").write_text(json.dumps(summary, indent=2)+"\n")
++    return summary
+diff --git a/lc_rec/beauty_llama_ed/tools/reference_native_fp32.py b/lc_rec/beauty_llama_ed/tools/reference_native_fp32.py
+new file mode 100644
+index 00000000..ae3463df
+--- /dev/null
++++ b/lc_rec/beauty_llama_ed/tools/reference_native_fp32.py
+@@ -0,0 +1,85 @@
++"""Independent bounded native-HF4.31 FP32 decoder reference.
++
++Uses native LlamaDecoderLayer and original LlamaAttention.forward (explicit
++matmul/FP32 softmax), not the production custom decoder or its SDPA attention.
++Temporarily upcasts one layer's currently loaded BF16 parameter values, retains
++every original data tensor, then restores the exact references in finally.
++No model-wide float conversion and no LoRA roundtrip to BF16 occur.
++"""
++from contextlib import contextmanager
++from types import MethodType
++
++import torch
++from torch.nn.attention import SDPBackend, sdpa_kernel
++from transformers.models.llama.modeling_llama import LlamaAttention
++
++
++@contextmanager
++def upcast_current_values(module):
++    originals = [(parameter, parameter.data) for parameter in module.parameters()
++                 if parameter.dtype in (torch.bfloat16, torch.float16)]
++    try:
++        for parameter, data in originals:
++            parameter.data = data.float()
++        yield
++    finally:
++        for parameter, data in originals:
++            parameter.data = data
++
++
++@torch.no_grad()
++def reference_full_fp32(base, ids, memory, mask):
++    """Current BF16 numerical base weights upcast, saved FP32 trainables intact.
++
++    memory is fixed caller-supplied encoder output. Recomputes cross K/V in
++    FP32 from the same memory at each appropriate layer. Full-prefix only.
++    Native HF attention repeats no key/value heads for this MHA LLaMA asset.
++    """
++    assert not base.training, "reference cannot run during training"
++    assert not any(getattr(layer.self_attn.q_proj, "merged", False)
++                   for layer in base.backbone.model.layers), "unmerged LoRA expected"
++    device = ids.device
++    batch, length = ids.shape
++    positions = torch.arange(length, device=device)[None].expand(batch, -1)
++    q = torch.arange(length, device=device)
++    causal = (q[None, :] <= q[:, None])[None, None].expand(batch, 1, length, length)
++    bias = torch.zeros(causal.shape, dtype=torch.float32, device=device).masked_fill_(~causal, -torch.inf)
++    source_bias = torch.zeros((batch, 1, 1, mask.shape[-1]), dtype=torch.float32,
++                              device=device).masked_fill_(~mask[:, None, None, :], -torch.inf)
++    model = base.backbone.model
++    with torch.autocast(device.type, enabled=False), sdpa_kernel(SDPBackend.MATH):
++        state = model.embed_tokens(ids).float()
++        for index, layer in enumerate(model.layers):
++            old_forward = layer.self_attn.forward
++            try:
++                layer.self_attn.forward = MethodType(LlamaAttention.forward, layer.self_attn)
++                with upcast_current_values(layer):
++                    state = layer(state, attention_mask=bias, position_ids=positions,
++                                  past_key_value=None, output_attentions=False, use_cache=False)[0]
++            finally:
++                layer.self_attn.forward = old_forward
++            key = str(index)
++            if key in base.cross:
++                state = base.cross[key](state, memory.float(), source_bias)
++        with upcast_current_values(model.norm):
++            state = model.norm(state)
++        return base.backbone.lm_head(state).float()
++
++
++@torch.no_grad()
++def fp64_linear_witness(module, inputs):
++    """One projection only, CPU FP64; explicit BF16-value+FP32-LoRA reference.
++
++    A large LLaMA MLP projection is at most ~360MB in FP64 on CPU, and only one
++    such matrix is live. The returned reference is FP64. No optimizer state.
++    """
++    value = inputs.detach().cpu().double()
++    bias = None if getattr(module, "bias", None) is None else module.bias.detach().cpu().double()
++    result = torch.nn.functional.linear(value, module.weight.detach().cpu().double(), bias)
++    if hasattr(module, "lora_A") and not module.disable_adapters:
++        active = module.active_adapter
++        if active in module.lora_A:
++            result += torch.nn.functional.linear(
++                torch.nn.functional.linear(value, module.lora_A[active].weight.detach().cpu().double()),
++                module.lora_B[active].weight.detach().cpu().double()) * module.scaling[active]
++    return result
+diff --git a/lc_rec/beauty_llama_ed/train.py b/lc_rec/beauty_llama_ed/train.py
+index 7d919c1b..10027dcc 100644
+--- a/lc_rec/beauty_llama_ed/train.py
++++ b/lc_rec/beauty_llama_ed/train.py
+@@ -14,7 +14,7 @@ from transformers import get_cosine_schedule_with_warmup
+ 
+ from lc_rec.beauty_history_attention.identity import require, sha
+ from lc_rec.beauty_history_attention.prediction_store import atomically_write_json
+-from .data import Data
++from .data import Data, pack
+ from .state import atomic_save, build, cpu_state, digest, digests, load_exact, restore_rng, rng, trainable_state
+ 
+ from .train_config import CONFIG, config_at
+@@ -67,7 +67,12 @@ def validate(model, data, limit):
+     weighted, true_rows, counts = [], 0, []
+     with torch.autocast("cuda", torch.bfloat16):
+         for count, batch in data.valid_batches(limit):
+-            loss, _ = model(**gpu_batch(batch))
++            _, logits = model(**gpu_batch(batch))
++            # Keep the fixed eight-row execution shape, exclude duplicated tail
++            # filler rows from the genuine validation-token denominator.
++            labels = batch["labels"][:count].to(logits.device)
++            loss = torch.nn.functional.cross_entropy(
++                (logits[:count] / model.temperature).flatten(0, 1), labels.flatten())
+             require(bool(torch.isfinite(loss)), "nonfinite validation loss")
+             weighted.append(float(loss) * count)
+             true_rows += count
+@@ -121,6 +126,25 @@ def checkpoint_state(model, optim, scheduler, *, binding, cursor, best, validati
+                 scheduler=scheduler.state_dict(), random=rng(), pending=pending)
+ 
+ 
++def exact_tree(left, right, path="state"):
++    """Verify every restored optimizer, scheduler and RNG entry, including tensors."""
++    if isinstance(left, torch.Tensor):
++        require(isinstance(right, torch.Tensor) and left.dtype == right.dtype
++                and torch.equal(left.cpu(), right.cpu()), f"restored tensor differs: {path}")
++    elif isinstance(left, dict):
++        require(left.keys() == right.keys(), f"restored mapping differs: {path}")
++        for key in left:
++            exact_tree(left[key], right[key], f"{path}.{key}")
++    elif isinstance(left, (tuple, list)):
++        require(type(left) is type(right) and len(left) == len(right), f"restored sequence differs: {path}")
++        for i, (a, b) in enumerate(zip(left, right, strict=True)):
++            exact_tree(a, b, f"{path}.{i}")
++    elif hasattr(left, "dtype") and hasattr(left, "shape"):
++        require((left == right).all(), f"restored array differs: {path}")
++    else:
++        require(left == right, f"restored scalar differs: {path}")
++
++
+ def restore(path, model, optim, scheduler, binding):
+     state = torch.load(path, map_location="cpu", weights_only=False)
+     require(state["schema"] == 1 and state["binding"] == binding, "checkpoint binding drift")
+@@ -141,7 +165,13 @@ def restore(path, model, optim, scheduler, binding):
+             "strict model values not restored")
+     require(all(digest(value) == digest(named[n].grad) for n, value in state["pending"].items()),
+             "strict gradient values not restored")
++    exact_tree(state["optimizer"], optim.state_dict(), "optimizer")
++    exact_tree(state["scheduler"], scheduler.state_dict(), "scheduler")
+     restore_rng(state["random"])
++    exact_tree(state["random"], rng(), "RNG")
++    event("exact_restoration_audit", trainable_tensors=len(named),
++          pending_tensors=len(state["pending"]), optimizer_entries=len(state["optimizer"]["state"]),
++          scheduler_and_rng="all entries exact")
+     return cursor, state["best"], state["validation"]
+ 
+ 
+@@ -217,6 +247,26 @@ def main():
+             require(abs(float(reference) - float(first_loss)) < 4e-6, "independent target CE mismatch")
+         event("loss_audit", loss=float(first_loss), independent_loss=float(reference),
+               labels=first["labels"].cpu().tolist(), decoder_ids=first["decoder_ids"].cpu().tolist())
++        # Actual final validation microbatch: six genuine rows, two fixed fillers.
++        tail_count = len(data.valid) % 8
++        if tail_count:
++            tail_rng = rng()
++            model.eval()
++            tail_rows = [data.valid[i] for i in range(len(data.valid)-tail_count, len(data.valid))]
++            tail_rows += [data.valid[i] for i in range(8-tail_count)]
++            tail = gpu_batch(pack(data.legacy(tail_rows), data.positions))
++            with torch.no_grad(), torch.autocast("cuda", torch.bfloat16):
++                _, tail_logits = model(**tail)
++            actual = torch.nn.functional.cross_entropy(
++                (tail_logits[:tail_count]/model.temperature).flatten(0, 1), tail["labels"][:tail_count].flatten())
++            independent = -(tail_logits[:tail_count].double()/model.temperature).log_softmax(-1).gather(
++                -1, tail["labels"][:tail_count, :, None]).mean()
++            require(abs(float(actual)-float(independent)) < 4e-6, "genuine tail validation CE mismatch")
++            event("validation_tail_audit", actual_row_indices=list(range(len(data.valid)-tail_count, len(data.valid))),
++                  genuine_rows=tail_count, filler_rows=8-tail_count, loss=float(actual),
++                  independent=float(independent), labels=tail["labels"].cpu().tolist())
++            model.train()
++            restore_rng(tail_rng)
+         initial_frozen = digests(model, trainable=False)
+         initial_trainable = digests(model, trainable=True)
+     trace = []

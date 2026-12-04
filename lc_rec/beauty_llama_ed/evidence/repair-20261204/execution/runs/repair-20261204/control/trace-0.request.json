@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "host": "zwlab-01",
+  "uid": 1005,
+  "user": "bwwu",
+  "namespace": "sid-extensions-p0/new-server",
+  "deployment_sha256": "e610be95a47894472c3f6b8396af8eb48fb1a998696a3a4914af2d886cc00877",
+  "capture_version": "07b591e87d542701766448d6155336752eb1c36e",
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONUNBUFFERED": "1",
+    "TOKENIZERS_PARALLELISM": "false",
+    "OMP_NUM_THREADS": "4",
+    "MKL_NUM_THREADS": "4",
+    "OPENBLAS_NUM_THREADS": "4",
+    "USE_TF": "0",
+    "USE_FLAX": "0",
+    "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+    "TORCHINDUCTOR_COMPILE_THREADS": "1",
+    "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+    "CUDA_HOME": "/data/bwwu/lc-rec/offload-20261108/cuda-12.4",
+    "LD_LIBRARY_PATH": "/data/bwwu/lc-rec/offload-20261108/cuda-12.4/lib64:/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/lib",
+    "CUDA_VISIBLE_DEVICES": "GPU-59cac3bd-3645-668b-79c8-839e0d878893",
+    "BEAUTY_ED_SCOPE": "preflight"
+  },
+  "argv": [
+    "/data/bwwu/envs/letter-20261110/bin/python",
+    "-B",
+    "-c",
+    "import sys,runpy; sys.path.insert(0,'/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/627a6e7e686d23faca55e9514c323ad6d073400c'); runpy.run_path('/data/bwwu/lc-rec/beauty-llama-ed-20261203/repair-20261204/control/layer_divergence.py',run_name=\"__main__\")",
+    "--training",
+    "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/training",
+    "--candidates",
+    "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/diagnostic/raw-beam-candidates.json",
+    "--output",
+    "/data/bwwu/lc-rec/beauty-llama-ed-20261203/repair-20261204/trace-0",
+    "--user",
+    "0",
+    "--candidate-group",
+    "0"
+  ],
+  "job_id": "letter-beauty-v2-ed-repair-trace-0-r0",
+  "cwd": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/627a6e7e686d23faca55e9514c323ad6d073400c",
+  "timeout_seconds": 900,
+  "inputs": [
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/repair-20261204/control/layer_divergence.py",
+      "sha256": "ed193bd74cf03b9f2db0b925e16507d656e05aad5609878202338abd5c3a6666"
+    },
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/627a6e7e686d23faca55e9514c323ad6d073400c/SOURCE.sha256",
+      "sha256": "1370a3538c637230cde923e7d603a28bb0197e84f08b83a722239da81d876e5f"
+    },
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/training/complete.json",
+      "sha256": "13ae17103f6c92fdc4d742587735fd03ce83bdd14a34e8ed8d3f18126c56939c"
+    }
+  ]
+}

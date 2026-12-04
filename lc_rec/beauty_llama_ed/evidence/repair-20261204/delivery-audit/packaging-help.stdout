@@ -1,0 +1,25 @@
+usage: prepare_review.py [-h] --git-root GIT_ROOT --source-commit
+                         SOURCE_COMMIT [--start-commit START_COMMIT]
+                         --old-stage OLD_STAGE --raw-new RAW_NEW
+                         [--nonauthor NONAUTHOR] --current-task CURRENT_TASK
+                         --report REPORT --status
+                         {PRE_FORMAL_READY_PENDING_WEB_REVIEW,PARTIAL,BLOCKED}
+                         --staged STAGED [--plan-only]
+
+Prepare one curated, lossless review tree; never copy a whole working tree.
+Run only after raw-new has been curated and the final report is truthful. This
+script does not build/publish a ZIP or export large states from the server.
+
+options:
+  -h, --help            show this help message and exit
+  --git-root GIT_ROOT
+  --source-commit SOURCE_COMMIT
+  --start-commit START_COMMIT
+  --old-stage OLD_STAGE
+  --raw-new RAW_NEW
+  --nonauthor NONAUTHOR
+  --current-task CURRENT_TASK
+  --report REPORT
+  --status {PRE_FORMAL_READY_PENDING_WEB_REVIEW,PARTIAL,BLOCKED}
+  --staged STAGED
+  --plan-only

@@ -1,0 +1,29 @@
+[2026-12-04 05:14:48,037] [INFO] [real_accelerator.py:254:get_accelerator] Setting ds_accelerator to cuda (auto detect)
+2026-12-04 05:14:49.934856: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+You are using the legacy behaviour of the <class 'transformers.models.llama.tokenization_llama.LlamaTokenizer'>. This means that tokens that come after special tokens will not be properly handled. We recommend you to read the related pull request available at https://github.com/huggingface/transformers/pull/24565
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:09<00:09,  9.95s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:13<00:00,  6.32s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:13<00:00,  6.87s/it]
+Traceback (most recent call last):
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/3a74ab10771d8bf87e826af3ba58f1eefd16aadc/lc_rec/beauty_llama_ed/numerical_audit.py", line 143, in <module>
+    main()
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/3a74ab10771d8bf87e826af3ba58f1eefd16aadc/lc_rec/beauty_llama_ed/numerical_audit.py", line 140, in main
+    audit(StableInference(base), data, args.output, args.cohort)
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/3a74ab10771d8bf87e826af3ba58f1eefd16aadc/lc_rec/beauty_llama_ed/numerical_audit.py", line 89, in audit
+    comparison = compare_prefix(model, ids, mask, targets, reference=True)
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/3a74ab10771d8bf87e826af3ba58f1eefd16aadc/lc_rec/beauty_llama_ed/numerical_audit.py", line 48, in compare_prefix
+    candidates['native_hf_fp32'] = reference_full_fp32(model.base, decoder, mem, masks)
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/3a74ab10771d8bf87e826af3ba58f1eefd16aadc/lc_rec/beauty_llama_ed/tools/reference_native_fp32.py", line 66, in reference_full_fp32
+    return model.lm_head(state).float()
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1928, in __getattr__
+    raise AttributeError(
+AttributeError: 'LlamaModel' object has no attribute 'lm_head'

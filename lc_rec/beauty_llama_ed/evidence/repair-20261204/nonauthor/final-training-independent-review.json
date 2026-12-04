@@ -1,0 +1,133 @@
+{
+  "status": "PASS",
+  "reviewer": "/root/independent_review",
+  "basis": "independent stdlib recomputation from raw captured events and effective metadata, plus separate source review",
+  "source_commit": "d372569b26a377db598d5e6cdc9b57b195e1ca71",
+  "trainable_parameters": 323608576,
+  "optimizer_unique_complete_tensors": 470,
+  "frozen_unchanged": 289,
+  "all_trainable_changed": 470,
+  "checkpoint_gradient_parity_tensors": 24,
+  "restore": {
+    "event": "exact_restoration_audit",
+    "utc": 1796363164.554225,
+    "trainable_tensors": 470,
+    "pending_tensors": 470,
+    "optimizer_entries": 470,
+    "scheduler_and_rng": "all entries exact"
+  },
+  "trajectory": {
+    "microbatches": [
+      21,
+      22,
+      23,
+      24
+    ],
+    "tensor_probes_each": 24,
+    "exact_all_recorded_fields": true,
+    "all_model_trajectory_verified": false
+  },
+  "genuine_validation_tail": {
+    "event": "validation_tail_audit",
+    "utc": 1796362877.6097066,
+    "actual_row_indices": [
+      44720,
+      44721,
+      44722,
+      44723,
+      44724,
+      44725
+    ],
+    "genuine_rows": 6,
+    "filler_rows": 2,
+    "loss": 10.779474258422852,
+    "independent": 10.779475632069554,
+    "labels": [
+      [
+        32088,
+        32301,
+        32550,
+        32761,
+        2
+      ],
+      [
+        32088,
+        32301,
+        32550,
+        32761,
+        2
+      ],
+      [
+        32042,
+        32414,
+        32612,
+        32777,
+        2
+      ],
+      [
+        32042,
+        32414,
+        32612,
+        32777,
+        2
+      ],
+      [
+        32042,
+        32263,
+        32514,
+        32778,
+        2
+      ],
+      [
+        32042,
+        32263,
+        32514,
+        32778,
+        2
+      ],
+      [
+        32010,
+        32339,
+        32655,
+        32846,
+        2
+      ],
+      [
+        32010,
+        32339,
+        32655,
+        32846,
+        2
+      ]
+    ]
+  },
+  "selection": {
+    "loss": 7.862276911735535,
+    "valid_rows": 32,
+    "raw_rows": 44726,
+    "batches": 4,
+    "padded_rows": 0,
+    "last_true_rows": 8,
+    "token_mean_times_genuine_rows": 251.5928611755371,
+    "seconds": 2.9873072616755962,
+    "memory": {
+      "stage": "validation",
+      "allocated": 10580087296,
+      "reserved": 17618173952,
+      "peak_allocated": 16417971200,
+      "peak_reserved": 17618173952,
+      "device_free": 7044071424,
+      "device_total": 25252724736
+    },
+    "epoch": 2,
+    "cursor": 40,
+    "updates": 5,
+    "pending": 0
+  },
+  "selected_sha256": "c15daca3346ef191820c0e8b25def019d96e006781658cbda063768c857b3ca3",
+  "scope_limits": [
+    "No new 7B model load in this independent audit",
+    "All optimizer/scheduler/RNG exact restoration is asserted by reviewed runtime source and real log receipt; original cursor20 optimizer payload is not independently deserialized here",
+    "Continued trajectory audit covers recorded 24 tensors at four microbatches, not every tensor at all steps"
+  ]
+}

@@ -1,0 +1,25 @@
+[2026-12-04 05:17:59,487] [INFO] [real_accelerator.py:254:get_accelerator] Setting ds_accelerator to cuda (auto detect)
+2026-12-04 05:18:01.386933: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+You are using the legacy behaviour of the <class 'transformers.models.llama.tokenization_llama.LlamaTokenizer'>. This means that tokens that come after special tokens will not be properly handled. We recommend you to read the related pull request available at https://github.com/huggingface/transformers/pull/24565
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:09<00:09,  9.98s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:13<00:00,  6.29s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:13<00:00,  6.84s/it]
+Traceback (most recent call last):
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/37f687b59d303cafcd4ab168b9f282f743ae0f26/lc_rec/beauty_llama_ed/numerical_audit.py", line 163, in <module>
+    main()
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/37f687b59d303cafcd4ab168b9f282f743ae0f26/lc_rec/beauty_llama_ed/numerical_audit.py", line 160, in main
+    audit(StableInference(base), data, args.output, args.cohort)
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/37f687b59d303cafcd4ab168b9f282f743ae0f26/lc_rec/beauty_llama_ed/numerical_audit.py", line 89, in audit
+    comparison = compare_prefix(model, ids, mask, targets, reference=True)
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/37f687b59d303cafcd4ab168b9f282f743ae0f26/lc_rec/beauty_llama_ed/numerical_audit.py", line 60, in compare_prefix
+    require(stats['logprob']['max_abs'] <= POLICY['absolute_logprob_budget'],
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/37f687b59d303cafcd4ab168b9f282f743ae0f26/lc_rec/beauty_history_attention/identity.py", line 86, in require
+    raise ValueError(reason)
+ValueError: fixed-prefix probability error exceeds frozen budget: cached {'logits': {'max_abs': 0.0004825592041015625, 'rms': 4.347789403304198e-05, 'relative_l2': 6.8583928585733e-06}, 'logprob': {'max_abs': 0.0004850000480622896, 'rms': 2.9780144394833685e-05, 'relative_l2': 2.0686567082203885e-06}, 'chosen_logprob': {'max_abs': 7.680335505089175e-05, 'rms': 1.9028189416813894e-05, 'relative_l2': 2.287611352457031e-06}, 'normalized_score': {'max_abs': 2.130595941629565e-05, 'rms': 8.27282397607755e-06, 'relative_l2': 1.0645159316342301e-06}}

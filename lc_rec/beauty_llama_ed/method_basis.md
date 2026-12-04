@@ -26,3 +26,7 @@
 与 Beauty A′ 的拼接 causal decoder 和 B 的 H-only 可见性改变相比，此处引入了独立 source 序列、跨序列 attention、目标 BOS 与不同位置轴。全可见 source 可以表达完整历史内的相互作用，也仍可能利用排列。RoPE 及内容在位置上的分配会随 Shuffle 改变，双向性不提供历史置换不变量。Normal 的表现方向、扰动的相对变化、不同训练 seed 是否稳定及各变化的单因素归因均须等待适当实验。固定模型上的用户 bootstrap 描述固定训练和固定 Shuffle 条件下的同用户采样不确定性。
 
 反向核对见 OneRec-V2 §2 采用 lazy decoder-only，虽仍有 context processor 与 KV-sharing cross-attention；OpenOneRec §4.2 保持原 Qwen3 架构，并在公开预训练目录中使用 `Qwen3` 的 causal LM；PLUM v1 §2.3 和 §3.3.1 的实际 retrieval 使用 decoder-only，并以 CPT 和 SID 扩词对齐。版本明确后才能用对应论文作证。见 [OneRec-V2 §2](https://arxiv.org/html/2508.20900v1#S2)、[OpenOneRec §4.2](https://arxiv.org/html/2512.24762v1#S4.SS2)、[Qwen3 官方实现](https://github.com/Kuaishou-OneRec/OpenOneRec/blob/a969edcadd579a06c1966ae1db5984e02f48beff/pretrain/onerec_llm/models/qwen3/modeling_qwen3.py)和[PLUM §2.3](https://arxiv.org/html/2510.07784v1#S2.SS3)。
+
+## 本轮工程数值修复的边界
+
+最终生成仍读取原BF16数值base及当前保存的FP32 trainables；source逐条有效序列独立编码，decoder逐投影临时FP32，固定5个物理位置且显式causal，仅复用source memory/cross K/V，生产self-cache拒绝。该工程选择来自首层相同输入Q投影的真实形状差、原FP32 self-cache校准失败、独立native HF4.31参考与预留样本，不引入新的推荐研究变量，也不声称数学等价的不同kernel逐bit一致。参照 [PyTorch2.6数值说明](https://docs.pytorch.org/docs/2.6/notes/numerical_accuracy.html)和当前安装的HF4.31原件。全部数值、失败、选样与保守预算见 [本轮最终报告](evidence/repair-20261204/FINAL_REPORT.md)。

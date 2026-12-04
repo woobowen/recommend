@@ -2,6 +2,8 @@
 
 正式作业需使用本分支最终部署的只读、完整 commit 命名的快照。固定输入与实现见 [实验说明](README.md)。本轮只验证有界路径与正式请求生成，下一次获明确启动授权后才提交正式作业。正式从固定 LLaMA revision、原 tokenizer 与新的 seed 初始化开始，预跑状态仅用于验收。
 
+当前实际结论：最终执行快照 `d372569b26a377db598d5e6cdc9b57b195e1ca71` 的7B预跑已通过；均值GPU阶段约75.7466h，保守训练59.3275h、生成加原CPU预算47.7181h，超出原59/47h runner限额。原限额未改。正式计划与准入为PARTIAL，详见 [最终审核报告](evidence/repair-20261204/FINAL_REPORT.md)。下一步需网页二审、预算适配决定和后续正式启动授权。
+
 ## 冻结与启动
 
 从仓库根目录运行 `bash lc_rec/beauty_llama_ed/tools/deploy_snapshot.sh FULL_COMMIT`。该脚本通过既有 Windows OpenSSH 传输精确 Git 字节，在 new-server 验证 SOURCE.sha256，存到 `/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/FULL_COMMIT`。若同 commit 已部署，保留该快照并在其目录验证 `sha256sum -c --quiet SOURCE.sha256`。解释器、base 权重、Beauty 数据、V2 replay、A/A′/B 的固定结果均沿用服务器原件。索引与数据资产不随部署 tar 重复制。

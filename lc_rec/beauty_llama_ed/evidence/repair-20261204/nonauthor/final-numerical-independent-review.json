@@ -1,0 +1,66 @@
+{
+  "status": "PASS",
+  "reviewer": "/root/independent_review",
+  "source_commit": "d372569b26a377db598d5e6cdc9b57b195e1ca71",
+  "cohort": "predeclared heldout",
+  "users": [
+    123,
+    2345,
+    6789,
+    9012,
+    12001,
+    15003,
+    19007,
+    22001
+  ],
+  "cases": 40,
+  "target_sequences": 800,
+  "fixed_prefix_positions": 5,
+  "absolute_logprob_budget": 0.000244140625,
+  "native_full_vocab_logprob_max": 0.00013080387700981078,
+  "native_chosen_logprob_max": 1.8001323519811763e-05,
+  "native_normalized_score_max": 3.306853662010667e-06,
+  "heldout_lengths": [
+    79,
+    89,
+    94,
+    114
+  ],
+  "generation_original_failure_users": [
+    0,
+    8
+  ],
+  "generation_original_failure_lengths": [
+    79,
+    159
+  ],
+  "canonical_batch_padding_max": 0.0,
+  "actual_projected_batch_padding_max": 0.00011532203317443646,
+  "visibility": {
+    "future_source_changes_first_token": 1.5,
+    "changed_history_changes_early_decoder": 0.05173635482788086,
+    "future_target_change_on_early": 0.0,
+    "padding_change_on_encoder": 0.0,
+    "padding_change_on_decoder": 0.0,
+    "other_user_change": 0.0,
+    "source_edit_position": 89,
+    "source_edit_old": 32935,
+    "source_edit_new": 32709
+  },
+  "independent_cpu_beam_fixtures": 10,
+  "independent_cpu_beam_candidates": 200,
+  "independent_fp64_softmax_max": 3.1734991665643975e-06,
+  "strict_reload_tensors_both_generation_processes": 470,
+  "chunk_resume_offsets": [
+    0,
+    1
+  ],
+  "generation_state_digest_equality": true,
+  "elapsed_gpu_audit_seconds": 90.12761479057372,
+  "limitations": [
+    "Native FP32 forward reference uses current BF16 base values upcast, not original higher precision pretrained values",
+    "Only production single-source20beam fixed5 no-self-cache path is accepted",
+    "Projected batch/padding cross projection differs within frozen budget; fixed negative controls distinguish this from content leakage",
+    "Independent CPU replay covers ten native fixtures; all forty cases have full-vocabulary native-reference comparisons"
+  ]
+}

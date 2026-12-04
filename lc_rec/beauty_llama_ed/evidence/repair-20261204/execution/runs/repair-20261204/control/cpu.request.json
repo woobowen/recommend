@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "host": "zwlab-01",
+  "uid": 1005,
+  "user": "bwwu",
+  "namespace": "sid-extensions-p0/new-server",
+  "deployment_sha256": "e610be95a47894472c3f6b8396af8eb48fb1a998696a3a4914af2d886cc00877",
+  "capture_version": "07b591e87d542701766448d6155336752eb1c36e",
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONUNBUFFERED": "1",
+    "TOKENIZERS_PARALLELISM": "false",
+    "OMP_NUM_THREADS": "4",
+    "MKL_NUM_THREADS": "4",
+    "OPENBLAS_NUM_THREADS": "4",
+    "USE_TF": "0",
+    "USE_FLAX": "0",
+    "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+    "TORCHINDUCTOR_COMPILE_THREADS": "1",
+    "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+    "CUDA_HOME": "/data/bwwu/lc-rec/offload-20261108/cuda-12.4",
+    "LD_LIBRARY_PATH": "/data/bwwu/lc-rec/offload-20261108/cuda-12.4/lib64:/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/lib",
+    "CUDA_VISIBLE_DEVICES": "GPU-59cac3bd-3645-668b-79c8-839e0d878893",
+    "BEAUTY_ED_SCOPE": "preflight"
+  },
+  "argv": [
+    "/data/bwwu/envs/letter-20261110/bin/python",
+    "-B",
+    "-c",
+    "import runpy,sys;sys.path.insert(0,'/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/3a74ab10771d8bf87e826af3ba58f1eefd16aadc');runpy.run_path('/data/bwwu/lc-rec/beauty-llama-ed-20261203/repair-20261204/control/cpu_checks.py',run_name=\"__main__\")",
+    "/data/bwwu/lc-rec/beauty-llama-ed-20261203/repair-20261204/cpu-r1"
+  ],
+  "job_id": "letter-beauty-v2-ed-repair-cpu-r1",
+  "cwd": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/3a74ab10771d8bf87e826af3ba58f1eefd16aadc",
+  "timeout_seconds": 180,
+  "inputs": [
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/3a74ab10771d8bf87e826af3ba58f1eefd16aadc/SOURCE.sha256",
+      "sha256": "7bfb4988dd0d6ede1c9c959ddf8f2da975933ce907f4578dae900e3addad73bd"
+    },
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/3a74ab10771d8bf87e826af3ba58f1eefd16aadc/lc_rec/beauty_llama_ed/numerical_policy.json",
+      "sha256": "542e1fc31a29c516f4ab2b1d1463ff67bdc1cd9f6ca4ed22e60e00acc90b6c7c"
+    },
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/preflight-r3/training/complete.json",
+      "sha256": "13ae17103f6c92fdc4d742587735fd03ce83bdd14a34e8ed8d3f18126c56939c"
+    },
+    {
+      "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/repair-20261204/control/cpu_checks.py",
+      "sha256": "9d105f27c0513dfa92e0e238c2a91f64dfac79b2c5ffc851235db8e8abd84f6f"
+    }
+  ]
+}

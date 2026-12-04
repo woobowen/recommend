@@ -1,6 +1,6 @@
 # LETTER-Beauty-LLaMA-ED
 
-固定 Beauty 数据划分、LETTER SID 与 LLaMA revision `4782ad278652c7c71b72204d462d6d01eaaf7549`。在 Normal 上训练及选模，随后测量同一状态的 Normal、Shuffle2、Shuffle3a、Shuffle3b、Shuffle4。历史 A、执行条件更匹配的 A′ 和 H-only 双向的 B 保留原实验身份。见 [方法依据](method_basis.md)、[正式执行](FORMAL.md) 和 [历史预跑](evidence/README.md)。本轮修复的实际结论、数值证据和新预算由 `evidence/repair-20261204/FINAL_REPORT.md` 交付；其发布前不预填通过。
+固定 Beauty 数据划分、LETTER SID 与 LLaMA revision `4782ad278652c7c71b72204d462d6d01eaaf7549`。在 Normal 上训练及选模，随后测量同一状态的 Normal、Shuffle2、Shuffle3a、Shuffle3b、Shuffle4。历史 A、执行条件更匹配的 A′ 和 H-only 双向的 B 保留原实验身份。见 [方法依据](method_basis.md)、[正式执行](FORMAL.md) 和 [历史预跑](evidence/README.md)。本轮修复结论、数值证据和新预算见 [最终审核报告](evidence/repair-20261204/FINAL_REPORT.md)：真实7B闭环通过，正式时间包络超出原限额，总体PARTIAL；正式实验未启动。
 
 ## 数据流
 

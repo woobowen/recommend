@@ -1,0 +1,66 @@
+{
+  "status": "PASS_FOR_SAVED_7B_INVENTORY_AND_READ_SOURCE",
+  "historical_run_source_commit": "627a6e7e686d23faca55e9514c323ad6d073400c",
+  "input": {
+    "path": "/home/addaswsw/recommend-support/beauty-llama-ed-20261203/review_staging/evidence/raw/runs/preflight-r3/training/attempt-2/effective.json",
+    "bytes": 247295,
+    "sha256": "0b79ec51957293162dcf53c3e70296430d206b71a837ffc4918f54061849a70a"
+  },
+  "source": [
+    {
+      "path": "/home/addaswsw/recommend-worktrees/shuffle-v2/lc_rec/beauty_llama_ed/state.py",
+      "bytes": 5663,
+      "sha256": "2e4feed6a73708490d51402a197e1e29a11abbe9545636ec40ac46d51182ac6e"
+    },
+    {
+      "path": "/home/addaswsw/recommend-worktrees/shuffle-v2/lc_rec/beauty_history_attention/train.py",
+      "bytes": 57594,
+      "sha256": "91bf8474a5386925487c141d139a3c114f6e6838dc3ccabc473fd83f802e13a6"
+    },
+    {
+      "path": "/home/addaswsw/recommend-worktrees/shuffle-v2/lc_rec/beauty_history_attention/config_causal.json",
+      "bytes": 1506,
+      "sha256": "b64a0d535e4a74eca1b6f8327cce248c515b1d7a771fa69eb31830c73abfc664"
+    }
+  ],
+  "vocab": 32965,
+  "scalars": {
+    "cross": 33570816,
+    "lora": 19988480,
+    "embedding_head": 270049280,
+    "frozen_base": 6476271616
+  },
+  "total": 6799880192,
+  "trainable": 323608576,
+  "tensors": {
+    "cross": 20,
+    "lora": 448,
+    "embedding_head": 2,
+    "frozen_base": 289
+  },
+  "new_cross_by_layer": {
+    "7": 8392704,
+    "15": 8392704,
+    "23": 8392704,
+    "31": 8392704
+  },
+  "beauty_comparison": {
+    "original_llama_vocab_32000_total": 6738415616,
+    "resized_base_total": 6746320896,
+    "baseline_active_logical_total": 6766309376,
+    "baseline_trainable": 290037760,
+    "baseline_peft_python_physical_total_with_unused_original_embedding_head": 7036358656,
+    "note": "A-prime/B train entire active modules_to_save embedding and lm_head matrices; PEFT also retains frozen unused original_module copies. ED directly owns the active matrices and removes these unused physical copies. Count active logical capacity and physical allocation separately."
+  },
+  "bytes": {
+    "fp32_trainable": 1294434304,
+    "fp32_gradients": 1294434304,
+    "adamw_moments": 2588868608,
+    "fp32_trainable_gradients_and_moments": 5177737216
+  },
+  "limitations": [
+    "No current model load or pointer alias inspection performed in this script.",
+    "AdamW step scalars, allocator reserves, bnb metadata, activation/workspace memory excluded from formula.",
+    "Final run timing and peak memory must come from final path, not these historical records."
+  ]
+}

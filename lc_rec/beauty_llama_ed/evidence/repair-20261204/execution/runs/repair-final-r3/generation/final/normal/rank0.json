@@ -1,0 +1,172 @@
+{
+  "scope": "preflight",
+  "status": "PASS",
+  "assignment_sha256": "4a4f498b6d711fc664f579780b76bc8d08ed77025710f56cd69a30ff7f06f0b0",
+  "assigned_users": 12,
+  "prediction_binding": {
+    "selection": "c15daca3346ef191820c0e8b25def019d96e006781658cbda063768c857b3ca3",
+    "commit": "d372569b26a377db598d5e6cdc9b57b195e1ca71",
+    "training": {
+      "source_commit": "d372569b26a377db598d5e6cdc9b57b195e1ca71",
+      "config_sha": "2c33df20be42174330483d196537f4fe73c3fc41723938d62aa6ce8696cb6207",
+      "base_config_sha": "b64a0d535e4a74eca1b6f8327cce248c515b1d7a771fa69eb31830c73abfc664",
+      "scope": "preflight",
+      "plan_sha": "a269d6cbde76d3185c3ff361187871f81c799b517a5a30698a9762eb0f7b9d1c",
+      "tokenizer": {
+        "vocab_size": 32965,
+        "new_token_count": 965,
+        "token_to_id_sha256": "a82925867096f85903bd239ebd03c8b8bf631dab3a7118518b9a03c4f15847fb",
+        "full_vocab_sha256": "94dc36a50aadb8da83474de3ff8d5d73f76bc23db2f3a0a602680ab214328b25",
+        "pad_token_id": 0
+      },
+      "assets": {
+        "index": {
+          "path": "/home/bwwu/grid-audits/sid-extensions-p0/transfers/letter-a0-beauty-author-8d0154e28de3/Beauty/Beauty.index.json",
+          "bytes": 634238,
+          "sha256": "be3fb890e59b5443824cdebc560ef349191b97f20d3aecad4727de2d6b212c82"
+        },
+        "inter": {
+          "path": "/home/bwwu/grid-audits/sid-extensions-p0/transfers/letter-a0-beauty-author-8d0154e28de3/Beauty/Beauty.inter.json",
+          "bytes": 3212008,
+          "sha256": "8809584b8b78fa6561771c88911ed65bd716fc9926fca1e581e6a1ab578ccfd5"
+        },
+        "item": {
+          "path": "/home/bwwu/grid-audits/sid-extensions-p0/transfers/letter-a0-beauty-author-8d0154e28de3/Beauty/Beauty.item.json",
+          "bytes": 6855739,
+          "sha256": "74aeddf911548aadfcd1dab326c16678ed4ac74457e874da300d63a94bdb2330"
+        }
+      },
+      "per_epoch": 20,
+      "validation_limit": 32
+    },
+    "scope": "preflight",
+    "config_sha": "2c33df20be42174330483d196537f4fe73c3fc41723938d62aa6ce8696cb6207",
+    "replay": "2e69ea72e47eb978e3d7375c47aa62cd3d3588fa633bdf7b6d1cf7000adc23b2",
+    "common_source_sha256": {
+      "model.py": "258852f7fd4e4164df2cbb7cadcca6489757a1e5e274a5299378be4d1ae219b2",
+      "state.py": "2e4feed6a73708490d51402a197e1e29a11abbe9545636ec40ac46d51182ac6e",
+      "data.py": "a2e45ac35869ed6db1c5e1b9db23f79fe9fdaa0fe635d10ff66e48ceda875d0f",
+      "train.py": "799e84c5552ce72d17c925dbad3f213204b1f3cb614abf9fede5967062c1605e",
+      "train_config.py": "7236502bbb035535f55bc4c077a14ed0350655598892ba2707a1af511cb68820",
+      "config.json": "2c33df20be42174330483d196537f4fe73c3fc41723938d62aa6ce8696cb6207"
+    }
+  },
+  "runtime": {
+    "num_beams": 20,
+    "decoder_start": 1,
+    "forced_eos_at": 4,
+    "eos": 2,
+    "pad": 0,
+    "score": "sum log_softmax over full vocab incl EOS / len(BOS+4SID), stable descending",
+    "do_sample": false,
+    "use_cache": false,
+    "keep_cross_once_per_source": true,
+    "arithmetic": "FP32 decoder from BF16 base numerical values; per-valid-source BF16 encoder",
+    "self_attention_backend": "explicit FP32 HF4.31 equations",
+    "tf32": false,
+    "production_source_batch": 1,
+    "torch": "2.6.0+cu124",
+    "gpu": "GPU-59cac3bd-3645-668b-79c8-839e0d878893"
+  },
+  "timings": [
+    {
+      "normal": {
+        "seconds": 4.311601040884852,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle2": {
+        "seconds": 3.7201060773804784,
+        "identical_to_normal_rows": 1
+      },
+      "shuffle3a": {
+        "seconds": 3.582377382554114,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle3b": {
+        "seconds": 3.3252421505749226,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle4": {
+        "seconds": 3.3250126456841826,
+        "identical_to_normal_rows": 0
+      }
+    },
+    {
+      "normal": {
+        "seconds": 4.300302340649068,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle2": {
+        "seconds": 3.6586463898420334,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle3a": {
+        "seconds": 3.6773668937385082,
+        "identical_to_normal_rows": 1
+      },
+      "shuffle3b": {
+        "seconds": 3.6666203876957297,
+        "identical_to_normal_rows": 1
+      },
+      "shuffle4": {
+        "seconds": 3.6523941019549966,
+        "identical_to_normal_rows": 0
+      }
+    },
+    {
+      "normal": {
+        "seconds": 2.5795838152989745,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle2": {
+        "seconds": 2.5637948596850038,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle3a": {
+        "seconds": 2.5623268987983465,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle3b": {
+        "seconds": 2.5643520411103964,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle4": {
+        "seconds": 2.5802967688068748,
+        "identical_to_normal_rows": 0
+      }
+    },
+    {
+      "normal": {
+        "seconds": 3.476073205471039,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle2": {
+        "seconds": 3.6443688115105033,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle3a": {
+        "seconds": 3.3024879787117243,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle3b": {
+        "seconds": 3.1377058597281575,
+        "identical_to_normal_rows": 0
+      },
+      "shuffle4": {
+        "seconds": 2.808618700131774,
+        "identical_to_normal_rows": 0
+      }
+    }
+  ],
+  "elapsed": 180.59996177535504,
+  "resource": {
+    "stage": "generation_complete",
+    "allocated": 14316036096,
+    "reserved": 15774777344,
+    "peak_allocated": 15241574400,
+    "peak_reserved": 15774777344,
+    "device_free": 8954576896,
+    "device_total": 25252724736
+  },
+  "condition": "normal"
+}
