@@ -1,0 +1,1377 @@
+diff --git a/lc_rec/beauty_llama_ed/FORMAL.md b/lc_rec/beauty_llama_ed/FORMAL.md
+index 1573dd3e..15118a4d 100644
+--- a/lc_rec/beauty_llama_ed/FORMAL.md
++++ b/lc_rec/beauty_llama_ed/FORMAL.md
+@@ -1,41 +1,53 @@
+-# 正式运行入口
++# LETTER Beauty LLaMA ED 正式执行
+ 
+-正式作业需使用本分支最终部署的只读、完整 commit 命名的快照。固定输入与实现见 [实验说明](README.md)。本轮只验证有界路径与正式请求生成，下一次获明确启动授权后才提交正式作业。正式从固定 LLaMA revision、原 tokenizer 与新的 seed 初始化开始，预跑状态仅用于验收。
++最终执行版本由[收尾报告](evidence/closeout-20261204/FINAL_REPORT.md)和部署回读给出。2026-12-04 收尾授权涵盖实现、验证和发布。最终网页二审与正式启动授权各自等待真实记录。
+ 
+-## 冻结与启动
++## 冻结和用卡
+ 
+-从仓库根目录运行 `bash lc_rec/beauty_llama_ed/tools/deploy_snapshot.sh FULL_COMMIT`。该脚本通过既有 Windows OpenSSH 传输精确 Git 字节，在 new-server 验证 SOURCE.sha256，存到 `/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/FULL_COMMIT`。若同 commit 已部署，保留该快照并在其目录验证 `sha256sum -c --quiet SOURCE.sha256`。解释器、base 权重、Beauty 数据、V2 replay、A/A′/B 的固定结果均沿用服务器原件。索引与数据资产不随部署 tar 重复制。
++执行快照部署在 new-server 的 `/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/FULL_COMMIT`，目录只读并逐项核对 `SOURCE.sha256`。从 WSL 项目 Git 根调用 `bash lc_rec/beauty_llama_ed/tools/deploy_snapshot.sh FULL_COMMIT` 可重现固定源码部署。已有快照用同一清单回读。程序沿用接受过验证的 Beauty runner、LETTER 解释器、LLaMA revision、Beauty 数据、V2 replay 和固定 A/A′/B 结果。正式状态从固定 LLaMA、原 tokenizer 和确认的 seed 初始化。
+ 
+-在 new-server 从该快照根目录生成实际 runner 请求。选择当时真实空闲的 RTX 4090 UUID，设定任务独有且未占用的正式输出根。省略 `--submit` 会打印请求以供检查。
++在 new-server 的执行快照根运行以下入口。未来收到正式启动指令时，由执行方登记已审阅的两份真实原文，核实际空闲 RTX 4090 UUID，固定一个 `formal-*` 输出根，并发出这一条启动命令。
+ 
+ ```bash
+-/usr/bin/python3 -B -m lc_rec.beauty_llama_ed.launch formal \
+-  --scope formal --stage train --commit "$ED_COMMIT" --gpu "$ED_GPU_UUID" \
+-  --output "/data/bwwu/lc-rec/beauty-llama-ed-20261203/$ED_FORMAL_RUN" \
+-  --attempt 1
++/usr/bin/python3 -B -m lc_rec.beauty_llama_ed.chain start \
++  --commit "$ED_COMMIT" --gpu "$ED_GPU_UUID" --output "$ED_OUTPUT" \
++  --formal-gate "$ED_GATE" --formal-gate-sha256 "$ED_GATE_SHA256"
+ ```
+ 
+-正式启动还必须提供 `--formal-gate` 与 `--formal-gate-sha256`，记录需绑定同一源码和实现验收、网页二审及后续用户正式授权；再加 `--submit`。缺少真实记录时，launcher 在写请求和提交 runner 前拒绝，pipeline 会再次核验。上述不带 submit 的 dry-run 允许门禁为 PENDING。当前修复授权不等于网页 PASS 或正式授权。训练 job 终态、进程组清收、完整验证和选模绑定通过后，在同一授权和输出根内以 `--stage evaluation --attempt 1 --submit` 续交生成、CPU 评价及分析。两个阶段依赖顺序执行，各自的硬限适配 runner 的单次 96 小时上限。每次请求绑定源码及配置成员哈希、设备 UUID、解释器、环境和 wall-time。runner 独立于 SSH。`GRID_JOB_ID` 形如 `letter-beauty-v2-ed-${ED_FORMAL_RUN}-formal-train-r1`。提交响应丢失时先查同名请求与原 job，确认原 ID 终态再判断是否恢复。恢复只递增 `--attempt`，保留同一输出根与 commit。launcher 查询所有前序 attempt 的真实进程组和已耗预算，pipeline 按完整 checkpoint 恢复，跳过已校验的阶段及已提交的预测块。
++`start` 保存计划并在服务器启动独立会话。控制进程使用冻结的 LETTER 解释器，持有文件锁，stdin 关闭，日志写入 `$ED_OUTPUT/chain/controller.log`。两个实际作业通过既有 runner 管理。控制进程确认原训练 job 的成功终态、退出码、进程组清收、四次完整 Normal 验证、最小 loss 对应状态与评价输入身份，然后以同一门禁交评价。绑定的卡暂忙时进入 `WAITING_FOR_GPU`，保留计划和原 job，每 15 分钟复查实际资源。存储、产物、版本、门禁及不明确的 runner 终态都会阻断提交，并保存原因。服务器重新启动或控制进程丢失时按原计划恢复观察，已有 runner 请求原地识别。
+ 
+ ```bash
+-ED_RUNNER_ROOT=/home/bwwu/grid-audits/sid-extensions-p0
+-ED_JOB="$ED_RUNNER_ROOT/jobs/letter-beauty-v2-ed-${ED_FORMAL_RUN}-formal-train-r1"
+-/usr/bin/python3 -I -S -B "$ED_RUNNER_ROOT/scripts/runner-beauty-cbb963fab68c34cc.py" query "$ED_JOB"
+-tail -n 20 "$ED_JOB/work.log"
++/usr/bin/python3 -B -m lc_rec.beauty_llama_ed.chain query --output "$ED_OUTPUT"
+ ```
+ 
+-每 15 分钟检查原 job 的阶段、进度、显存、GPU 归属和存储。train 记录逐更新 loss/grad/LR 与统计。验证在实际 epoch 边界聚合，选择一次全局最低 Normal loss。保存会保留选中 epoch 状态，并原子替换最新可接续状态。独立恢复时重建样本/模板 replay，读回 optimizer、scheduler、cursor 和 pending gradients。验证尾批 forward 仍以最初两行补足 8 行，但只对真实六行计算 CE，再按 30 个监督 token 聚合；补齐两行不进入选模。
++`query` 只读返回链状态和正式 runner 观察值。实际请求、阶段状态和资源读取在输出根与 `chain/` 下保存。runner job ID 为 `letter-beauty-v2-ed-${ED_OUTPUT##*/}-formal-{train,evaluation}-rN`，日志位于 `/home/bwwu/grid-audits/sid-extensions-p0/jobs/JOB_ID/work.log`。同一计划可重复调用 `start`，提交响应丢失先按原请求字节与 ID 查询。确认干净失败后需要恢复计算时，由操作方针对同一输出根调用 `chain resume`，使用该计划现存授权及剩余预算。动作 `chain stop` 写入停止后续提交的持久标记，已接受 worker 由 runner 继续执行至退出或其已设限额。普通观察间隔为 15 分钟。只有训练和评价均通过产物校验和清收，整链才标记成功。
+ 
+-generate 严格复载选中状态，用 32 用户的原子 chunks 写齐五条件，每块均按 manifest 核对。CPU 指标进程关闭 GPU 可见性，校验全部预测并输出 16 项候选与用户矩阵。比较阶段使用实际 A/A′/B 归档矩阵和共同用户重采样。pipeline 只有在各阶段退出和应有产物绑定校验通过后写 `complete.json`。归档包含正式请求、有效值、峰值、训练及恢复日志、选模、完整候选与逐用户指标、bootstrap 复算与版本映射。
++### 准入记录
+ 
+-## 资源与停止
++`gate.json` 位于私有服务器目录 `$ED_SERVER_ROOT/authorizations/$ED_COMMIT/${ED_OUTPUT##*/}/`，补充记录和原文与其同目录。所有记录包含字节 SHA-256，门禁在构造真实请求和 worker 执行时再次复核。生产入口使用 trusted server operator 对真实用户指令和网页结果的来源核验，以及 owner-only 目录、摘要和精确运行绑定。
+ 
+-冻结资源表以 [预算配置](formal_limits.json) 和 [原始实测](evidence/README.md) 对应。单卡使用场景与两张卡分开的设备身份一致。任何泄漏、数据身份/输出绑定错误、状态损坏、非有限 loss/grad、OOM、用卡冲突或存储/时限不足都须保留实际失败证据。阶段失败会传递到 runner；恢复沿用同一协议与权重初始化约定。短窗口 loss 波动、目录外候选多或正式指标不升不单独触发停止。
++| 记录 | 必要绑定 |
++| --- | --- |
++| `gate.json` | `schema: 2`、`experiment: LETTER-Beauty-LLaMA-ED`、`source_commit`、`source_manifest_sha256`、`formal_output`、`gpu_uuid`，三种角色各为 `{path, sha256}) |
++| `implementation_ready` | `kind: IMPLEMENTATION_READY`、`status: PRE_FORMAL_READY_PENDING_WEB_REVIEW`、相同源码和清单、实测 `preflight_equivalence` |
++| `web_second_review` | `kind: WEB_SECOND_REVIEW`、`status: PASS`、相同源码和清单、`reviewer`、`implementation_ready_sha256`、网页原文 `evidence: {path, sha256}) |
++| `formal_authorization` | `kind: USER_TASK_FORMAL_RUN`、`formal_run_authorized: true`、相同源码清单及 `formal_output` / `gpu_uuid`、`web_review_sha256`、最新授权原文 `evidence: {path, sha256}) |
+ 
+-### 历史预算与本轮准入
++内部准备记录来自本轮实测。上一轮原回执仍指向 `d372569b26a377db598d5e6cdc9b57b195e1ca71`。新启动只接受经原始部署清单与新快照实查证明的相同研究载荷，及固定旧预跑提交的原始生成和完整发布回执。模型、配置、数据编排、生成、评价或外部依赖漂移需要重建证明。门禁还要求最终版本的网页审核和未来正式指令。用 `launch formal --scope formal --stage {train,evaluation}` 加实际 commit、GPU、输出根和 attempt 可打印 dry-run；真实正式提交唯一入口为 `chain start`。
+ 
+-以下为旧失败路径的历史估算，不是最终修复路径的新保证。按实际 39 个去除每进程首批的训练观测、两个 32 行验证和 12 用户的原始缓存生成块外推，训练约 38.49 h，四次验证约 3.98 h，五条件约 32.20 h，额外读取与分块开销另计，合计约 74.88 单卡小时。CPU 计分与重采样约 91 秒，来自有界候选复算按行扩展及完整历史矩阵 bootstrap fixture。原始计时、长度重加权、假设和磁盘估算保存于本轮资源回执。实际工作盘最低估计 26 GiB，启动预留 28 GiB，运行低于 8 GiB 停止新增写入。
++## 资源、恢复和历史口径
+ 
+-训练实测的高分位加 25% 得 57.54 h，按整小时向上留出 58 h 阶段预算及 59 h runner 限额。按来源长度的最大观测加 25% 得到 45.24 h，向上留出 46 h 生成预算。两项 CPU 各留 10 分钟，以覆盖冷启动、文件校验与 I/O 变化。评价链 runner 限额 47 h。总限额 106 h，全程使用一张独立显卡。第二阶段取得完整训练验收及终态后才进入。估算来自小窗口，不能作为全量吞吐实测。
++| 限额 | 时间 |
++| --- | ---: |
++| 训练及完整 Normal 验证子阶段 | 60 h |
++| 训练 runner 全部 attempts | 61 h |
++| 五条件生成子阶段 | 48 h |
++| metrics 和 comparisons 子阶段 | 各 600 s |
++| 评价 runner 全部 attempts | 49 h |
++| 全链累计有效 runner wall time | 110 h |
+ 
+-本轮已退役 decoder self-cache，改用固定五位置 FP32 decoder 与一次 encoder/cross K/V。具体修复结果、新实测外推及是否满足既有 59/47 h 限额以 `evidence/repair-20261204/FINAL_REPORT.md` 为准；在最终预跑、内部及非作者审核完成之前不得宣称实现就绪。无论实现结论如何，网页二审和后续用户正式启动授权仍为独立门禁，当前正式运行准入为 NO。
++盘空间起步 28 GiB，运行低于 8 GiB 时触发保护。子阶段和 runner 分开扣减。每一轮 prior attempt 的实际墙钟耗时只在整链扣一次，生成和 CPU 的内部时钟分别从各自额度扣减。被硬停止且缺最终阶段记录时，从原阶段启动时间计至已证实 runner 终态。等卡和显式暂停期间没有活跃 runner，继续保留其服务器状态。剩余额度必须覆盖待运行的 CPU 预算和 runner 清收；无剩余的未完成阶段拒交。各内部限额保持独立。按完整 checkpoint 恢复，采用正常原子发布确定的训练状态、预测块及 CPU 结果。正式 GPU 超时可以中断写入，部分文件留做诊断。
++
++旧内部 58/46、runner 59/47、整链 106 小时保留在历史报告。修复路径约 75.7713 小时是有界实测外推，历史保守训练 59.3275 h、生成加原 CPU 余量 47.7181 h。新配额解决该历史配置约束，未增加训练轮数或生成规模。
++
++ED 四轮 Normal 选模每轮聚合 44,726 条真样本。尾批保持 8 行 forward，来自 6 条真样本的 30 个监督 token 进入 loss 与分母。历史 Beauty A′/B 用旧尾批聚合，缺对应逐行 loss，选中 checkpoint 是否受差异影响无法从现存记录确定。参考[实验语义及证据限制](README.md)。
+diff --git a/lc_rec/beauty_llama_ed/README.md b/lc_rec/beauty_llama_ed/README.md
+index 54317f28..c27e36b0 100644
+--- a/lc_rec/beauty_llama_ed/README.md
++++ b/lc_rec/beauty_llama_ed/README.md
+@@ -1,6 +1,6 @@
+ # LETTER-Beauty-LLaMA-ED
+ 
+-固定 Beauty 数据划分、LETTER SID 与 LLaMA revision `4782ad278652c7c71b72204d462d6d01eaaf7549`。在 Normal 上训练及选模，随后测量同一状态的 Normal、Shuffle2、Shuffle3a、Shuffle3b、Shuffle4。历史 A、执行条件更匹配的 A′ 和 H-only 双向的 B 保留原实验身份。见 [方法依据](method_basis.md)、[正式执行](FORMAL.md) 和 [历史预跑](evidence/README.md)。本轮修复的实际结论、数值证据和新预算由 `evidence/repair-20261204/FINAL_REPORT.md` 交付；其发布前不预填通过。
++固定 Beauty 数据划分、LETTER SID 与 LLaMA revision `4782ad278652c7c71b72204d462d6d01eaaf7549`。在 Normal 上训练及选模，随后测量同一状态的 Normal、Shuffle2、Shuffle3a、Shuffle3b、Shuffle4。历史 A、执行条件更匹配的 A′ 和 H-only 双向的 B 保留原实验身份。见 [方法依据](method_basis.md)、[正式执行](FORMAL.md) 和 [历史预跑](evidence/README.md)。[历史修复报告](evidence/repair-20261204/FINAL_REPORT.md)保存有界真实 7B 闭环和旧限额下的 PARTIAL。当前预算、接续入口、V2 原件补齐、复核及部署对应见[正式前收尾报告](evidence/closeout-20261204/FINAL_REPORT.md)。正式实验未启动，最终快照等待网页二审和用户正式指令。
+ 
+ ## 数据流
+ 
+@@ -12,10 +12,14 @@
+ 
+ ## 协议
+ 
+-`train.py` 使用按原 Accelerate 规则串行化的两个逻辑 rank，两个 seed 42 的 Python 数据随机流选择 17 个原模板。加载验证时用同样的 NumPy 流，每用户 2 个验证模板。8 行微批，每 8 微批累积到有效 batch 64。每轮 131,424 次训练呈现，4 轮 8,214 次更新。验证/选模边界为更新 2,053 / 4,107 / 6,160 / 8,214。第 1、3 个边界保留 4 个待累积微批。验证正常微批是 8 行目标 token-mean；尾批仍补齐 8 行 forward 来固定形状，但 loss 只计算真正的 6 行及其 30 个目标 token，填充的两行不进入选模损失。旧实现先求 8 行均值再乘真实行数，会错误计入补齐行，本轮修正这一聚合缺陷。选模取完整 Normal 验证损失严格最小的较早 epoch。保留 warmup 1%、AdamW 2e-4、weight decay 0.01、betas 0.9/0.999、epsilon 1e-8 和 cosine，同样的 max grad norm 1。训练在单卡上用原 recipe 对应的 FP32 AdamW 更新，存在相对于 A′/B 的 ZeRO BF16 运行路径和数值执行差异。
++`train.py` 使用按原 Accelerate 规则串行化的两个逻辑 rank，两个 seed 42 的 Python 数据随机流选择 17 个原模板。加载验证时用同样的 NumPy 流，每用户 2 个验证模板。8 行微批，每 8 微批累积到有效 batch 64。每轮 131,424 次训练呈现，4 轮 8,214 次更新。验证/选模边界为更新 2,053 / 4,107 / 6,160 / 8,214。第 1、3 个边界保留 4 个待累积微批。验证正常微批是 8 行目标 token-mean；尾批仍补齐 8 行 forward 来固定形状，但 loss 只计算真正的 6 行及其 30 个目标 token，填充的两行不进入选模损失。旧实现先求 8 行均值再乘真实行数，会计入补齐行。历史 Beauty A′/B 仍保留旧聚合。缺少历史逐行 loss，现存证据无法确定聚合差异是否影响它们选中的 checkpoint。选模取完整 Normal 验证损失严格最小的较早 epoch。保留 warmup 1%、AdamW 2e-4、weight decay 0.01、betas 0.9/0.999、epsilon 1e-8 和 cosine，同样的 max grad norm 1。训练在单卡上用原 recipe 对应的 FP32 AdamW 更新，存在相对于 A′/B 的 ZeRO BF16 运行路径和数值执行差异。
+ 
+ `generate.py` 使用原作者逐位置允许集合，四个 SID 位后强制 EOS。20 个 beam / 20 返回，沿用确定性 full-vocabulary log-softmax、在其后应用有约束的 top-k，保留目录外和重复候选。一个用户的历史只 encoder 一次，K/V 投影也只为该来源计算一次。正式生成路径是 `FixedPrefixInference`：每一步执行同样的 20 beams × 5 decoder 物理位置，未出现的未来位置填 0 并被 causal mask 屏蔽。只复用 encoder memory 与 projected cross K/V；decoder self-cache 已禁用，显式传入 cache/past 会报错。旧 BF16 cached/no-cache 及变长 FP32 self-cache 都不能作为已验收生产入口。beam 每一步保存父索引并检查用户归属。每条完整候选的 score 为含 EOS 的五个 log 概率之和除以 5，即 HF 4.31 的 EOS 前解码前缀长度（BOS + 四个 SID）。历史 decoder-only 的分母还包括 prompt；在各自用户内该定长分母保持排序。保存原 token、候选、分数、稳定排序、源身份与五条件分块回执。
+ 
+ `independent_metrics.py` 对每一条原候选按 frozen Beauty evaluator 和作者 CCE 三方逐项复算，不过滤目录外组合。保留全部 16 项与逐用户值。主表采用 item CCE Recall/NDCG@5/10/20。`comparisons.py` 顺次输出 Normal、各模型相对自身 Normal 的绝对/相对变化及保持率、强弱扰动差异与差中差。用户配对 bootstrap 采用同一用户轴及固定 PCG64 20261113、5,000 次抽样和线性百分位 95% 区间。区间未作多指标校正，描述固定 seed 模型与固定扰动实例的用户抽样变异。
+ 
+ 结构、容量、训练路径及计算预算均不同于 A′ 和 B。保留 RoPE 的双向 source 仍可对排列敏感。既有 A 使用历史训练条件，是描述性参照。正式五条件结果才回答本轮研究问题。
++
++## 有界证据的适用范围
++
++真实 7B 预跑执行过 5 次更新并产生零命中，覆盖技术闭环。40 个 native 对照的成对完整输出矩阵在原运行中未保存，cursor20 完整状态已被后续状态覆盖。20 套同 logits 的 beam 重放验证 scorer 在固定 logits 下的实现；完整模型的自由生成跨实现一致性及正式推荐能力仍待正式结果。结果解释顺序为 Normal、各模型 Shuffle 相对自身 Normal 的变化、模型间对照。
+diff --git a/lc_rec/beauty_llama_ed/chain.py b/lc_rec/beauty_llama_ed/chain.py
+new file mode 100644
+index 00000000..a1c36c84
+--- /dev/null
++++ b/lc_rec/beauty_llama_ed/chain.py
+@@ -0,0 +1,397 @@
++"""Continue one authorized formal plan with two independent Beauty runner jobs."""
++
++import argparse
++from datetime import datetime, timezone
++import fcntl
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import time
++
++from lc_rec.beauty_history_attention.formal import GPU_IDS, SERVER_ROOT as BEAUTY_ROOT, check_runner, resources, runner
++from lc_rec.beauty_history_attention.identity import require, sha
++from lc_rec.beauty_history_attention.prediction_store import atomically_write_json, fsync_dir, read_json
++
++from . import launch
++from .formal_budget import TERMINAL, clean_terminal, job_id, limits_at, request_digest
++from .formal_gate import formal_gate
++
++STAGES = ("train", "evaluation")
++PACKAGE = "lc_rec.beauty_llama_ed.chain"
++CONFIG = launch.ROOT / "lc_rec/beauty_llama_ed/config.json"
++POLL_SECONDS = 20
++
++
++def utc():
++    return datetime.now(timezone.utc).isoformat()
++
++
++def brief(status):
++    keys = ("job_id", "status", "exit_code", "received_at", "started_at", "ended_at", "request_sha256",
++            "supervisor_alive", "worker_alive", "workgroup_live", "cleanup_verified", "error")
++    return {key: status[key] for key in keys if key in status}
++
++
++def inspect(output, stage, attempt):
++    identifier = job_id(output, stage, attempt)
++    job = launch.RUNNER_JOBS / identifier
++    if not (job / "request.json").exists():
++        require(not any((job / file).exists() for file in ("accepted.json", "status.json", "attempt.json")),
++                "runner evidence without an immutable request")
++        return None
++    spec = read_json(output / (identifier + ".json"))
++    plan_path = output / "chain/plan.json"
++    require({"path": str(plan_path), "sha256": sha(plan_path)} in spec["inputs"],
++            f"runner request belongs to a different persisted chain plan: {identifier}")
++    expected = request_digest(spec)
++    require(request_digest(read_json(job / "request.json")) == expected,
++            f"runner request differs from the persisted chain request: {identifier}")
++    if not (job / "accepted.json").exists():
++        require(not (job / "status.json").exists() and not (job / "attempt.json").exists(),
++                f"runner evidence without an acceptance: {identifier}")
++        return None
++    accepted = read_json(job / "accepted.json")
++    require(accepted["request_sha256"] == expected and accepted["runner_sha256"] == sha(launch.RUNNER),
++            f"runner acceptance binding differs: {identifier}")
++    observed = runner("query", job)
++    require(observed["job_id"] == identifier and observed["request_sha256"] == expected,
++            f"runner query binding differs: {identifier}")
++    return observed
++
++
++def stage_arguments(plan, stage, attempt):
++    return argparse.Namespace(phase="formal", scope="formal", stage=stage, attempt=attempt,
++                              output=Path(plan["output"]), commit=plan["commit"], gpu=plan["gpu"],
++                              formal_gate=Path(plan["formal_gate"]),
++                              formal_gate_sha256=plan["formal_gate_sha256"], submit=True)
++
++
++def validate_plan(plan, output):
++    require(plan["schema"] == 1 and plan["output"] == str(output)
++            and plan["commit"] == launch.ROOT.name and Path.cwd() == launch.ROOT,
++            "formal chain requires its canonical commit-named deployment")
++    require(sha(launch.ROOT / "SOURCE.sha256") == plan["source_manifest_sha256"], "chain source manifest drift")
++    require(plan["gpu"] in GPU_IDS, "unknown approved physical GPU identity")
++    check_runner()
++    formal_gate(launch.ROOT, plan["commit"], Path(plan["formal_gate"]), plan["formal_gate_sha256"],
++                required=True, output=output, gpu=plan["gpu"])
++
++
++def verify_training(output, plan):
++    from .pipeline import verify_formal_selection, verify_handoff_assets
++
++    receipt = verify_formal_selection(output, CONFIG, plan["commit"])
++    verify_handoff_assets(CONFIG)
++    return receipt
++
++
++def verify_evaluation(output, plan, job_id):
++    receipt = read_json(output / "complete.json")
++    require(receipt["status"] == "COMPLETE" and receipt["source_commit"] == plan["commit"]
++            and receipt["job_id"] == job_id and all(receipt[key] == sha(output / member) for key, member in (
++                ("train", "training/complete.json"), ("generation", "generation/final/completion.json"),
++                ("metrics", "metrics/completion.json"), ("comparison", "comparison/completion.json"))),
++            "evaluation completion is incomplete or drifted")
++    return receipt
++
++
++def prepare_submission(plan, folder, stage, attempt):
++    args = stage_arguments(plan, stage, attempt)
++    spec = launch.request(args)
++    identifier = job_id(args.output, stage, attempt)
++    require(spec["job_id"] == identifier, "chain and launcher job IDs differ")
++    plan_path = folder / "plan.json"
++    spec["inputs"].append(dict(path=str(plan_path), sha256=sha(plan_path)))
++    if stage == "evaluation":
++        selected = args.output / "training" / "complete.json"
++        spec["inputs"].append(dict(path=str(selected), sha256=sha(selected)))
++    request_path = args.output / (identifier + ".json")
++    if request_path.exists():
++        require(read_json(request_path) == spec, f"immutable prepared request drift: {identifier}")
++    else:
++        atomically_write_json(request_path, spec)
++    return request_path
++
++
++def failure_code(status):
++    if status["status"] == "TIMED_OUT":
++        return 124
++    code = status.get("exit_code")
++    if type(code) is not int or code == 0:
++        return 2
++    return 128 - code if code < 0 else code
++
++
++def gpu_retry_seconds():
++    return limits_at(CONFIG.with_name("formal_limits.json"))["monitor_seconds"]
++
++
++class GPUOccupied(RuntimeError):
++    pass
++
++
++def shared_gpu_lock_available(uuid):
++    path = BEAUTY_ROOT / f"gpu-{GPU_IDS[uuid]}.lock"
++    try:
++        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
++    except FileNotFoundError:
++        return True
++    with os.fdopen(fd, "r") as lock:
++        try:
++            fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
++        except BlockingIOError:
++            return False
++    return True
++
++
++def submit(plan, folder, stage, attempt):
++    output = Path(plan["output"])
++    with (folder / "transition.lock").open("a+") as lock:
++        fcntl.flock(lock, fcntl.LOCK_EX)
++        if (folder / "stop.json").exists():
++            return None
++        observed = inspect(output, stage, attempt)
++        if observed is not None:
++            return observed
++        request_path = prepare_submission(plan, folder, stage, attempt)
++        card = resources(plan["gpu"])
++        atomically_write_json(folder / f"{stage}-r{attempt}.resources.json", card)
++        if card["compute"] or int(card["gpu"][4]) >= 100:
++            raise GPUOccupied("selected physical GPU is occupied")
++        if not shared_gpu_lock_available(plan["gpu"]):
++            raise GPUOccupied("shared Beauty GPU lock is occupied")
++        try:
++            runner("submit", launch.RUNNER_JOBS, request_path)
++        except (subprocess.SubprocessError, ValueError, OSError):
++            # A failed response can arrive after the durable runner acceptance.
++            if inspect(output, stage, attempt) is None:
++                raise
++        observed = inspect(output, stage, attempt)
++        require(observed is not None, "runner returned without a durable acceptance")
++        return observed
++
++
++class Chain:
++    """One controller owns transitions; the two existing runners own compute."""
++
++    def __init__(self, output, plan):
++        self.output = output
++        self.plan = plan
++        self.folder = output / "chain"
++        self.status_path = self.folder / "status.json"
++        self.state = read_json(self.status_path) if self.status_path.exists() else dict(
++            schema=1, status="WAITING", active_stage=None,
++            stages={stage: dict(attempt=1, status="WAITING") for stage in STAGES})
++
++    def record(self, stage, status, *, observed=None, detail=None):
++        state = self.state
++        state.update(status=status, active_stage=stage, updated_at=utc())
++        state.pop("detail", None)
++        if detail is not None:
++            state["detail"] = detail
++        if stage is not None:
++            item = state["stages"][stage]
++            item["status"] = status
++            if observed is not None:
++                item["runner"] = brief(observed)
++        atomically_write_json(self.status_path, state)
++
++    def submit_when_available(self, stage, attempt):
++        stop = self.folder / "stop.json"
++        while not stop.exists():
++            try:
++                return submit(self.plan, self.folder, stage, attempt)
++            except GPUOccupied as busy:
++                self.record(stage, "WAITING_FOR_GPU", detail=str(busy))
++                wake = time.monotonic() + gpu_retry_seconds()
++                while not stop.exists() and time.monotonic() < wake:
++                    time.sleep(min(POLL_SECONDS, max(0, wake - time.monotonic())))
++        return None
++
++    def wait(self, stage, attempt, status):
++        last = None
++        while status.get("status") in {"ACCEPTED", "RUNNING"} or (
++                status.get("status") in TERMINAL and status.get("supervisor_alive") is True):
++            phase = "STOP_REQUESTED" if (self.folder / "stop.json").exists() else status["status"]
++            current = phase, brief(status)
++            if current != last:
++                self.record(stage, phase, observed=status)
++                last = current
++            time.sleep(POLL_SECONDS)
++            status = inspect(self.output, stage, attempt)
++            require(status is not None, "accepted runner request disappeared")
++        return status
++
++    def advance(self, resume):
++        self.state.pop("controller_exit_code", None)
++        stage = None
++        observed = None
++        try:
++            validate_plan(self.plan, self.output)
++            for stage in STAGES:
++                observed = None
++                item = self.state["stages"][stage]
++                attempt = item["attempt"]
++                observed = inspect(self.output, stage, attempt)
++                was_complete = observed is not None and clean_terminal(observed) and observed["status"] == "SUCCEEDED"
++                if (observed is not None and clean_terminal(observed) and observed["status"] != "SUCCEEDED"
++                        and resume and not (self.folder / "stop.json").exists()):
++                    attempt += 1
++                    item.clear()
++                    item["attempt"] = attempt
++                    self.record(stage, "WAITING")
++                    observed = inspect(self.output, stage, attempt)
++                if observed is None:
++                    if (self.folder / "stop.json").exists():
++                        self.record(stage, "STOPPED_BEFORE_SUBMISSION")
++                        return 130
++                    self.record(stage, "WAITING")
++                    observed = self.submit_when_available(stage, attempt)
++                    if observed is None:
++                        self.record(stage, "STOPPED_BEFORE_SUBMISSION")
++                        return 130
++                observed = self.wait(stage, attempt, observed)
++                if not clean_terminal(observed):
++                    self.record(stage, "HANDOFF_BLOCKED", observed=observed,
++                                detail="runner terminal process group is unverified")
++                    return 2
++                if observed["status"] != "SUCCEEDED" or observed.get("exit_code") != 0:
++                    self.record(stage, observed["status"] if observed["status"] != "SUCCEEDED" else "FAILED",
++                                observed=observed)
++                    return failure_code(observed)
++                self.record(stage, "VERIFYING", observed=observed)
++                if stage == "train":
++                    verify_training(self.output, self.plan)
++                else:
++                    verify_evaluation(self.output, self.plan, observed["job_id"])
++                self.record(stage, "SUCCEEDED", observed=observed)
++                # Resume may only recuperate the first unfinished stage of this invocation.
++                if not was_complete:
++                    resume = False
++            self.record(None, "SUCCEEDED")
++            return 0
++        except Exception as error:
++            self.record(stage, "HANDOFF_BLOCKED", observed=observed, detail=repr(error))
++            return 2
++
++
++def status(output):
++    folder = output / "chain"
++    require((folder / "plan.json").is_file(), "formal chain has no persistent plan")
++    view = read_json(folder / "status.json") if (folder / "status.json").exists() else {"status": "WAITING"}
++    with (folder / "controller.lock").open("r") as lock:
++        try:
++            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        except BlockingIOError:
++            view["controller_active"] = True
++        else:
++            view["controller_active"] = False
++    view["stop_requested"] = (folder / "stop.json").exists()
++    view["observed_runners"] = {}
++    for stage, item in view.get("stages", {}).items():
++        try:
++            observed = inspect(output, stage, item["attempt"])
++            if observed is not None:
++                view["observed_runners"][stage] = brief(observed)
++        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
++            view["observed_runners"][stage] = {"query_error": repr(error)}
++    if not view["controller_active"] and view["status"] in {"ACCEPTED", "RUNNING", "VERIFYING", "STOP_REQUESTED", "WAITING_FOR_GPU"}:
++        view["persisted_status"] = view["status"]
++        view["status"] = "CONTROLLER_ABSENT"
++    return view
++
++
++def detach(output, plan, *, resume):
++    folder = output / "chain"
++    with (folder / "controller.lock").open("a+") as lock:
++        try:
++            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        except BlockingIOError:
++            plan_path = folder / "plan.json"
++            require(not plan_path.exists() or read_json(plan_path) == plan, "existing chain plan differs")
++            return status(output) if plan_path.exists() else {"status": "STARTING", "controller_active": True}
++        plan_path = folder / "plan.json"
++        if plan_path.exists():
++            require(read_json(plan_path) == plan, "existing chain plan differs")
++        else:
++            require(not resume and all(p == folder for p in output.iterdir()), "formal output already has other work")
++            atomically_write_json(plan_path, plan)
++        if resume:
++            with (folder / "transition.lock").open("a+") as transition:
++                fcntl.flock(transition, fcntl.LOCK_EX)
++                stop = folder / "stop.json"
++                if stop.exists():
++                    stamp = read_json(stop)["at"].replace(":", "-")
++                    stop.rename(folder / f"stop-{stamp}.json")
++                    fsync_dir(folder)
++        args = [str(launch.PYTHON), "-B", "-m", PACKAGE, "_worker", "--output", str(output),
++                "--controller-fd", str(lock.fileno()), "--plan-sha256", sha(plan_path)]
++        if resume:
++            args.append("--resume")
++        with (folder / "controller.log").open("ab") as log:
++            worker = subprocess.Popen(args, cwd=launch.ROOT, stdin=subprocess.DEVNULL,
++                                      stdout=log, stderr=subprocess.STDOUT,
++                                      start_new_session=True, pass_fds=(lock.fileno(),))
++    return dict(status(output), controller_pid=worker.pid)
++
++
++def main():
++    os.umask(0o077)
++    parser = argparse.ArgumentParser(description=__doc__)
++    cli = parser.add_subparsers(dest="command", required=True)
++    for command in ("start", "query", "resume", "stop", "_worker"):
++        cli.add_parser(command).add_argument("--output", type=Path, required=True)
++    for flag in ("--commit", "--gpu", "--formal-gate", "--formal-gate-sha256"):
++        cli.choices["start"].add_argument(flag, required=True)
++    child = cli.choices["_worker"]
++    child.add_argument("--controller-fd", type=int, required=True)
++    child.add_argument("--plan-sha256", required=True)
++    child.add_argument("--resume", action="store_true")
++    args = parser.parse_args()
++    output = args.output
++    launch.validate_output(output)
++    folder = output / "chain"
++    plan_path = folder / "plan.json"
++    require(not folder.is_symlink(), "formal control folder must not be a symlink")
++    if args.command == "start":
++        plan = dict(schema=1, commit=args.commit, gpu=args.gpu, output=str(output),
++                    formal_gate=args.formal_gate, formal_gate_sha256=args.formal_gate_sha256,
++                    source_manifest_sha256=sha(launch.ROOT / "SOURCE.sha256"))
++        validate_plan(plan, output)
++        output.mkdir(exist_ok=True)
++        folder.mkdir(exist_ok=True)
++        result = detach(output, plan, resume=False)
++    elif args.command == "_worker":
++        fd = args.controller_fd
++        fdstat, lockstat = os.fstat(fd), (folder / "controller.lock").stat()
++        require((fdstat.st_dev, fdstat.st_ino) == (lockstat.st_dev, lockstat.st_ino), "invalid inherited controller lock")
++        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        require(sha(plan_path) == args.plan_sha256, "persistent chain plan drift")
++        os.set_inheritable(fd, False)
++        controller = Chain(output, read_json(plan_path))
++        code = controller.advance(args.resume)
++        controller.state["controller_exit_code"] = code
++        atomically_write_json(controller.status_path, controller.state)
++        return code
++    elif args.command == "resume":
++        plan = read_json(plan_path)
++        validate_plan(plan, output)
++        result = detach(output, plan, resume=True)
++    elif args.command == "stop":
++        require(plan_path.is_file(), "formal chain has no persistent plan")
++        with (folder / "transition.lock").open("a+") as lock:
++            fcntl.flock(lock, fcntl.LOCK_EX)
++            stop = folder / "stop.json"
++            if not stop.exists():
++                atomically_write_json(stop, dict(at=utc(), reason="operator stopped future submissions"))
++        result = status(output)
++    else:
++        result = status(output)
++    print(json.dumps(result, indent=2))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/lc_rec/beauty_llama_ed/formal_budget.py b/lc_rec/beauty_llama_ed/formal_budget.py
+new file mode 100644
+index 00000000..b5a0f3b3
+--- /dev/null
++++ b/lc_rec/beauty_llama_ed/formal_budget.py
+@@ -0,0 +1,125 @@
++"""Formal limits and accounting for the two accepted-runner stages."""
++
++from datetime import datetime
++import hashlib
++import json
++import math
++from pathlib import Path
++
++from lc_rec.beauty_history_attention.identity import require
++from lc_rec.beauty_history_attention.prediction_store import read_json
++
++PHASE_SECONDS = {
++    "train": {"train": "train_seconds"},
++    "evaluation": {"generate": "generation_seconds", "independent_metrics": "metrics_seconds",
++                   "comparisons": "comparison_seconds"},
++}
++# TERM + KILL grace in the pinned Beauty runner.
++RUNNER_CLEANUP_SECONDS = 5
++CPU_PRODUCTS = {"independent_metrics": "metrics", "comparisons": "comparison"}
++TERMINAL = {"FAILED", "WORKERS_TERMINATED", "TIMED_OUT", "INTERRUPTED", "SUPERVISOR_ERROR", "SUCCEEDED"}
++
++
++def limits_at(path):
++    limits = read_json(path)
++    ceilings = ("train_seconds", "generation_seconds", "metrics_seconds", "comparison_seconds",
++                "train_job_seconds", "evaluation_job_seconds", "chain_seconds",
++                "minimum_free_bytes", "stop_below_bytes", "monitor_seconds")
++    require(all(type(limits[k]) is int and limits[k] > 0 for k in ceilings), "invalid formal limits")
++    require(limits["train_seconds"] < limits["train_job_seconds"] <= 96 * 3600
++            and sum(limits[k] for k in PHASE_SECONDS["evaluation"].values()) < limits["evaluation_job_seconds"] <= 96 * 3600
++            and limits["chain_seconds"] == limits["train_job_seconds"] + limits["evaluation_job_seconds"]
++            and limits["stop_below_bytes"] < limits["minimum_free_bytes"], "inconsistent formal limits")
++    return limits
++
++
++def job_id(output, stage, attempt):
++    return f"letter-beauty-v2-ed-{output.name}-formal-{stage}-r{attempt}"
++
++
++def request_digest(value):
++    # The accepted runner's canonical JSON digest.
++    raw = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
++    return hashlib.sha256(raw).hexdigest()
++
++
++def clean_terminal(status):
++    return (status.get("status") in TERMINAL and status.get("cleanup_verified") is True
++            and all(status.get(key) is False for key in ("worker_alive", "supervisor_alive", "workgroup_live")))
++
++
++def _timestamp(value):
++    stamp = datetime.fromisoformat(value)
++    require(stamp.tzinfo is not None, "runner timestamps must have a timezone")
++    return stamp.timestamp()
++
++
++def account(stage, attempt, output, limits, *, jobs, query, commit):
++    """Charge runner active time once and independently cap each subprocess across attempts."""
++    stage_wall = {name: 0.0 for name in PHASE_SECONDS}
++    elapsed = {name: 0.0 for phases in PHASE_SECONDS.values() for name in phases}
++    history = []
++    prefix = f"letter-beauty-v2-ed-{output.name}-formal-"
++    for name, phases in PHASE_SECONDS.items():
++        pattern = f"{prefix}{name}-r*"
++        locations = {}
++        for path in jobs.glob(pattern):
++            number = path.name.removeprefix(pattern[:-1])
++            require(number.isascii() and number.isdecimal() and str(int(number)) == number and int(number) > 0,
++                    f"unexpected attempt identity: {path.name}")
++            locations[int(number)] = path
++        expected = (set(range(1, attempt)) if name == stage else
++                    set(range(1, max(locations, default=0) + 1)))
++        require(expected <= locations.keys() <= (expected | ({attempt} if name == stage else set())),
++                f"attempt history is not consecutive: {name}")
++        require(stage != "train" or name != "evaluation" or not locations,
++                "cannot restart training after evaluation was accepted")
++        for index in sorted(expected):
++            path = locations[index]
++            status = query(path)
++            spec = read_json(path / "request.json")
++            require(status["job_id"] == spec["job_id"] == job_id(output, name, index)
++                    and spec["capture_version"] == commit and spec["argv"][spec["argv"].index("--output") + 1] == str(output)
++                    and status["request_sha256"] == request_digest(spec) and clean_terminal(status),
++                    f"prior attempt identity or terminal process group is unverified: {name} r{index}")
++            started = _timestamp(status.get("started_at") or status["received_at"])
++            ended = _timestamp(status["ended_at"])
++            require(ended >= started, "invalid runner accounting timestamps")
++            stage_wall[name] += ended - started
++            history.append(dict(stage=name, attempt=index, job_id=status["job_id"],
++                                status=status["status"], wall_seconds=ended - started,
++                                request_sha256=status["request_sha256"]))
++            local = output / f"pipeline-{name}-attempt-{index}"
++            for phase in phases:
++                path = local / f"{phase}.json"
++                if not path.exists():
++                    continue  # No child starts until its record is atomically persisted.
++                record = read_json(path)
++                launched = record["utc"]
++                require(record.get("job_id") == status["job_id"] and started <= launched <= ended,
++                        f"phase timing lies outside its owning attempt: {path}")
++                total = record.get("elapsed")
++                if total is None:  # Supervisor terminated the worker before the final journal write.
++                    total = ended - launched
++                require(math.isfinite(total) and total >= 0, f"invalid phase duration: {path}")
++                elapsed[phase] += total
++
++    remaining = min(limits[f"{stage}_job_seconds"] - math.ceil(stage_wall[stage]),
++                    limits["chain_seconds"] - math.ceil(sum(stage_wall.values())))
++    phase_remaining = {phase: max(0, limits[key] - math.ceil(elapsed[phase]))
++                       for phase, key in PHASE_SECONDS[stage].items()}
++    needed = []
++    if stage == "train":
++        if not (output / "training/complete.json").is_file():
++            needed.append("train")
++    else:
++        if not (output / "generation/final/completion.json").is_file():
++            needed.append("generate")
++        needed.extend(phase for phase, directory in CPU_PRODUCTS.items()
++                      if not (output / directory / "completion.json").is_file())
++    cpu_reserve = sum(phase_remaining[phase] for phase in needed if phase in CPU_PRODUCTS)
++    require(remaining > cpu_reserve + RUNNER_CLEANUP_SECONDS
++            and all(phase_remaining[phase] > 0 for phase in needed),
++            f"formal cumulative budget exhausted or insufficient for remaining phases: {stage}")
++    return dict(timeout_seconds=remaining, phase_seconds=phase_remaining, prior_attempts=history,
++                prior_phase_seconds=elapsed, prior_stage_wall_seconds=stage_wall, cpu_reserve_seconds=cpu_reserve)
+diff --git a/lc_rec/beauty_llama_ed/formal_gate.py b/lc_rec/beauty_llama_ed/formal_gate.py
+index 82a6b132..6c086c28 100644
+--- a/lc_rec/beauty_llama_ed/formal_gate.py
++++ b/lc_rec/beauty_llama_ed/formal_gate.py
+@@ -1,9 +1,4 @@
+-"""Verify existing external ED readiness, web review and formal authorization records.
+-
+-This module never creates approval records. Bounded preflight does not call it.
+-Like beauty_history_attention.formal.gate_records, records are distinct files
+-whose hashes and source bindings are checked before a formal request is written.
+-"""
++"""Verify deployment, preflight coverage and the operator's external approval records."""
+ 
+ import hashlib
+ import json
+@@ -12,85 +7,151 @@ from pathlib import Path
+ import re
+ import stat
+ 
++from lc_rec.beauty_history_attention.identity import require, sha
+ 
+-def require(ok, message):
+-    if not ok:
+-        raise ValueError(message)
+-
+-
+-def sha(path):
+-    digest = hashlib.sha256()
+-    with Path(path).open("rb") as stream:
+-        for block in iter(lambda: stream.read(4 * 1024**2), b""):
+-            digest.update(block)
+-    return digest.hexdigest()
++RUN_ROOT = Path("/data/bwwu/lc-rec/beauty-llama-ed-20261203")
++ED = "lc_rec/beauty_llama_ed/"
++OLD_COMMIT = "d372569b26a377db598d5e6cdc9b57b195e1ca71"
++OLD_MANIFEST_SHA = "7b1bebb70b6068ddfe02b01cde617c867760cfcbc7f87e5c1d522ab0401a803a"
++OLD_GENERATION_SHA = "55a5eff8f135b4ac1e507f1eac1cb902c5f8433aaceedf4abdcad9547ba90acf"
++OLD_COMPLETION_SHA = "cf290bf4026590c4be94f3efd079aab5b60e52d6bad4d8ef2f26236e48abff7a"
++# Exhaustive exceptions for this reviewed budget/orchestration change. Every
++# other exported member is compared, including cross-package and tool code.
++CONTROL = {ED + name for name in (
++    "formal_gate.py", "formal_budget.py", "formal_limits.json", "launch.py", "pipeline.py", "chain.py",
++    "FORMAL.md", "README.md", "method_basis.md",
++)}
++CONTROL_REQUIRED = CONTROL - {ED + "FORMAL.md", ED + "README.md", ED + "method_basis.md"}
+ 
+ 
+-def read_external(info, inputs):
++def read_external(info, inputs, directory):
+     require(isinstance(info, dict), "missing external gate record identity")
+     path = Path(info.get("path", ""))
+     expected = info.get("sha256", "")
+-    require(path.is_absolute() and path.resolve() == path
++    require(path.parent == directory and path.resolve() == path
+             and re.fullmatch(r"[0-9a-f]{64}", expected), "invalid external gate path or digest")
+     require(str(path) not in inputs, "gate roles require distinct external records")
+     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+     with os.fdopen(fd, "rb") as stream:
+-        require(stat.S_ISREG(os.fstat(stream.fileno()).st_mode), "gate evidence must be a regular file")
++        metadata = os.fstat(stream.fileno())
++        require(stat.S_ISREG(metadata.st_mode) and metadata.st_uid == os.getuid()
++                and not metadata.st_mode & 0o022, "gate evidence must be an owner-controlled regular file")
+         raw = stream.read()
+     require(hashlib.sha256(raw).hexdigest() == expected, "external gate record changed")
+     inputs[str(path)] = expected
+     return raw
+ 
+ 
+-def formal_gate(snapshot, commit, gate_path=None, gate_sha256=None, *, required=False):
+-    """Return (status, runner_inputs); fail closed when required by actual submit.
++def manifest_members(manifest):
++    require(manifest.is_file() and not manifest.is_symlink(), "missing canonical source manifest")
++    raw = manifest.read_bytes()
++    entries = {}
++    for line in raw.decode().splitlines():
++        expected, name = line.split("  ", 1)
++        relative = Path(name)
++        require(relative.parts and relative.parts[0] == "lc_rec" and ".." not in relative.parts
++                and str(relative) == name and name not in entries and re.fullmatch(r"[a-f0-9]{64}", expected),
++                f"invalid/duplicate source member: {name}")
++        entries[name] = expected
++    require(entries, "empty source manifest")
++    return entries, hashlib.sha256(raw).hexdigest()
++
++
++def snapshot_files(snapshot):
++    manifest = snapshot / "SOURCE.sha256"
++    members, manifest_sha = manifest_members(manifest)
++    for name, digest in members.items():
++        file = snapshot / name
++        require(file.resolve() == file and file.is_file() and sha(file) == digest, f"snapshot drift: {name}")
++    actual = {str(path.relative_to(snapshot)) for path in snapshot.rglob("*")
++              if not path.is_dir() or path.is_symlink()}
++    require(actual == members.keys() | {"SOURCE.sha256"}, "unmanifested source snapshot members")
++    return members, manifest_sha
+ 
+-    A dry-run with no supplied gate deliberately reports PENDING. A dry-run
+-    with invalid supplied evidence reports INVALID and cannot be submitted.
+-    The pipeline must invoke this again with required=True before computation.
+-    """
+-    snapshot = Path(snapshot)
++
++def preflight_equivalence(snapshot, commit, members, manifest_sha):
++    """Bind the original completed GPU generation to a byte-identical research payload."""
++    require(snapshot == RUN_ROOT / "releases" / commit and re.fullmatch(r"[0-9a-f]{40}", commit),
++            "formal gate requires the server's canonical commit deployment")
++    original = RUN_ROOT / "releases" / OLD_COMMIT / "SOURCE.sha256"
++    old_members, old_sha = manifest_members(original)
++    require(old_sha == OLD_MANIFEST_SHA, "historical preflight source manifest differs")
++    changed = sorted(name for name in old_members.keys() | members.keys()
++                     if old_members.get(name) != members.get(name))
++    require(CONTROL_REQUIRED <= members.keys() and set(changed) <= CONTROL,
++            f"new preflight required for changed runtime dependencies: {sorted(set(changed) - CONTROL)}")
++    generation = RUN_ROOT / "repair-final-r3" / "generation" / "final"
++    proof = generation / "generation.json"
++    completed = generation / "completion.json"
++    require(sha(proof) == OLD_GENERATION_SHA and sha(completed) == OLD_COMPLETION_SHA,
++            "original preflight proof bytes differ")
++    receipt = json.loads(proof.read_bytes())
++    completion = json.loads(completed.read_bytes())
++    require(receipt.get("status") == "PASS" and receipt.get("scope") == "preflight"
++            and receipt.get("prediction_binding", {}).get("commit") == OLD_COMMIT
++            and receipt.get("assigned_users") == 12
++            and completion["files"]["generation.json"]["sha256"] == OLD_GENERATION_SHA,
++            "original preflight did not prove this research payload")
++    return dict(source_commit=commit, source_manifest_sha256=manifest_sha, prior_commit=OLD_COMMIT,
++                prior_manifest_sha256=old_sha, prior_generation_sha256=OLD_GENERATION_SHA,
++                prior_completion_sha256=OLD_COMPLETION_SHA, proof_method="reuse-identical-research-payload",
++                changed_control_files=changed, equal_other_members=len(set(members) - CONTROL),
++                prior_assignment_users=12)
++
++
++def formal_gate(snapshot, commit, gate_path=None, gate_sha256=None, *, output, gpu, required=False, source=None):
++    """Return gate status and all hashed inputs. All production callers fail closed."""
+     inputs = {}
+     try:
+-        require(gate_path and gate_sha256, "implementation/web/formal authorization gate is pending")
+-        gate = json.loads(read_external({"path": str(gate_path), "sha256": gate_sha256}, inputs))
+-        binding = dict(source_commit=commit, source_manifest_sha256=sha(snapshot / "SOURCE.sha256"))
+-        require(re.fullmatch(r"[0-9a-f]{40}", commit) and snapshot.name == commit,
+-                "gate requires a commit-named source snapshot")
+-        require(gate.get("schema") == 1 and gate.get("experiment") == "LETTER-Beauty-LLaMA-ED"
+-                and all(gate.get(k) == v for k, v in binding.items()), "formal gate source binding differs")
++        members, manifest_sha = source if source is not None else snapshot_files(snapshot)
++        equivalence = preflight_equivalence(snapshot, commit, members, manifest_sha)
++        require(gate_path and gate_sha256, "implementation/web/formal authorization records are pending")
++        directory = RUN_ROOT / "authorizations" / commit / output.name
++        require(Path(gate_path) == directory / "gate.json" and directory.resolve() == directory,
++                "formal records must come from the server's canonical authorization directory")
++        metadata = directory.stat()
++        require(metadata.st_uid == os.getuid() and not metadata.st_mode & 0o077,
++                "authorization directory must be private to its owner")
++        gate = json.loads(read_external({"path": str(gate_path), "sha256": gate_sha256}, inputs, directory))
++        binding = dict(source_commit=commit, source_manifest_sha256=manifest_sha)
++        run = dict(formal_output=str(output), gpu_uuid=gpu)
++        require(gate.get("schema") == 2 and gate.get("experiment") == "LETTER-Beauty-LLaMA-ED"
++                and all(gate.get(k) == v for k, v in (binding | run).items()), "formal gate binding differs")
+         role_digests = {}
+-        for role, kind, success in (("implementation_ready", "IMPLEMENTATION_READY", "PRE_FORMAL_READY_PENDING_WEB_REVIEW"),
+-                                    ("web_second_review", "WEB_SECOND_REVIEW", "PASS"),
+-                                    ("formal_authorization", "USER_TASK_FORMAL_RUN", None)):
++        for role, kind, status in (
++            ("implementation_ready", "IMPLEMENTATION_READY", "PRE_FORMAL_READY_PENDING_WEB_REVIEW"),
++            ("web_second_review", "WEB_SECOND_REVIEW", "PASS"),
++            ("formal_authorization", "USER_TASK_FORMAL_RUN", None),
++        ):
+             info = gate.get(role)
+-            record = json.loads(read_external(info, inputs))
++            record = json.loads(read_external(info, inputs, directory))
+             require(record.get("kind") == kind and all(record.get(k) == v for k, v in binding.items()),
+                     f"{role} does not cover the exact source snapshot")
+-            if success:
+-                require(record.get("status") == success, f"{role} is not approved")
+-            else:
+-                require(record.get("formal_run_authorized") is True,
+-                        "current user authorization does not permit formal execution")
+-                require(record.get("web_review_sha256") == role_digests["web_second_review"],
+-                        "formal authorization refers to a different web review")
+-            if role == "web_second_review":
+-                require(bool(record.get("reviewer")), "web second review has no reviewer")
+-                require(record.get("implementation_ready_sha256") == role_digests["implementation_ready"],
+-                        "web review refers to a different implementation readiness receipt")
++            if status:
++                require(record.get("status") == status, f"{role} is not approved")
+             if role == "implementation_ready":
+-                proof = json.loads(read_external(record.get("preflight_receipt"), inputs))
+-                require(proof.get("status") == "PASS" and proof.get("scope") == "preflight"
+-                        and proof.get("prediction_binding", {}).get("commit") == commit,
+-                        "readiness lacks successful final preflight publication for this snapshot")
+-            # These are original review/user task texts, not generated approvals.
++                require(record.get("preflight_equivalence") == equivalence,
++                        "readiness does not match measured preflight equivalence")
++            elif role == "web_second_review":
++                require(bool(record.get("reviewer")) and
++                        record.get("implementation_ready_sha256") == role_digests["implementation_ready"],
++                        "web review has no reviewer or refers to different readiness evidence")
++            else:
++                require(record.get("formal_run_authorized") is True
++                        and record.get("web_review_sha256") == role_digests["web_second_review"]
++                        and all(record.get(k) == v for k, v in run.items()),
++                        "user has not authorized this exact formal chain and review")
+             if role != "implementation_ready":
+-                evidence = read_external(record.get("evidence"), inputs)
++                evidence = read_external(record.get("evidence"), inputs, directory)
+                 require(evidence.strip(), f"{role} original evidence is empty")
+             role_digests[role] = info["sha256"]
+-        return dict(status="PASS", **binding, gate_sha256=gate_sha256, records=role_digests), inputs
+-    except (ValueError, OSError, KeyError, TypeError, json.JSONDecodeError) as error:
++        original = RUN_ROOT / "repair-final-r3" / "generation" / "final"
++        inputs.update({str(RUN_ROOT / "releases" / OLD_COMMIT / "SOURCE.sha256"): OLD_MANIFEST_SHA,
++                       str(original / "generation.json"): OLD_GENERATION_SHA,
++                       str(original / "completion.json"): OLD_COMPLETION_SHA})
++        return dict(status="PASS", **binding, **run, gate_sha256=gate_sha256, records=role_digests), inputs
++    except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
+         if required:
+             raise ValueError(f"formal execution gate rejected: {error}") from error
+-        return dict(status="PENDING" if not gate_path and not gate_sha256 else "INVALID",
+-                    reason=str(error)), {}
++        return dict(status="PENDING" if not gate_path and not gate_sha256 and
++                    str(error).endswith("records are pending") else "INVALID", reason=str(error)), {}
+diff --git a/lc_rec/beauty_llama_ed/formal_limits.json b/lc_rec/beauty_llama_ed/formal_limits.json
+index 989788ae..56743550 100644
+--- a/lc_rec/beauty_llama_ed/formal_limits.json
++++ b/lc_rec/beauty_llama_ed/formal_limits.json
+@@ -1,12 +1,12 @@
+ {
+-  "budget_basis": "Previously user-approved 59 h training and 47 h evaluation runner caps are unchanged. Repair-path timing and readiness are established separately by the final real-7B preflight resource report; dry-run is not formal submission or authorization.",
+-  "train_seconds": 208800,
+-  "generation_seconds": 165600,
++  "budget_basis": "User-approved final preformal closeout: 60 h training, 48 h generation, 61/49 h runner attempts in aggregate, and 110 h total active runner time. The original repair-path estimate and earlier limits remain historical evidence.",
++  "train_seconds": 216000,
++  "generation_seconds": 172800,
+   "metrics_seconds": 600,
+   "comparison_seconds": 600,
+-  "train_job_seconds": 212400,
+-  "evaluation_job_seconds": 169200,
+-  "chain_seconds": 381600,
++  "train_job_seconds": 219600,
++  "evaluation_job_seconds": 176400,
++  "chain_seconds": 396000,
+   "minimum_free_bytes": 30064771072,
+   "stop_below_bytes": 8589934592,
+   "monitor_seconds": 900
+diff --git a/lc_rec/beauty_llama_ed/launch.py b/lc_rec/beauty_llama_ed/launch.py
+index 23a4e393..16768700 100644
+--- a/lc_rec/beauty_llama_ed/launch.py
++++ b/lc_rec/beauty_llama_ed/launch.py
+@@ -1,7 +1,6 @@
+ """Submit a fixed source snapshot to the project's accepted independent runner."""
+ 
+ import argparse
+-from datetime import datetime
+ import json
+ import os
+ from pathlib import Path
+@@ -15,7 +14,8 @@ from lc_rec.beauty_history_attention.formal import (
+ from lc_rec.beauty_history_attention.identity import require, sha
+ from lc_rec.beauty_history_attention.prediction_store import atomically_write_json, read_json
+ from .train_config import config_at
+-from .formal_gate import formal_gate
++from .formal_budget import account, job_id, limits_at
++from .formal_gate import RUN_ROOT as SERVER_ROOT, formal_gate, snapshot_files
+ 
+ PACKAGE = "lc_rec.beauty_llama_ed"
+ ROOT = Path(__file__).resolve().parents[2]
+@@ -25,23 +25,11 @@ ENV = dict(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", PYTHONDONTWRITEBYTECODE
+            CUDA_DEVICE_ORDER="PCI_BUS_ID", TORCHINDUCTOR_COMPILE_THREADS="1", CUBLAS_WORKSPACE_CONFIG=":4096:8")
+ 
+ 
+-def remaining_formal_budget(output, stage, attempt, total):
+-    seconds = 0.0
+-    for number in range(1, attempt):
+-        previous = RUNNER_JOBS / f"letter-beauty-v2-ed-{output.name}-formal-{stage}-r{number}"
+-        observed = runner("query", previous)
+-        require(observed.get("supervisor_alive") is False and observed.get("worker_alive") is False
+-                and observed.get("workgroup_live") is False and observed.get("cleanup_verified") is True
+-                and observed.get("status") in {"FAILED", "WORKERS_TERMINATED", "TIMED_OUT", "INTERRUPTED",
+-                                              "SUPERVISOR_ERROR", "SUCCEEDED"}
+-                and observed.get("started_at") and observed.get("ended_at"),
+-                "prior attempt lacks a verified terminal process group")
+-        seconds += (datetime.fromisoformat(observed["ended_at"])
+-                    - datetime.fromisoformat(observed["started_at"])).total_seconds()
+-    remaining = total - int(seconds + .999)
+-    terminal = output / ("training/complete.json" if stage == "train" else "complete.json")
+-    require(remaining > 0 and not terminal.exists(), "formal stage complete or its wall budget exhausted")
+-    return remaining
++def validate_output(output):
++    require(output.parent == SERVER_ROOT and output.resolve() == output and SERVER_ROOT.is_dir()
++            and re.fullmatch(r"formal-[a-z0-9][a-z0-9-]{0,39}", output.name),
++            "use a canonical, isolated formal output root")
++    return output
+ 
+ 
+ def request(args):
+@@ -53,15 +41,9 @@ def request(args):
+     require(args.output.is_absolute() and args.output.parent.is_dir()
+             and args.output.parent.name == "beauty-llama-ed-20261203", "invalid isolated output root")
+     require(args.gpu in GPU_IDS, "unknown GPU identity")
+-    manifest = ROOT / "SOURCE.sha256"
+-    files = {}
+-    for line in manifest.read_text().splitlines():
+-        digest, name = line.split("  ", 1)
+-        file = ROOT / name
+-        require(file.is_relative_to(ROOT) and ".." not in Path(name).parts and file.is_file()
+-                and not file.is_symlink() and sha(file) == digest, f"snapshot drift: {name}")
+-        files[str(file)] = digest
+-    files[str(manifest)] = sha(manifest)
++    source = snapshot_files(ROOT)
++    files = {str(ROOT / name): digest for name, digest in source[0].items()}
++    files[str(ROOT / "SOURCE.sha256")] = source[1]
+     env = ENV | read_json(Path(config["evaluation_config"]))["gpu_environment"]
+     env.update(CUDA_VISIBLE_DEVICES=args.gpu, BEAUTY_ED_SCOPE=args.scope)
+     common = ["--config", str(config_path), "--scope", args.scope, "--source-commit", args.commit]
+@@ -92,26 +74,26 @@ def request(args):
+         opts = [*common, "--output", str(args.output / "diagnostic"),
+                 "--training", str(args.output / "training"), "--assignment", str(args.assignment)]
+     else:
+-        limits = read_json(ROOT / "lc_rec/beauty_llama_ed/formal_limits.json")
+-        require(args.phase == "formal" and args.scope == "formal" and
+-                args.stage in ("train", "evaluation") and
+-                all(limits[k] is not None for k in ("chain_seconds", "minimum_free_bytes")),
+-                "formal entry has no frozen measured budget")
+-        total = limits[args.stage + "_job_seconds"]
+-        require(total <= 96 * 3600, "stage exceeds runner maximum")
+-        gate_status, gate_inputs = formal_gate(ROOT, args.commit, args.formal_gate,
+-                                                   args.formal_gate_sha256, required=args.submit)
++        validate_output(args.output)
++        limits = limits_at(ROOT / "lc_rec/beauty_llama_ed/formal_limits.json")
++        require(args.phase == "formal" and args.scope == "formal" and args.stage in ("train", "evaluation"),
++                "invalid formal runner stage")
++        gate_status, gate_inputs = formal_gate(ROOT, args.commit, args.formal_gate, args.formal_gate_sha256,
++                                               output=args.output, gpu=args.gpu, required=args.submit, source=source)
+         files.update(gate_inputs)
+         print(json.dumps({"formal_execution_gate": gate_status}), file=sys.stderr)
+-        timeout = remaining_formal_budget(args.output, args.stage, args.attempt, total)
++        budget = account(args.stage, args.attempt, args.output, limits, jobs=RUNNER_JOBS,
++                         query=lambda path: runner("query", path), commit=args.commit)
++        timeout = budget["timeout_seconds"]
+         module = "pipeline"
+-        opts = [*common, "--output", str(args.output), "--attempt", str(args.attempt), "--stage", args.stage]
++        opts = [*common, "--output", str(args.output), "--attempt", str(args.attempt), "--stage", args.stage,
++                "--budget", json.dumps(budget, sort_keys=True, separators=(",", ":"))]
+         if args.formal_gate:
+             opts += ["--formal-gate", str(args.formal_gate), "--formal-gate-sha256", args.formal_gate_sha256]
+     limit = config["preflight"]["minimum_free_bytes"] if args.scope == "preflight" else limits["minimum_free_bytes"]
+     require(shutil.disk_usage(args.output.parent).free >= limit, "insufficient disk reserve")
+-    phase = args.phase + ("-" + args.stage if args.phase == "formal" else "")
+-    identifier = f"letter-beauty-v2-ed-{args.output.name}-{phase}-r{args.attempt}"
++    identifier = (job_id(args.output, args.stage, args.attempt) if args.phase == "formal" else
++                  f"letter-beauty-v2-ed-{args.output.name}-{args.phase}-r{args.attempt}")
+     return dict(schema=1, host=deployment["hostname"], uid=deployment["uid"], user=deployment["user"],
+                 namespace=deployment["namespace"], deployment_sha256=deployment["deployment_sha256"]
+                 if "deployment_sha256" in deployment else sha(str(RUNNER) + ".deployment.json"),
+@@ -140,10 +122,7 @@ def main():
+         print(json.dumps(spec, indent=2))
+         return
+ 
+-    if args.phase == "formal" and args.stage == "evaluation":
+-        selection = read_json(args.output / "training" / "complete.json")
+-        require(selection["scope"] == "formal" and selection["binding"]["source_commit"] == args.commit,
+-                "evaluation needs the original full formal training receipt")
++    require(args.phase != "formal", "formal submission uses the server-side chain start entry")
+     args.output.mkdir(exist_ok=True)
+     path = args.output / (spec["job_id"] + ".json")
+     if path.exists():
+diff --git a/lc_rec/beauty_llama_ed/method_basis.md b/lc_rec/beauty_llama_ed/method_basis.md
+index a89849b9..97356036 100644
+--- a/lc_rec/beauty_llama_ed/method_basis.md
++++ b/lc_rec/beauty_llama_ed/method_basis.md
+@@ -26,3 +26,7 @@
+ 与 Beauty A′ 的拼接 causal decoder 和 B 的 H-only 可见性改变相比，此处引入了独立 source 序列、跨序列 attention、目标 BOS 与不同位置轴。全可见 source 可以表达完整历史内的相互作用，也仍可能利用排列。RoPE 及内容在位置上的分配会随 Shuffle 改变，双向性不提供历史置换不变量。Normal 的表现方向、扰动的相对变化、不同训练 seed 是否稳定及各变化的单因素归因均须等待适当实验。固定模型上的用户 bootstrap 描述固定训练和固定 Shuffle 条件下的同用户采样不确定性。
+ 
+ 反向核对见 OneRec-V2 §2 采用 lazy decoder-only，虽仍有 context processor 与 KV-sharing cross-attention；OpenOneRec §4.2 保持原 Qwen3 架构，并在公开预训练目录中使用 `Qwen3` 的 causal LM；PLUM v1 §2.3 和 §3.3.1 的实际 retrieval 使用 decoder-only，并以 CPT 和 SID 扩词对齐。版本明确后才能用对应论文作证。见 [OneRec-V2 §2](https://arxiv.org/html/2508.20900v1#S2)、[OpenOneRec §4.2](https://arxiv.org/html/2512.24762v1#S4.SS2)、[Qwen3 官方实现](https://github.com/Kuaishou-OneRec/OpenOneRec/blob/a969edcadd579a06c1966ae1db5984e02f48beff/pretrain/onerec_llm/models/qwen3/modeling_qwen3.py)和[PLUM §2.3](https://arxiv.org/html/2510.07784v1#S2.SS3)。
++
++## 本轮工程数值修复的边界
++
++最终生成仍读取原BF16数值base及当前保存的FP32 trainables；source逐条有效序列独立编码，decoder逐投影临时FP32，固定5个物理位置且显式causal，仅复用source memory/cross K/V，生产self-cache拒绝。该工程选择来自首层相同输入Q投影的真实形状差、原FP32 self-cache校准失败、独立native HF4.31参考与预留样本，不引入新的推荐研究变量，也不声称数学等价的不同kernel逐bit一致。参照 [PyTorch2.6数值说明](https://docs.pytorch.org/docs/2.6/notes/numerical_accuracy.html)和当前安装的HF4.31原件。全部数值、失败、选样与保守预算见 [本轮最终报告](evidence/repair-20261204/FINAL_REPORT.md)。
+diff --git a/lc_rec/beauty_llama_ed/pipeline.py b/lc_rec/beauty_llama_ed/pipeline.py
+index 86526319..869c2702 100644
+--- a/lc_rec/beauty_llama_ed/pipeline.py
++++ b/lc_rec/beauty_llama_ed/pipeline.py
+@@ -1,80 +1,214 @@
+-"""Formal train → select → generate → CPU metrics and historical comparisons."""
++"""Run one accepted formal stage and leave recoverable, verified products."""
+ 
+ import argparse
++from contextlib import contextmanager, nullcontext
++from datetime import datetime
+ import fcntl
++import json
++import math
+ import os
+ from pathlib import Path
++import re
+ import shutil
+ import signal
+ import subprocess
+ import sys
+ import time
+ 
+-from lc_rec.beauty_history_attention.formal import resources
+-from lc_rec.beauty_history_attention.identity import require, sha
+-from lc_rec.beauty_history_attention.prediction_store import atomically_write_json, read_json, verify_final
++from lc_rec.beauty_history_attention.formal import GPU_IDS, RUNNER_JOBS, SERVER_ROOT as BEAUTY_ROOT, resources
++from lc_rec.beauty_history_attention.identity import require, sha, verify_assets, verify_base_model
++from lc_rec.beauty_history_attention.prediction_store import (
++    CONDITIONS, SPEC, atomically_write_json, read_json, verify_final,
++)
+ 
++from .formal_budget import CPU_PRODUCTS, PHASE_SECONDS, RUNNER_CLEANUP_SECONDS, job_id, limits_at, request_digest
+ from .formal_gate import formal_gate
++from .train_config import config_at
+ 
+ PACKAGE = "lc_rec.beauty_llama_ed"
+ HERE = Path(__file__).resolve().parent
+-GIB = 1024**3
++CPU_FILES = {
++    "metrics": {"summary.json", "arrays.npz", "metrics.csv", "per_user.csv"},
++    "comparison": {"summary.json", "draws.npz", "metrics.csv", "main_item_table.csv", "effects.csv"},
++}
+ 
+ 
+ def verify_stage(path):
+     receipt = read_json(path / "completion.json")
+-    require(all(sha(path / file) == record["sha256"] for file, record in receipt["files"].items()),
++    expected = CPU_FILES[path.name]
++    require(path.resolve() == path and set(receipt["files"]) == expected
++            and {p.name for p in path.iterdir()} == expected | {"completion.json"},
++            f"wrong completed CPU stage members: {path}")
++    require(all((path / file).is_file() and not (path / file).is_symlink()
++                and sha(path / file) == record["sha256"] for file, record in receipt["files"].items()),
+             f"completed CPU stage changed: {path}")
+-    return receipt
++    return read_json(path / "summary.json")
++
++
++def verify_formal_selection(output, config_path, commit):
++    """Check the four Normal validation results and the selected durable state."""
++    config = config_at(config_path)
++    training = output / "training"
++    state = read_json(training / "complete.json")
++    binding = state["binding"]
++    evaluations = state["evaluations"]
++    require(state["scope"] == binding["scope"] == "formal" and binding["source_commit"] == commit
++            and binding["config_sha"] == sha(config_path)
++            and binding["base_config_sha"] == sha(Path(config["base_config"]))
++            and binding["assets"] == verify_assets(config["data_root"])
++            and re.fullmatch(r"[0-9a-f]{64}", binding["plan_sha"])
++            and binding["per_epoch"] == 16428 and binding["validation_limit"] == 44726
++            and state["updates"] == 8214 and len(evaluations) == 4,
++            "formal selection training/config/data binding is incomplete or drifted")
++    for epoch, item in enumerate(evaluations, start=1):
++        cursor = epoch * binding["per_epoch"]
++        require(item["epoch"] == epoch and item["cursor"] == cursor and item["updates"] == cursor // 8
++                and item["pending"] == cursor % 8 and item["raw_rows"] == item["valid_rows"] == 44726
++                and item["batches"] == 5591 and item["padded_rows"] == 2 and item["last_true_rows"] == 6
++                and math.isfinite(item["loss"]) and
++                item["loss"] == item["token_mean_times_genuine_rows"] / 44726,
++                f"formal Normal validation coverage or aggregation mismatch at epoch {epoch}")
++    best = min(evaluations, key=lambda item: item["loss"])
++    require(state["best"] == best and state["selected_file"] == f"selection-epoch-{best['epoch']}.pt",
++            "selected epoch does not match the minimum Normal validation loss")
++    selected = training / state["selected_file"]
++    require(selected.is_file() and selected.resolve() == selected and sha(selected) == state["selected_sha256"],
++            "selected formal state payload differs")
++    return state
++
++
++def verify_handoff_assets(config_path):
++    from lc_rec.beauty_history_attention.aprime_results import A_METRICS_SHA, REPLAY_HASHES
++    from lc_rec.beauty_history_attention.evaluate import REPLAY_DIR
++    from .comparisons import A_ARRAY_NAMES, A_VALUES, APRIME_B, APRIME_B_SHA, HISTORY
++    from .independent_metrics import FROZEN_EVALUATOR, FROZEN_EVALUATOR_SHA, OFFICIAL, OFFICIAL_SHA
++
++    config = config_at(config_path)
++    pinned = {
++        **{REPLAY_DIR / name: expected for name, expected in REPLAY_HASHES.items()},
++        **{A_VALUES / f"cpu-eval-{mode}-r0/primary/per_user_metrics.npz": expected
++           for mode, expected in zip(CONDITIONS, A_ARRAY_NAMES, strict=True)},
++        HISTORY: A_METRICS_SHA,
++        APRIME_B / "arrays.npz": APRIME_B_SHA,
++        FROZEN_EVALUATOR: FROZEN_EVALUATOR_SHA,
++        OFFICIAL: OFFICIAL_SHA,
++    }
++    for path, expected in pinned.items():
++        require(sha(path) == expected, f"fixed evaluation input drift: {path}")
++    return dict(base_model=verify_base_model(config["model"]),
++                evaluation={str(path): expected for path, expected in pinned.items()})
++
++
++@contextmanager
++def gpu_lock():
++    uuid = os.environ["CUDA_VISIBLE_DEVICES"]
++    lock_path = BEAUTY_ROOT / f"gpu-{GPU_IDS[uuid]}.lock"
++    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
++    with os.fdopen(fd, "a+") as lock:
++        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        card = resources(uuid)
++        require(not card["compute"] and int(card["gpu"][4]) < 100, "GPU is no longer free")
++        yield
++
++
++class PhaseExit(Exception):
++    def __init__(self, code, message):
++        super().__init__(message)
++        self.code = 128 - code if code < 0 else code
+ 
+ 
+ def start_phase(module, phase_args, timeout, reserve, folder, *, cpu=False):
++    require(timeout > 0, f"remaining {module} budget exhausted")
+     args = [sys.executable, "-B", "-m", PACKAGE + "." + module, *map(str, phase_args)]
+     env = os.environ.copy()
+     if cpu:
+         env["CUDA_VISIBLE_DEVICES"] = ""
+     target = folder / (module + ".json")
+     tick = time.monotonic()
++    deadline = tick + timeout
+     rec = dict(argv=args, python=sys.executable, cwd=os.getcwd(), device=env["CUDA_VISIBLE_DEVICES"],
+-               limit=timeout, utc=time.time())
++               limit=timeout, utc=time.time(), job_id=env["GRID_JOB_ID"])
+     atomically_write_json(target, rec)
+-    # The accepted runner owns our process group, including stage subprocesses.
+-    child = subprocess.Popen(args, env=env)
++    child = None
+     try:
+-        while child.poll() is None:
+-            if time.monotonic()-tick >= timeout or shutil.disk_usage(folder).free < reserve:
+-                raise TimeoutError(f"stage {module} exhausted its resource bound")
++        # The accepted runner owns the entire process group, including descendants.
++        child = subprocess.Popen(args, env=env)
++        while True:
++            remaining = deadline - time.monotonic()
++            if remaining <= 0:
++                raise PhaseExit(124, f"{module} exceeded its remaining active budget")
++            if shutil.disk_usage(folder).free < reserve:
++                raise PhaseExit(75, f"{module} reached the disk stop threshold")
+             try:
+-                child.wait(timeout=20)
++                code = child.wait(timeout=min(15, remaining))
+             except subprocess.TimeoutExpired:
+                 continue
+-        rec.update(exit_code=child.returncode, elapsed=time.monotonic()-tick)
+-        require(child.returncode == 0, f"phase {module} exited {child.returncode}")
++            if time.monotonic() >= deadline:
++                raise PhaseExit(124, f"{module} did not finish before its active deadline")
++            if code:
++                raise PhaseExit(code, f"{module} exited {code}")
++            break
+     except BaseException as error:
+-        if child.poll() is None:
++        rec.update(error=str(error), phase_exit=getattr(error, "code", 1))
++        if child is not None and child.poll() is None:
+             child.send_signal(signal.SIGTERM)
+             try:
+-                child.wait(timeout=15)
++                child.wait(timeout=min(2, max(0, deadline - time.monotonic())))
+             except subprocess.TimeoutExpired:
+                 child.kill()
+                 child.wait()
+-        rec.update(exit_code=child.returncode, elapsed=time.monotonic()-tick, error=repr(error))
+         raise
+     finally:
++        rec.update(exit_code=None if child is None else child.returncode, elapsed=time.monotonic()-tick)
+         atomically_write_json(target, rec)
+ 
+ 
++def runner_deadline(args):
++    """Use the accepted runner's start timestamp, including worker setup time."""
++    identifier = job_id(args.output, args.stage, args.attempt)
++    location = RUNNER_JOBS / identifier
++    require(os.environ.get("GRID_JOB_ID") == identifier and os.environ.get("GRID_JOB_DIR") == str(location),
++            "worker requires its exact accepted runner job")
++    spec = read_json(location / "request.json")
++    accepted = read_json(location / "status.json")
++    acceptance = read_json(location / "accepted.json")
++    plan = args.output / "chain/plan.json"
++    inputs = {record["path"]: record["sha256"] for record in spec["inputs"]}
++    require(acceptance["request_sha256"] == request_digest(spec) and inputs.get(str(plan)) == sha(plan),
++            "accepted runner request lacks its immutable chain plan")
++    if args.stage == "evaluation":
++        selection = args.output / "training/complete.json"
++        require(inputs.get(str(selection)) == sha(selection), "evaluation request lacks its immutable selection")
++    require(spec["job_id"] == accepted["job_id"] == identifier
++            and spec["capture_version"] == args.source_commit and spec["cwd"] == str(HERE.parents[1])
++            and spec["env"]["BEAUTY_ED_SCOPE"] == args.scope
++            and spec["env"]["CUDA_VISIBLE_DEVICES"] == os.environ["CUDA_VISIBLE_DEVICES"]
++            and spec["argv"][:4] == [sys.executable, "-B", "-m", PACKAGE + ".pipeline"]
++            and spec["argv"][4:] == sys.argv[1:]
++            and spec["timeout_seconds"] == args.budget["timeout_seconds"] and accepted["status"] == "RUNNING",
++            "worker differs from the accepted runner request")
++    start = datetime.fromisoformat(accepted["started_at"]).timestamp()
++    age = time.time() - start
++    require(age >= 0, "runner start lies in the future")
++    return time.monotonic() + spec["timeout_seconds"] - age - RUNNER_CLEANUP_SECONDS
++
++
+ def pipeline(args):
+     require(args.scope == "formal" and os.environ.get("BEAUTY_ED_SCOPE") == "formal"
+-            and os.environ.get("GRID_JOB_ID"), "formal worker requires an explicit formal runner request")
+-    formal_gate(HERE.parents[1], args.source_commit, args.formal_gate,
+-                args.formal_gate_sha256, required=True)
+-    budgets = read_json(HERE / "formal_limits.json")
+-    require(budgets[args.stage + "_job_seconds"] <= 96*3600, "runner hard bound")
++            and args.config == HERE / "config.json" and args.source_commit == HERE.parents[1].name
++            and Path.cwd() == HERE.parents[1], "formal worker requires its exact frozen snapshot and recipe")
++    deadline = runner_deadline(args)
++    formal_gate(HERE.parents[1], args.source_commit, args.formal_gate, args.formal_gate_sha256,
++                output=args.output, gpu=os.environ["CUDA_VISIBLE_DEVICES"], required=True)
++    budgets = limits_at(HERE / "formal_limits.json")
++    phases = args.budget["phase_seconds"]
++    require(0 < args.budget["timeout_seconds"] <= budgets[args.stage + "_job_seconds"]
++            and phases.keys() == PHASE_SECONDS[args.stage].keys()
++            and all(0 <= phases[name] <= budgets[key] for name, key in PHASE_SECONDS[args.stage].items()),
++            "accepted request has invalid formal limits")
+     card = resources(os.environ["CUDA_VISIBLE_DEVICES"])
+     require(not card["compute"] and int(card["gpu"][4]) < 100, "GPU is no longer free")
+     dest = args.output
+-    dest.mkdir(exist_ok=True)
+     done = dest / "complete.json"
+     training = dest / "training"
+     generation = dest / "generation"
+@@ -87,43 +221,69 @@ def pipeline(args):
+     common = ["--scope", args.scope, "--source-commit", args.source_commit, "--config", args.config]
+     reserve = budgets["stop_below_bytes"]
+ 
+-    def run(module, argv, limit, *, cpu=False):
+-        start_phase(module, argv, budgets[limit], reserve, local, cpu=cpu)
++    def run(module, argv, *, reserve_cpu=0, cpu=False):
++        remaining = deadline - time.monotonic() - reserve_cpu
++        if remaining <= 0 or phases[module] <= 0:
++            raise PhaseExit(124, f"insufficient cumulative budget to start {module}")
++        with nullcontext() if cpu else gpu_lock():
++            remaining = deadline - time.monotonic() - reserve_cpu
++            if remaining <= 0:
++                raise PhaseExit(124, f"runtime budget expired before {module}")
++            start_phase(module, argv, min(phases[module], remaining), reserve, local, cpu=cpu)
+ 
+     complete = training / "complete.json"
+-    if not complete.exists():
++    if not complete.is_file():
+         require(args.stage == "train", "no complete formal training stage")
+         flags = []
+         if (training / "latest.pt").is_file():
+             flags.append("--resume")
+         elif training.exists():
+             training.rename(local / "pre-first-checkpoint-training")
+-        run("train", [*common, "--output", training, "--attempt", args.attempt, *flags], "train_seconds")
+-    state = read_json(complete)
+-    require(state["scope"] == "formal" and state["binding"]["source_commit"] == args.source_commit
+-            and state["updates"] == 8214 and len(state["evaluations"]) == 4
+-            and state["selected_sha256"] == sha(training / state["selected_file"]),
+-            "formal selection is incomplete or drifted")
++        run("train", [*common, "--output", training, "--attempt", args.attempt, *flags])
++    state = verify_formal_selection(dest, args.config, args.source_commit)
+     if args.stage == "train":
++        if time.monotonic() >= deadline:
++            raise PhaseExit(124, "training receipt verification reached the runner deadline")
+         return
+-    run("generate", [*common, "--training", training, "--output", generation], "generation_seconds")
++
++    published = generation / "final" / "completion.json"
++    if not published.is_file():
++        cpu_reserve = sum(phases[module] for module, name in CPU_PRODUCTS.items()
++                          if not (dest / name / "completion.json").is_file())
++        run("generate", [*common, "--training", training, "--output", generation], reserve_cpu=cpu_reserve)
+     result = verify_final(generation)
+-    require(result["assigned_users"] == 22363 and result["prediction_binding"]["selection"] == state["selected_sha256"],
++    binding = result["prediction_binding"]
++    require(result["status"] == "PASS" and result["scope"] == "formal" and result["assigned_users"] == 22363
++            and read_json(generation / SPEC)["assignment"] == list(range(22363))
++            and binding["selection"] == state["selected_sha256"] and binding["training"] == state["binding"]
++            and binding["commit"] == args.source_commit,
+             "formal prediction axis/selection mismatch")
+-    if not metrics.exists():
+-        run("independent_metrics", ["--predictions", generation, "--output", metrics], "metrics_seconds", cpu=True)
+-    verify_stage(metrics)
+-    require(read_json(metrics / "summary.json")["prediction_binding"] == result["prediction_binding"],
+-            "metrics refer to a different generation")
+-    if not compare.exists():
+-        run("comparisons", ["--metrics", metrics, "--output", compare], "comparison_seconds", cpu=True)
+-    verify_stage(compare)
+-    require(read_json(compare / "summary.json")["data"]["ED_metric_completion"]["sha256"]
+-            == sha(metrics / "completion.json"), "analysis refers to stale metrics")
++
++    for module, folder, flags in (
++        ("independent_metrics", metrics, ["--predictions", generation]),
++        ("comparisons", compare, ["--metrics", metrics]),
++    ):
++        if not (folder / "completion.json").is_file():
++            if folder.exists():
++                folder.rename(local / f"incomplete-{folder.name}")
++            comparison_reserve = phases["comparisons"] if module == "independent_metrics" and not (
++                compare / "completion.json").is_file() else 0
++            run(module, [*flags, "--output", folder], reserve_cpu=comparison_reserve, cpu=True)
++        summary = verify_stage(folder)
++        require(summary["status"] == "PASS", f"CPU stage failed: {module}")
++        if module == "independent_metrics":
++            require(summary["prediction_binding"] == binding and summary["scope"] == "formal"
++                    and summary["users_per_condition"] == 22363 and summary["conditions"] == list(CONDITIONS)
++                    and summary["inputs"]["generation_completion"]["sha256"] == sha(published),
++                    "metrics refer to a different generation")
++        else:
++            require(summary["users"] == 22363 and summary["data"]["ED_metric_completion"]["sha256"]
++                    == sha(metrics / "completion.json"), "analysis refers to stale metrics")
++    if time.monotonic() >= deadline:
++        raise PhaseExit(124, "formal evaluation validation reached the runner deadline")
+     atomically_write_json(done, dict(status="COMPLETE", train=sha(complete),
+-                                    generation=sha(generation / "final" / "completion.json"),
+-                                    metrics=sha(metrics / "completion.json"),
+-                                    comparison={p.name: sha(p) for p in sorted(compare.iterdir()) if p.is_file()},
++                                    generation=sha(published), metrics=sha(metrics / "completion.json"),
++                                    comparison=sha(compare / "completion.json"),
+                                     source_commit=args.source_commit, job_id=os.environ["GRID_JOB_ID"]))
+ 
+ 
+@@ -135,13 +295,18 @@ def main():
+     ap.add_argument("--output", type=Path, required=True)
+     ap.add_argument("--attempt", type=int, required=True)
+     ap.add_argument("--stage", choices=("train", "evaluation"), required=True)
++    ap.add_argument("--budget", required=True, type=json.loads)
+     ap.add_argument("--formal-gate", type=Path)
+     ap.add_argument("--formal-gate-sha256")
+     args = ap.parse_args()
+     require(args.output.is_dir(), "runner did not establish output root")
+     with (args.output / ".pipeline.lock").open("a+") as lock:
+         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+-        pipeline(args)
++        try:
++            pipeline(args)
++        except PhaseExit as error:
++            print(str(error), file=sys.stderr)
++            raise SystemExit(error.code) from error
+ 
+ 
+ if __name__ == "__main__":

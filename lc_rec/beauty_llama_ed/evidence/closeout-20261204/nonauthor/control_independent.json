@@ -1,0 +1,160 @@
+{
+  "budget": {
+    "approved_limits": {
+      "chain_seconds": 396000,
+      "comparison_seconds": 600,
+      "evaluation_job_seconds": 176400,
+      "generation_seconds": 172800,
+      "metrics_seconds": 600,
+      "minimum_free_bytes": 30064771072,
+      "monitor_seconds": 900,
+      "stop_below_bytes": 8589934592,
+      "train_job_seconds": 219600,
+      "train_seconds": 216000
+    },
+    "cumulative_cap_exhaustion_rejected": "formal cumulative budget exhausted or insufficient for remaining phases: evaluation",
+    "first_evaluation": {
+      "cpu_reserve_seconds": 1200,
+      "phase_seconds": {
+        "comparisons": 600,
+        "generate": 172800,
+        "independent_metrics": 600
+      },
+      "prior_attempts": [],
+      "prior_phase_seconds": {
+        "comparisons": 0.0,
+        "generate": 0.0,
+        "independent_metrics": 0.0,
+        "train": 0.0
+      },
+      "prior_stage_wall_seconds": {
+        "evaluation": 0.0,
+        "train": 0.0
+      },
+      "timeout_seconds": 176400
+    },
+    "first_train": {
+      "cpu_reserve_seconds": 0,
+      "phase_seconds": {
+        "train": 216000
+      },
+      "prior_attempts": [],
+      "prior_phase_seconds": {
+        "comparisons": 0.0,
+        "generate": 0.0,
+        "independent_metrics": 0.0,
+        "train": 0.0
+      },
+      "prior_stage_wall_seconds": {
+        "evaluation": 0.0,
+        "train": 0.0
+      },
+      "timeout_seconds": 219600
+    },
+    "retry_evaluation": {
+      "cpu_reserve_seconds": 1175,
+      "phase_seconds": {
+        "comparisons": 600,
+        "generate": 171850,
+        "independent_metrics": 575
+      },
+      "prior_attempts": [
+        {
+          "attempt": 1,
+          "job_id": "letter-beauty-v2-ed-formal-budget-fixture-formal-train-r1",
+          "request_sha256": "491c89d1695dd95d62025fb40e36d8bfc25e53ddf643f0ecf6011bca7415f8db",
+          "stage": "train",
+          "status": "FAILED",
+          "wall_seconds": 3610.2000000476837
+        },
+        {
+          "attempt": 2,
+          "job_id": "letter-beauty-v2-ed-formal-budget-fixture-formal-train-r2",
+          "request_sha256": "51baac79f8448b31dbecc95c7ac0c4eece25038176f6c2d575472128349ca50c",
+          "stage": "train",
+          "status": "SUCCEEDED",
+          "wall_seconds": 100.0
+        },
+        {
+          "attempt": 1,
+          "job_id": "letter-beauty-v2-ed-formal-budget-fixture-formal-evaluation-r1",
+          "request_sha256": "fc7b3cc39182d2b76964d880aaa2d8836e138ae41b39a6af4060ba67404957e3",
+          "stage": "evaluation",
+          "status": "FAILED",
+          "wall_seconds": 1000.0
+        }
+      ],
+      "prior_phase_seconds": {
+        "comparisons": 0.0,
+        "generate": 950.0,
+        "independent_metrics": 25.0,
+        "train": 3699.001
+      },
+      "prior_stage_wall_seconds": {
+        "evaluation": 1000.0,
+        "train": 3710.2000000476837
+      },
+      "timeout_seconds": 175400
+    },
+    "retry_train": {
+      "cpu_reserve_seconds": 0,
+      "phase_seconds": {
+        "train": 212399
+      },
+      "prior_attempts": [
+        {
+          "attempt": 1,
+          "job_id": "letter-beauty-v2-ed-formal-budget-fixture-formal-train-r1",
+          "request_sha256": "491c89d1695dd95d62025fb40e36d8bfc25e53ddf643f0ecf6011bca7415f8db",
+          "stage": "train",
+          "status": "FAILED",
+          "wall_seconds": 3610.2000000476837
+        }
+      ],
+      "prior_phase_seconds": {
+        "comparisons": 0.0,
+        "generate": 0.0,
+        "independent_metrics": 0.0,
+        "train": 3600.001
+      },
+      "prior_stage_wall_seconds": {
+        "evaluation": 0.0,
+        "train": 3610.2000000476837
+      },
+      "timeout_seconds": 215989
+    },
+    "train_after_eval_rejected": "cannot restart training after evaluation was accepted",
+    "unclean_terminal_rejected": "prior attempt identity or terminal process group is unverified: train r1"
+  },
+  "formal_submissions": 0,
+  "gate": {
+    "changed_manifest_research_member": "formal execution gate rejected: new preflight required for changed runtime dependencies: ['lc_rec/beauty_llama_ed/model.py']",
+    "default_pending": {
+      "reason": "implementation/web/formal authorization records are pending",
+      "status": "PENDING"
+    },
+    "historical_receipt_changed": "formal execution gate rejected: original preflight proof bytes differ",
+    "isolated_production_gate_positive": {
+      "formal_output": "/tmp/letter-independent-control-fixture-bbky84j2/entirely-isolated-server/formal-gate-fixture",
+      "gate_sha256": "95d71a29ef1603a7a128804d16fb6eeb8b458f02fcf11c99ea64dfa792076766",
+      "gpu_uuid": "ISOLATED-NO-GPU",
+      "records": {
+        "formal_authorization": "0f03c3d1c44dcc27da825f9ae9256a9cc01ab9eb2eadae95cd305ff87bca0aa0",
+        "implementation_ready": "c99a1820e276bd215a98903687dd1d41b8c1d1d80c039f4ff52d6e216c0a2818",
+        "web_second_review": "eb39c65afdd6ee0c984a89e6dc3817a0ea427c63c181ed2d128f4fd8e76c5837"
+      },
+      "source_commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "source_manifest_sha256": "4181a59f59d80b64b8ee5fd6705a58514a6fb225c0de2444fee02b395bf45cdc",
+      "status": "PASS"
+    },
+    "missing_required_gate": "formal execution gate rejected: implementation/web/formal authorization records are pending",
+    "missing_roles": {
+      "formal_authorization": "formal execution gate rejected: missing external gate record identity",
+      "web_second_review": "formal execution gate rejected: missing external gate record identity"
+    },
+    "tampered_payload": "formal execution gate rejected: snapshot drift: lc_rec/beauty_llama_ed/model.py",
+    "user_did_not_authorize": "formal execution gate rejected: user has not authorized this exact formal chain and review",
+    "wrong_gpu": "formal execution gate rejected: formal gate binding differs",
+    "wrong_review": "formal execution gate rejected: web review has no reviewer or refers to different readiness evidence"
+  }
+}

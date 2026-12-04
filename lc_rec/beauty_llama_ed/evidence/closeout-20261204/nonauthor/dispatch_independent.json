@@ -1,0 +1,88 @@
+{
+  "fixture_only": true,
+  "stage_invocations": [
+    {
+      "module": "train",
+      "argv": [
+        "--scope",
+        "formal",
+        "--source-commit",
+        "shuffle-v2",
+        "--config",
+        "/home/addaswsw/recommend-worktrees/shuffle-v2/lc_rec/beauty_llama_ed/config.json",
+        "--output",
+        "/tmp/ed-nonauthor-dispatch-06de2ty_/valid/training",
+        "--attempt",
+        "1"
+      ],
+      "cpu": false,
+      "timeout": 216000
+    },
+    {
+      "module": "generate",
+      "argv": [
+        "--scope",
+        "formal",
+        "--source-commit",
+        "shuffle-v2",
+        "--config",
+        "/home/addaswsw/recommend-worktrees/shuffle-v2/lc_rec/beauty_llama_ed/config.json",
+        "--training",
+        "/tmp/ed-nonauthor-dispatch-06de2ty_/valid/training",
+        "--output",
+        "/tmp/ed-nonauthor-dispatch-06de2ty_/valid/generation"
+      ],
+      "cpu": false,
+      "timeout": 172800
+    },
+    {
+      "module": "independent_metrics",
+      "argv": [
+        "--predictions",
+        "/tmp/ed-nonauthor-dispatch-06de2ty_/valid/generation",
+        "--output",
+        "/tmp/ed-nonauthor-dispatch-06de2ty_/valid/metrics"
+      ],
+      "cpu": true,
+      "timeout": 600
+    },
+    {
+      "module": "independent_metrics",
+      "argv": [
+        "--predictions",
+        "/tmp/ed-nonauthor-dispatch-06de2ty_/valid/generation",
+        "--output",
+        "/tmp/ed-nonauthor-dispatch-06de2ty_/valid/metrics"
+      ],
+      "cpu": true,
+      "timeout": 550
+    },
+    {
+      "module": "comparisons",
+      "argv": [
+        "--metrics",
+        "/tmp/ed-nonauthor-dispatch-06de2ty_/valid/metrics",
+        "--output",
+        "/tmp/ed-nonauthor-dispatch-06de2ty_/valid/comparison"
+      ],
+      "cpu": true,
+      "timeout": 600
+    }
+  ],
+  "completed_receipt": {
+    "status": "COMPLETE",
+    "train": "a9e3a63ba66dec87186f1ac669581bfe04c8d6374396773cea2f732fd14d611d",
+    "generation": "d8d27f2f20515f1221dd03b65723d773dee05f92c81f97324232825979533b48",
+    "metrics": "ac24a14b98f923cc8a3932afb33ea31ce353114457e1ea6922a69b888b1c3a0d",
+    "comparison": "58c77324825c40d114b0a9a17e925715c2bb3486881a8382242f7537dd013397",
+    "source_commit": "shuffle-v2",
+    "job_id": "letter-beauty-v2-ed-valid-formal-evaluation-r2"
+  },
+  "existing_generation_reused": true,
+  "incomplete_metrics_isolated": true,
+  "result_drift_rejected": "published prediction changed: generation.json",
+  "runner_selection_drift_rejected": "evaluation request lacks its immutable selection",
+  "runner_config_drift_rejected": "formal worker requires its exact frozen snapshot and recipe",
+  "runner_gpu_drift_rejected": "worker differs from the accepted runner request",
+  "formal_submissions": 0
+}

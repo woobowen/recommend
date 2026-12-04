@@ -1,0 +1,26 @@
+Traceback (most recent call last):
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/00693c7b793a5f2e6528159efe1617155bc36e50/lc_rec/beauty_llama_ed/formal_gate.py", line 108, in formal_gate
+    require(gate_path and gate_sha256, "implementation/web/formal authorization records are pending")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/00693c7b793a5f2e6528159efe1617155bc36e50/lc_rec/beauty_history_attention/identity.py", line 86, in require
+    raise ValueError(reason)
+ValueError: implementation/web/formal authorization records are pending
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/00693c7b793a5f2e6528159efe1617155bc36e50/lc_rec/beauty_llama_ed/launch.py", line 138, in <module>
+    main()
+    ~~~~^^
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/00693c7b793a5f2e6528159efe1617155bc36e50/lc_rec/beauty_llama_ed/launch.py", line 120, in main
+    spec = request(args)
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/00693c7b793a5f2e6528159efe1617155bc36e50/lc_rec/beauty_llama_ed/launch.py", line 81, in request
+    gate_status, gate_inputs = formal_gate(ROOT, args.commit, args.formal_gate, args.formal_gate_sha256,
+                               ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                           output=args.output, gpu=args.gpu, required=args.submit, source=source)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/00693c7b793a5f2e6528159efe1617155bc36e50/lc_rec/beauty_llama_ed/formal_gate.py", line 155, in formal_gate
+    raise ValueError(f"formal execution gate rejected: {error}") from error
+ValueError: formal execution gate rejected: implementation/web/formal authorization records are pending
