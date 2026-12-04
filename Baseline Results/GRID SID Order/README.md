@@ -7,7 +7,7 @@
 | GRID 单向 encoder | [运行原件](causal-beauty/formal/) · [有效配置](causal-beauty/formal/run/config.yaml) · [结果](causal-beauty/formal/run/stage_result.json) | [运行原件](causal-instruments/formal/) · [有效配置](causal-instruments/formal/run/config.yaml) · [结果](causal-instruments/formal/run/stage_result.json) |
 | GRID decoder-only | [原报告](../Beauty%20GRID%20Decoder%20Only/README.md) · [结果](../Beauty%20GRID%20Decoder%20Only/formal_v1/run/stage_result.json) | [运行原件](decoder-instruments/formal/) · [有效配置](decoder-instruments/formal/run/config.yaml) · [结果](decoder-instruments/formal/run/stage_result.json) |
 
-[指标表](metrics.md) · [输入资产与四种复现起点](reproduction.md) · [三阶段记录](audit.md)
+[补充实验与 28 项全量结果](Follow-up/README.md) · [指标表](metrics.md) · [输入资产与四种复现起点](reproduction.md) · [三阶段记录](audit.md)
 
 ## 模型与推理协议
 

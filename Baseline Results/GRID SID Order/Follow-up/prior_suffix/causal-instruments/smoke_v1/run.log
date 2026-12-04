@@ -1,0 +1,49 @@
+Seed set to 42
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+HPU available: False, using: 0 HPUs
+Seed set to 2026
+Restoring states from the checkpoint path at /home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_token_causal_encoder_20261130/instruments_formal_v1/run/checkpoints/checkpoint_epoch=000_step=007600.ckpt
+/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/callbacks/model_checkpoint.py:362: The dirpath has changed from '/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_token_causal_encoder_20261130/instruments_formal_v1/run/checkpoints' to '/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_suffix_shuffle_20261202/causal-instruments/smoke_v1/run/checkpoints', therefore `best_model_score`, `kth_best_model_path`, `kth_value`, `last_model_path` and `best_k_models` won't be reloaded. Only `best_model_path` will be reloaded.
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [GPU-ea04ad57-4ee3-8b80-bd96-c2af0228a6e0]
+Loaded model weights from the checkpoint at /home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_token_causal_encoder_20261130/instruments_formal_v1/run/checkpoints/checkpoint_epoch=000_step=007600.ckpt
+WARNING:root:num_workers is set to 0, persistent_workers will be set to False as persistent workers require num_workers > 0
+/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:425: The 'test_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=55` in the `DataLoader` to improve performance.
+Traceback (most recent call last):
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/codex/grid_architecture_delivery_20261203/eval_runtime_v1/eval_suffix.py", line 232, in <module>
+    main()
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/codex/grid_architecture_delivery_20261203/eval_runtime_v1/eval_suffix.py", line 207, in main
+    metrics, = p.trainer.test(p.model, datamodule=p.datamodule, ckpt_path=str(checkpoint))
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/trainer/trainer.py", line 749, in test
+    return call._call_and_handle_interrupt(
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/trainer/call.py", line 47, in _call_and_handle_interrupt
+    return trainer_fn(*args, **kwargs)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/trainer/trainer.py", line 789, in _test_impl
+    results = self._run(model, ckpt_path=ckpt_path)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/trainer/trainer.py", line 982, in _run
+    results = self._run_stage()
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/trainer/trainer.py", line 1019, in _run_stage
+    return self._evaluation_loop.run()
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/loops/utilities.py", line 179, in _decorator
+    return loop_run(self, *args, **kwargs)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/loops/evaluation_loop.py", line 144, in run
+    self._evaluation_step(batch, batch_idx, dataloader_idx, dataloader_iter)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/loops/evaluation_loop.py", line 433, in _evaluation_step
+    output = call._call_strategy_hook(trainer, hook_name, *step_args)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/trainer/call.py", line 323, in _call_strategy_hook
+    output = fn(*args, **kwargs)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/lightning/pytorch/strategies/strategy.py", line 425, in test_step
+    return self.lightning_module.test_step(*args, **kwargs)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_token_causal_encoder_20261130/runtime_v1/source_snapshot/codex/plan_v1_1/protocol.py", line 53, in test_step
+    return self.eval_step(batch, self.test_loss)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_token_causal_encoder_20261130/runtime_v1/source_snapshot/codex/plan_v1_1/protocol.py", line 39, in eval_step
+    _, loss = self.model_step(model_input=inputs, label_data=labels)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_token_causal_encoder_20261130/runtime_v1/source_snapshot/codex/sid_order_launch/sid_order_shuffle_model.py", line 1214, in model_step
+    model_output = self.forward(
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_token_causal_encoder_20261130/runtime_v1/source_snapshot/codex/sid_order_launch/sid_order_shuffle_model.py", line 1119, in forward
+    encoder_output, attention_mask_for_encoder = self.encoder_forward_pass(
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_token_causal_encoder_20261130/runtime_v1/source_snapshot/codex/plan_v1_1/protocol.py", line 64, in encoder_forward_pass
+    return super().encoder_forward_pass(attention_mask=attention_mask, input_ids=input_ids,
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_token_causal_encoder_20261130/runtime_v1/source_snapshot/codex/sid_order_launch/sid_order_shuffle_model.py", line 846, in encoder_forward_pass
+    inputs_embeds_for_encoder = self._shuffle_hierarchical_embeddings(
+TypeError: model_for.<locals>.SuffixShuffle._shuffle_hierarchical_embeddings() got an unexpected keyword argument 'id_embeddings'

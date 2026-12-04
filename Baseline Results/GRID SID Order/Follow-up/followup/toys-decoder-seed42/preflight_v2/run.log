@@ -1,0 +1,43 @@
+Seed set to 42
+Traceback (most recent call last):
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/hydra/_internal/instantiate/_instantiate2.py", line 92, in _call_target
+    return _target_(*args, **kwargs)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_architecture_second_seed_20261203/runtime_v2/reference/decoder/decoder_only.py", line 22, in __init__
+    super().__init__(
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_architecture_second_seed_20261203/runtime_v2/reference/decoder/source_snapshot/codex/plan_v1_1/protocol.py", line 17, in __init__
+    super().__init__(*args, **kwargs)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_architecture_second_seed_20261203/runtime_v2/reference/decoder/source_snapshot/codex/sid_order_launch/sid_order_shuffle_model.py", line 61, in __init__
+    super().__init__(**kwargs)
+TypeError: TransformerBaseModule.__init__() got an unexpected keyword argument 'save_attentions_on_test'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_architecture_second_seed_20261203/runtime_v2/reference/decoder/source_snapshot/src/utils/launcher_utils.py", line 199, in pipeline_launcher
+    raise ex
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_architecture_second_seed_20261203/runtime_v2/reference/decoder/source_snapshot/src/utils/launcher_utils.py", line 192, in pipeline_launcher
+    pipeline_modules: PipelineModules = initialize_pipeline_modules(cfg)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_architecture_second_seed_20261203/runtime_v2/reference/decoder/source_snapshot/src/utils/launcher_utils.py", line 132, in initialize_pipeline_modules
+    model: LightningModule = hydra.utils.instantiate(cfg.model)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/hydra/_internal/instantiate/_instantiate2.py", line 226, in instantiate
+    return instantiate_node(
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/hydra/_internal/instantiate/_instantiate2.py", line 347, in instantiate_node
+    return _call_target(_target_, partial, args, kwargs, full_key)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/site-packages/hydra/_internal/instantiate/_instantiate2.py", line 97, in _call_target
+    raise InstantiationException(msg) from e
+hydra.errors.InstantiationException: Error in call to target 'decoder_only.GridDecoderOnly':
+TypeError("TransformerBaseModule.__init__() got an unexpected keyword argument 'save_attentions_on_test'")
+full_key: model
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_architecture_second_seed_20261203/runtime_v2/train_eval.py", line 267, in <module>
+    main()
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_architecture_second_seed_20261203/runtime_v2/train_eval.py", line 205, in main
+    with pipeline_launcher(cfg) as pipeline:
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/environments/grid/lib/python3.10/contextlib.py", line 135, in __enter__
+    return next(self.gen)
+  File "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_architecture_second_seed_20261203/runtime_v2/reference/decoder/source_snapshot/src/utils/launcher_utils.py", line 202, in pipeline_launcher
+    finalize_loggers(pipeline_modules.trainer)
+UnboundLocalError: local variable 'pipeline_modules' referenced before assignment
