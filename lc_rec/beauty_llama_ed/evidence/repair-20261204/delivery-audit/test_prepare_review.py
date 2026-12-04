@@ -17,7 +17,7 @@ class Packaging(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/'test.pt'
             # A recognizable private-key header crossing the scan boundary.
-            path.write_bytes(b'x'*(1024**2-10)+b'-----BEGIN RSA PRIVATE KEY-----')
+            path.write_bytes(b'x'*(1024**2-10)+b'-----BEGIN RSA ' + b'PRIVATE KEY-----')
             with self.assertRaisesRegex(ValueError, 'possible credential'):
                 check_file(path, path.name)
 
