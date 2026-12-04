@@ -1,0 +1,71 @@
+2026-12-04T10:28:01+00:00
+zwlab-01
+bwwu
+{
+  "equivalence": {
+    "source_commit": "00693c7b793a5f2e6528159efe1617155bc36e50",
+    "source_manifest_sha256": "d138b79c03f424215be46cfe7808cbe0b44e7b1140f8c8a05ca5334806dfe2a5",
+    "prior_commit": "d372569b26a377db598d5e6cdc9b57b195e1ca71",
+    "prior_manifest_sha256": "7b1bebb70b6068ddfe02b01cde617c867760cfcbc7f87e5c1d522ab0401a803a",
+    "prior_generation_sha256": "55a5eff8f135b4ac1e507f1eac1cb902c5f8433aaceedf4abdcad9547ba90acf",
+    "prior_completion_sha256": "cf290bf4026590c4be94f3efd079aab5b60e52d6bad4d8ef2f26236e48abff7a",
+    "proof_method": "reuse-identical-research-payload",
+    "changed_control_files": [
+      "lc_rec/beauty_llama_ed/FORMAL.md",
+      "lc_rec/beauty_llama_ed/README.md",
+      "lc_rec/beauty_llama_ed/chain.py",
+      "lc_rec/beauty_llama_ed/formal_budget.py",
+      "lc_rec/beauty_llama_ed/formal_gate.py",
+      "lc_rec/beauty_llama_ed/formal_limits.json",
+      "lc_rec/beauty_llama_ed/launch.py",
+      "lc_rec/beauty_llama_ed/method_basis.md",
+      "lc_rec/beauty_llama_ed/pipeline.py"
+    ],
+    "equal_other_members": 322,
+    "prior_assignment_users": 12
+  },
+  "runner": {
+    "hostname": "zwlab-01",
+    "uid": 1005,
+    "user": "bwwu",
+    "namespace": "sid-extensions-p0/new-server",
+    "job_root": "/home/bwwu/grid-audits/sid-extensions-p0/jobs"
+  },
+  "resources": {
+    "gpu": [
+      "1",
+      "GPU-59cac3bd-3645-668b-79c8-839e0d878893",
+      "NVIDIA GeForce RTX 4090",
+      "24564",
+      "1",
+      "0"
+    ],
+    "compute": [],
+    "disk_free_bytes": 2415674597376,
+    "scheduler_commands": []
+  }
+}
+/data/bwwu/envs/letter-20261110/bin/python 3.10.22 (main, Oct  1 2026, 20:14:04) [GCC 14.3.0]
+{'torch': '2.6.0', 'transformers': '4.31.0', 'bitsandbytes': '0.45.5', 'accelerate': '0.21.0', 'safetensors': '0.3.3'}
+dr-x------ bwwu /data/bwwu/lc-rec/beauty-llama-ed-20261203/releases/00693c7b793a5f2e6528159efe1617155bc36e50
+lrwxrwxrwx bwwu /data/bwwu/envs/letter-20261110/bin/python
+index, name, uuid, pci.bus_id, memory.used [MiB], memory.total [MiB], utilization.gpu [%]
+0, NVIDIA GeForce RTX 4090, GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae, 00000000:3B:00.0, 20638 MiB, 24564 MiB, 0 %
+1, NVIDIA GeForce RTX 4090, GPU-59cac3bd-3645-668b-79c8-839e0d878893, 00000000:86:00.0, 1 MiB, 24564 MiB, 0 %
+gpu_uuid, pid, process_name, used_gpu_memory [MiB]
+GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae, 3304681, VLLM::EngineCore, 20628 MiB
+Filesystem                   1B-blocks          Used     Available Use% Mounted on
+/dev/mapper/vg0-lv--data 7937302376448 5441595383808 2415674597376  70% /data
+/dev/nvme0n1p3            913593581568  322022834176  545087217664  38% /
+usage: python3 -m lc_rec.beauty_llama_ed.chain start [-h] --output OUTPUT
+                                                     --commit COMMIT --gpu GPU
+                                                     --formal-gate FORMAL_GATE
+                                                     --formal-gate-sha256 FORMAL_GATE_SHA256
+
+options:
+  -h, --help            show this help message and exit
+  --output OUTPUT
+  --commit COMMIT
+  --gpu GPU
+  --formal-gate FORMAL_GATE
+  --formal-gate-sha256 FORMAL_GATE_SHA256

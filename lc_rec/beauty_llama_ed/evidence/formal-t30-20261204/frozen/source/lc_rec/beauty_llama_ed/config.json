@@ -1,0 +1,38 @@
+{
+  "experiment": "LETTER-Beauty-LLaMA-ED",
+  "base_config": "lc_rec/beauty_history_attention/config_causal.json",
+  "vendor": "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec",
+  "model": "/data/bwwu/lc-rec/assets/llama-7b/4782ad278652c7c71b72204d462d6d01eaaf7549",
+  "data_root": "/home/bwwu/grid-audits/sid-extensions-p0/transfers/letter-a0-beauty-author-8d0154e28de3",
+  "evaluation_config": "lc_rec/shuffle_v2/a0_beauty_letter_aprime.json",
+  "cross_layers": [
+    7,
+    15,
+    23,
+    31
+  ],
+  "cross_width": 512,
+  "cross_seed": 314159,
+  "train_precision": "int8 backbone; BF16 autocast, FP32 trainable parameters/AdamW",
+  "inference_precision": "BF16 stored base and per-valid-source encoder; FP32 decoder and cross math; TF32 off",
+  "preflight": {
+    "epochs": 2,
+    "microbatches_per_epoch": 20,
+    "validation_rows": 32,
+    "recovery_probe_microbatches": 4,
+    "users": 12,
+    "chunk_users": 3,
+    "train_first_timeout_seconds": 1500,
+    "train_second_timeout_seconds": 1500,
+    "generation_timeout_seconds_each": 1200,
+    "minimum_free_bytes": 21474836480
+  },
+  "formal": {
+    "chunk_users": 32,
+    "train_seconds": null,
+    "generation_seconds": null,
+    "metrics_seconds": null,
+    "chain_seconds": null,
+    "minimum_free_bytes": null
+  }
+}
