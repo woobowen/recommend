@@ -17,6 +17,7 @@ from lc_rec.beauty_history_attention.prediction_store import (
 )
 from lc_rec.shuffle_v2.core import canonical_sha256
 from .data import Data
+from .inference import StableInference
 from .state import build, digest, digests, load_exact
 from .train import event, memory
 from .train_config import CONFIG, config_at
@@ -56,7 +57,7 @@ def beam(model, source_ids, source_mask, sid_positions, *, use_cache=True):
         masks = source_mask.index_select(0, owners)
         encoded_beams = encoded.index_select(0, owners)
         projected = ({k: tuple(x.index_select(0, owners) for x in kv)
-                      for k, kv in model.project_memory(encoded).items()} if use_cache else None)
+                      for k, kv in model.project_memory(encoded).items()})
         prefix = torch.ones((samples * BEAMS, 1), device=device, dtype=torch.long)
         scores = torch.full((samples, BEAMS), -1e9, device=device)
         scores[:, 0] = 0.
@@ -97,7 +98,7 @@ def beam(model, source_ids, source_mask, sid_positions, *, use_cache=True):
                          actual_source_ids=source_ids.cpu().tolist(),
                          actual_source_masks=source_mask.long().cpu().tolist(),
                          actual_source_positions=(source_mask.long().cumsum(1)-1).clamp_min(0).cpu().tolist(),
-                         cross_cache=use_cache, self_cache=use_cache, ancestry=ancestry,
+                         cross_cache=True, self_cache=use_cache, ancestry=ancestry,
                          temperature_in_beam_search=None, length_denominator=5)
 
 
@@ -151,47 +152,16 @@ def visibility_probe(model, sources, data):
 
 @torch.no_grad()
 def generation_probe(model, sources, data):
-    right = padded(sources)
-    left = padded(sources, left=True)
-    def run(batch, cache=True):
-        return beam(model, *batch, data.positions, use_cache=cache)[0]
-    combined = run(right)
-    variants = {"no_cache": run(right, False), "left_padding": run(left),
-                "single": [run(padded([source]))[0] for source in sources]}
-
-    checks = {}
-    for kind, variant in variants.items():
-        comparisons = []
-        for before, after in zip(combined, variant, strict=True):
-            a = {tuple(ids): score for ids, score in before}
-            b = {tuple(ids): score for ids, score in after}
-            common = set(a) & set(b)
-            require(len(common) >= 18, f"beam cohort divergence: {kind}")
-            drift = max(abs(a[k] - b[k]) for k in common)
-            require(drift <= .06, f"beam score divergence: {kind}")
-            # Near ties can change beam retention, so check divergence against
-            # the final boundary and record the actual raw scores for review.
-            comparisons.append(dict(common=len(common), max_abs_score_drift=drift,
-                                    same_order=list(a) == list(b),
-                                    baseline_last_gap=before[-2][1] - before[-1][1],
-                                    alternative_last_gap=after[-2][1] - after[-1][1],
-                                    baseline=before, alternative=after))
-        checks[kind] = comparisons
-    teacher_scores = []
-    for i, pairs in enumerate(combined):
-        targets = right[0].new_tensor([ids for ids, _ in pairs])
-        decoder = torch.cat((torch.ones_like(targets[:, :1]), targets[:, :4]), 1)
-        with torch.autocast("cuda", torch.bfloat16):
-            enc = model.encode(right[0][i:i+1], right[1][i:i+1])
-            logits, _ = model.decode(decoder, enc.expand(BEAMS, -1, -1), right[1][i:i+1].expand(BEAMS, -1))
-        manual = logits.double().log_softmax(-1).gather(-1, targets[..., None]).squeeze(-1).sum(1) / 5
-        expected = manual.new_tensor([score for _, score in pairs])
-        error = float((manual-expected).abs().max())
-        require(error <= .06, "teacher-forced path score disagrees with beam scores")
-        teacher_scores.append(dict(independent_scores=manual.tolist(), cached_scores=expected.tolist(), max_abs=error))
-    return dict(paths=checks, teacher_scoring=teacher_scores,
-                tolerances=dict(minimum_candidate_intersection=18, maximum_absolute_score_error=.06),
-                memory=memory("batched_cache_probe"))
+    # Technical smoke only. Full independent reference/held-out audit is a
+    # separate required receipt; candidate-overlap heuristics are retired.
+    from .numerical_audit import compare_prefix
+    records = []
+    for source in sources:
+        ids, mask = padded([source])
+        generated, _ = beam(model, ids, mask, data.positions)
+        target = ids.new_tensor([tokens for tokens, score in generated[0]])
+        records.append(compare_prefix(model, ids, mask, target, reference=True))
+    return dict(fixed_prefix=records, policy="numerical_policy.json; no overlap acceptance heuristic")
 
 
 def main():
@@ -237,6 +207,8 @@ def main():
     runtime = dict(num_beams=BEAMS, decoder_start=1, forced_eos_at=4, eos=2, pad=0,
                    score="sum log_softmax over full vocab incl EOS / len(BOS+4SID), stable descending",
                    do_sample=False, use_cache=True, keep_cross_once_per_source=True,
+                   arithmetic="FP32 decoder from BF16 base numerical values; per-valid-source BF16 encoder",
+                   self_attention_backend="MATH", tf32=False, production_source_batch=1,
                    torch=torch.__version__, gpu=os.environ["CUDA_VISIBLE_DEVICES"])
 
     def validate(row, idx, mode):
@@ -263,6 +235,7 @@ def main():
                              for name, value in payload["trainable"].items()}, "strict inference reload changed values")
         del payload
         model.eval()
+        model = StableInference(model)
         store.note(dict(load_seconds=time.monotonic()-tick, strict_trainable_sha256=restored,
                         model=model_identity, resumed_after_chunks=len(prior), runtime=runtime))
         timings = defaultdict(list)

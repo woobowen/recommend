@@ -14,6 +14,8 @@ from lc_rec.beauty_history_attention.formal import resources
 from lc_rec.beauty_history_attention.identity import require, sha
 from lc_rec.beauty_history_attention.prediction_store import atomically_write_json, read_json, verify_final
 
+from .formal_gate import formal_gate
+
 PACKAGE = "lc_rec.beauty_llama_ed"
 HERE = Path(__file__).resolve().parent
 GIB = 1024**3
@@ -65,6 +67,8 @@ def start_phase(module, phase_args, timeout, reserve, folder, *, cpu=False):
 def pipeline(args):
     require(args.scope == "formal" and os.environ.get("BEAUTY_ED_SCOPE") == "formal"
             and os.environ.get("GRID_JOB_ID"), "formal worker requires an explicit formal runner request")
+    formal_gate(HERE.parents[1], args.source_commit, args.formal_gate,
+                args.formal_gate_sha256, required=True)
     budgets = read_json(HERE / "formal_limits.json")
     require(budgets[args.stage + "_job_seconds"] <= 96*3600, "runner hard bound")
     card = resources(os.environ["CUDA_VISIBLE_DEVICES"])
@@ -131,6 +135,8 @@ def main():
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--attempt", type=int, required=True)
     ap.add_argument("--stage", choices=("train", "evaluation"), required=True)
+    ap.add_argument("--formal-gate", type=Path)
+    ap.add_argument("--formal-gate-sha256")
     args = ap.parse_args()
     require(args.output.is_dir(), "runner did not establish output root")
     with (args.output / ".pipeline.lock").open("a+") as lock:

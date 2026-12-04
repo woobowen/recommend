@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sys
 
 from lc_rec.beauty_history_attention.formal import (
     GPU_IDS, PYTHON, RUNNER, RUNNER_JOBS, check_runner, resources, runner,
@@ -14,6 +15,7 @@ from lc_rec.beauty_history_attention.formal import (
 from lc_rec.beauty_history_attention.identity import require, sha
 from lc_rec.beauty_history_attention.prediction_store import atomically_write_json, read_json
 from .train_config import config_at
+from .formal_gate import formal_gate
 
 PACKAGE = "lc_rec.beauty_llama_ed"
 ROOT = Path(__file__).resolve().parents[2]
@@ -97,9 +99,15 @@ def request(args):
                 "formal entry has no frozen measured budget")
         total = limits[args.stage + "_job_seconds"]
         require(total <= 96 * 3600, "stage exceeds runner maximum")
+        gate_status, gate_inputs = formal_gate(ROOT, args.commit, args.formal_gate,
+                                                   args.formal_gate_sha256, required=args.submit)
+        files.update(gate_inputs)
+        print(json.dumps({"formal_execution_gate": gate_status}), file=sys.stderr)
         timeout = remaining_formal_budget(args.output, args.stage, args.attempt, total)
         module = "pipeline"
         opts = [*common, "--output", str(args.output), "--attempt", str(args.attempt), "--stage", args.stage]
+        if args.formal_gate:
+            opts += ["--formal-gate", str(args.formal_gate), "--formal-gate-sha256", args.formal_gate_sha256]
     limit = config["preflight"]["minimum_free_bytes"] if args.scope == "preflight" else limits["minimum_free_bytes"]
     require(shutil.disk_usage(args.output.parent).free >= limit, "insufficient disk reserve")
     phase = args.phase + ("-" + args.stage if args.phase == "formal" else "")
@@ -122,6 +130,8 @@ def main():
     ap.add_argument("--stage", choices=("train", "evaluation"))
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--assignment", type=Path)
+    ap.add_argument("--formal-gate", type=Path)
+    ap.add_argument("--formal-gate-sha256")
     ap.add_argument("--submit", action="store_true")
     args = ap.parse_args()
     require(args.attempt >= 1, "attempt must be positive")

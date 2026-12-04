@@ -14,7 +14,7 @@ from transformers import get_cosine_schedule_with_warmup
 
 from lc_rec.beauty_history_attention.identity import require, sha
 from lc_rec.beauty_history_attention.prediction_store import atomically_write_json
-from .data import Data
+from .data import Data, pack
 from .state import atomic_save, build, cpu_state, digest, digests, load_exact, restore_rng, rng, trainable_state
 
 from .train_config import CONFIG, config_at
@@ -67,7 +67,12 @@ def validate(model, data, limit):
     weighted, true_rows, counts = [], 0, []
     with torch.autocast("cuda", torch.bfloat16):
         for count, batch in data.valid_batches(limit):
-            loss, _ = model(**gpu_batch(batch))
+            _, logits = model(**gpu_batch(batch))
+            # Keep the fixed eight-row execution shape, exclude duplicated tail
+            # filler rows from the genuine validation-token denominator.
+            labels = batch["labels"][:count].to(logits.device)
+            loss = torch.nn.functional.cross_entropy(
+                (logits[:count] / model.temperature).flatten(0, 1), labels.flatten())
             require(bool(torch.isfinite(loss)), "nonfinite validation loss")
             weighted.append(float(loss) * count)
             true_rows += count
@@ -121,6 +126,25 @@ def checkpoint_state(model, optim, scheduler, *, binding, cursor, best, validati
                 scheduler=scheduler.state_dict(), random=rng(), pending=pending)
 
 
+def exact_tree(left, right, path="state"):
+    """Verify every restored optimizer, scheduler and RNG entry, including tensors."""
+    if isinstance(left, torch.Tensor):
+        require(isinstance(right, torch.Tensor) and left.dtype == right.dtype
+                and torch.equal(left.cpu(), right.cpu()), f"restored tensor differs: {path}")
+    elif isinstance(left, dict):
+        require(left.keys() == right.keys(), f"restored mapping differs: {path}")
+        for key in left:
+            exact_tree(left[key], right[key], f"{path}.{key}")
+    elif isinstance(left, (tuple, list)):
+        require(type(left) is type(right) and len(left) == len(right), f"restored sequence differs: {path}")
+        for i, (a, b) in enumerate(zip(left, right, strict=True)):
+            exact_tree(a, b, f"{path}.{i}")
+    elif hasattr(left, "dtype") and hasattr(left, "shape"):
+        require((left == right).all(), f"restored array differs: {path}")
+    else:
+        require(left == right, f"restored scalar differs: {path}")
+
+
 def restore(path, model, optim, scheduler, binding):
     state = torch.load(path, map_location="cpu", weights_only=False)
     require(state["schema"] == 1 and state["binding"] == binding, "checkpoint binding drift")
@@ -141,7 +165,13 @@ def restore(path, model, optim, scheduler, binding):
             "strict model values not restored")
     require(all(digest(value) == digest(named[n].grad) for n, value in state["pending"].items()),
             "strict gradient values not restored")
+    exact_tree(state["optimizer"], optim.state_dict(), "optimizer")
+    exact_tree(state["scheduler"], scheduler.state_dict(), "scheduler")
     restore_rng(state["random"])
+    exact_tree(state["random"], rng(), "RNG")
+    event("exact_restoration_audit", trainable_tensors=len(named),
+          pending_tensors=len(state["pending"]), optimizer_entries=len(state["optimizer"]["state"]),
+          scheduler_and_rng="all entries exact")
     return cursor, state["best"], state["validation"]
 
 
@@ -217,6 +247,22 @@ def main():
             require(abs(float(reference) - float(first_loss)) < 4e-6, "independent target CE mismatch")
         event("loss_audit", loss=float(first_loss), independent_loss=float(reference),
               labels=first["labels"].cpu().tolist(), decoder_ids=first["decoder_ids"].cpu().tolist())
+        # Actual final validation microbatch: six genuine rows, two fixed fillers.
+        tail_count = len(data.valid) % 8
+        if tail_count:
+            tail_rows = [data.valid[i] for i in range(len(data.valid)-tail_count, len(data.valid))]
+            tail_rows += [data.valid[i] for i in range(8-tail_count)]
+            tail = gpu_batch(pack(data.legacy(tail_rows), data.positions))
+            with torch.no_grad(), torch.autocast("cuda", torch.bfloat16):
+                _, tail_logits = model(**tail)
+            actual = torch.nn.functional.cross_entropy(
+                (tail_logits[:tail_count]/model.temperature).flatten(0, 1), tail["labels"][:tail_count].flatten())
+            independent = -(tail_logits[:tail_count].double()/model.temperature).log_softmax(-1).gather(
+                -1, tail["labels"][:tail_count, :, None]).mean()
+            require(abs(float(actual)-float(independent)) < 4e-6, "genuine tail validation CE mismatch")
+            event("validation_tail_audit", actual_row_indices=list(range(len(data.valid)-tail_count, len(data.valid))),
+                  genuine_rows=tail_count, filler_rows=8-tail_count, loss=float(actual),
+                  independent=float(independent), labels=tail["labels"].cpu().tolist())
         initial_frozen = digests(model, trainable=False)
         initial_trainable = digests(model, trainable=True)
     trace = []
