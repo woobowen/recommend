@@ -63,7 +63,7 @@ def reference_full_fp32(base, ids, memory, mask):
                 state = base.cross[key](state, memory.float(), source_bias)
         with upcast_current_values(model.norm):
             state = model.norm(state)
-        return model.lm_head(state).float()
+        return base.backbone.lm_head(state).float()
 
 
 @torch.no_grad()

@@ -111,8 +111,28 @@ def audit(model, data, output, cohort='heldout'):
         require(torch.equal(right[i, right_mask[i]], left[i, left_mask[i]]), 'padding changes valid memory')
         one = model.encode(*padded([sources[i]]))
         require(torch.equal(one[0], right[i, right_mask[i]]), 'batch shape changes canonical memory')
+    # Decoder shape checks keep prefix and memory values fixed. Left/right
+    # memory padding changes only placement of masked columns, not valid data.
+    targets = right_ids.new_tensor([[slot[(lane*17+step) % len(slot)] for step, slot in enumerate(data.positions)]
+                                   for lane in range(20)])
+    decoder = torch.cat((torch.ones_like(targets[:, :1]), targets), 1)
+    def decode_memory(mem, valid):
+        return model.decode(decoder, mem.expand(20,-1,-1), valid.expand(20,-1))[0]
+    single_logits = [decode_memory(model.encode(*padded([sources[i]])), padded([sources[i]])[1]) for i in range(2)]
+    mixed_mem = right.repeat_interleave(20,0)
+    mixed_mask = right_mask.repeat_interleave(20,0)
+    mixed_logits = model.decode(decoder.repeat(2,1),mixed_mem,mixed_mask)[0]
+    shape_checks = []
+    for i in range(2):
+        basep = single_logits[i].double().log_softmax(-1)
+        for kind, logits in (("mixed", mixed_logits[i*20:(i+1)*20]),
+                             ("left",decode_memory(left[i:i+1],left_mask[i:i+1])),
+                             ("right",decode_memory(right[i:i+1],right_mask[i:i+1]))):
+            diff = errors(basep,logits.double().log_softmax(-1))
+            require(diff['max_abs'] <= POLICY['absolute_logprob_budget'], 'decoder batch/padding probability error')
+            shape_checks.append(dict(user=users[i], variant=kind, logprob=diff))
     summary = dict(status='PASS', cohort=cohort, users=users, conditions=POLICY['conditions'],
-                   policy=POLICY, visibility=visibility, results=results, elapsed=time.monotonic()-tick,
+                   policy=POLICY, visibility=visibility, decoder_shapes=shape_checks, results=results, elapsed=time.monotonic()-tick,
                    peak_allocated=torch.cuda.max_memory_allocated(), peak_reserved=torch.cuda.max_memory_reserved())
     atomically_write_json(output/'summary.json', summary)
     print(json.dumps({k:v for k,v in summary.items() if k != 'results'}), flush=True)

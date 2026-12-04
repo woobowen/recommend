@@ -250,6 +250,8 @@ def main():
         # Actual final validation microbatch: six genuine rows, two fixed fillers.
         tail_count = len(data.valid) % 8
         if tail_count:
+            tail_rng = rng()
+            model.eval()
             tail_rows = [data.valid[i] for i in range(len(data.valid)-tail_count, len(data.valid))]
             tail_rows += [data.valid[i] for i in range(8-tail_count)]
             tail = gpu_batch(pack(data.legacy(tail_rows), data.positions))
@@ -263,6 +265,8 @@ def main():
             event("validation_tail_audit", actual_row_indices=list(range(len(data.valid)-tail_count, len(data.valid))),
                   genuine_rows=tail_count, filler_rows=8-tail_count, loss=float(actual),
                   independent=float(independent), labels=tail["labels"].cpu().tolist())
+            model.train()
+            restore_rng(tail_rng)
         initial_frozen = digests(model, trainable=False)
         initial_trainable = digests(model, trainable=True)
     trace = []
