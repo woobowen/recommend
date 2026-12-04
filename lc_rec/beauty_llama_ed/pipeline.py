@@ -180,6 +180,9 @@ def runner_deadline(args):
         selection = args.output / "training/complete.json"
         require(inputs.get(str(selection)) == sha(selection), "evaluation request lacks its immutable selection")
     require(spec["job_id"] == accepted["job_id"] == identifier
+            and spec["capture_version"] == args.source_commit and spec["cwd"] == str(HERE.parents[1])
+            and spec["env"]["BEAUTY_ED_SCOPE"] == args.scope
+            and spec["env"]["CUDA_VISIBLE_DEVICES"] == os.environ["CUDA_VISIBLE_DEVICES"]
             and spec["argv"][:4] == [sys.executable, "-B", "-m", PACKAGE + ".pipeline"]
             and spec["argv"][4:] == sys.argv[1:]
             and spec["timeout_seconds"] == args.budget["timeout_seconds"] and accepted["status"] == "RUNNING",
@@ -191,8 +194,9 @@ def runner_deadline(args):
 
 
 def pipeline(args):
-    require(args.scope == "formal" and os.environ.get("BEAUTY_ED_SCOPE") == "formal",
-            "formal worker requires a formal runner request")
+    require(args.scope == "formal" and os.environ.get("BEAUTY_ED_SCOPE") == "formal"
+            and args.config == HERE / "config.json" and args.source_commit == HERE.parents[1].name
+            and Path.cwd() == HERE.parents[1], "formal worker requires its exact frozen snapshot and recipe")
     deadline = runner_deadline(args)
     formal_gate(HERE.parents[1], args.source_commit, args.formal_gate, args.formal_gate_sha256,
                 output=args.output, gpu=os.environ["CUDA_VISIBLE_DEVICES"], required=True)
