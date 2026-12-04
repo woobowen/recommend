@@ -11,7 +11,7 @@ from lc_rec.beauty_history_attention.formal import REPLAY
 from lc_rec.beauty_history_attention.identity import require, sha
 from lc_rec.beauty_history_attention.prediction_store import atomically_write_json, read_json
 from .data import Data
-from .inference import StableInference
+from .inference import FixedPrefixInference
 from .state import build, load_exact
 from .train_config import CONFIG, config_at
 from .tools.reference_native_fp32 import reference_full_fp32
@@ -35,14 +35,14 @@ def compare_prefix(model, ids, mask, targets, *, reference=False):
     full, _ = model.decode(decoder, mem, masks, projected=projected)
     repeat, _ = model.decode(decoder, mem, masks, projected=projected)
     require(torch.equal(full, repeat), 'same-shape repeated inference differs')
-    past, parts = None, []
+    # Five physical decoder positions on every production step. Changing or
+    # zeroing causally future slots must leave all preceding outputs exact.
+    future = []
     for step in range(5):
-        logits, past = model.decode(decoder[:, step:step+1], mem, masks, past=past,
-                                    projected=projected, cache=True)
-        require(all(k.shape[2] == step+1 and v.shape[2] == step+1 for k, v in past), 'cache length')
-        parts.append(logits)
-    cached = torch.cat(parts, 1)
-    candidates = dict(cached=cached)
+        short,_ = model.decode(decoder[:,:step+1], mem, masks, projected=projected)
+        require(torch.equal(full[:,:step+1],short), 'future padding changes earlier logits')
+        future.append(dict(step=step, max_abs=0.0))
+    candidates = {}
     pointers = {n: (p.data_ptr(), p.dtype) for n, p in model.base.named_parameters()}
     if reference:
         candidates['native_hf_fp32'] = reference_full_fp32(model.base, decoder, mem, masks)
@@ -63,7 +63,7 @@ def compare_prefix(model, ids, mask, targets, *, reference=False):
     return dict(status='PASS', comparison=output, source_length=int(mask.sum()),
                 decoder_ids=decoder.cpu().tolist(), target_ids=targets.cpu().tolist(),
                 per_token_full_logprob=logp.gather(-1, targets[..., None]).squeeze(-1).cpu().tolist(),
-                per_token_cached_logprob=cached.double().log_softmax(-1).gather(-1, targets[..., None]).squeeze(-1).cpu().tolist())
+                fixed_future_padding=future, retired_decoder_self_cache=True)
 
 @torch.no_grad()
 def audit(model, data, output, cohort='heldout'):
@@ -91,11 +91,11 @@ def audit(model, data, output, cohort='heldout'):
                 a, _ = beam(model, ids, mask, data.positions)
                 b, _ = beam(model, ids, mask, data.positions, use_cache=False)
                 require([[x[0] for x in group] for group in a] == [[x[0] for x in group] for group in b],
-                        'free beam identities differ; pruning boundary analysis is required')
+                        'same fixed production beam repeated differently')
                 score_error = max(abs(x[1]-y[1]) for x, y in zip(a[0], b[0], strict=True))
                 require(score_error <= POLICY['absolute_logprob_budget'], 'free beam score error')
                 comparison['free_beam'] = dict(all_ids_and_order_equal=True, max_score_error=score_error,
-                                                cached=a, full_prefix=b)
+                                                repeat_a=a, repeat_b=b)
                 native = audit_beam(model, ids, mask, data.positions, output/f'native-{idx}-{mode}')
                 comparison['native_beam'] = dict(status=native['status'], max_score_error=native['max_score_error'])
             comparison.update(user=idx, condition=mode)
@@ -157,7 +157,7 @@ def main():
     load_exact(base, payload['trainable'])
     del payload
     base.eval()
-    audit(StableInference(base), data, args.output, args.cohort)
+    audit(FixedPrefixInference(base), data, args.output, args.cohort)
 
 if __name__ == '__main__':
     main()

@@ -17,7 +17,7 @@ from lc_rec.beauty_history_attention.prediction_store import (
 )
 from lc_rec.shuffle_v2.core import canonical_sha256
 from .data import Data
-from .inference import StableInference
+from .inference import FixedPrefixInference
 from .state import build, digest, digests, load_exact
 from .train import event, memory
 from .train_config import CONFIG, config_at
@@ -42,13 +42,16 @@ def reorder_self(past, parents):
 
 
 @torch.no_grad()
-def beam(model, source_ids, source_mask, sid_positions, *, use_cache=True):
+def beam(model, source_ids, source_mask, sid_positions, *, use_cache=None):
     """HF 4.31's fixed-depth beam scoring, with forced EOS at target position 4.
 
     At the four SID steps only non-EOS entries can be finite, so native scorer
     takes the first 20 of the top 40. At EOS the 20 finite continuations become
     the final hypotheses and the lower, masked entries are discarded.
     """
+    if use_cache is None:
+        use_cache = getattr(model, "supports_self_cache", True)
+    require(not use_cache or getattr(model, "supports_self_cache", True), "retired decoder self-cache requested")
     samples = source_ids.shape[0]
     device = source_ids.device
     with torch.autocast(device.type, torch.bfloat16):
@@ -206,9 +209,9 @@ def main():
                    common_source_sha256=common_sources)
     runtime = dict(num_beams=BEAMS, decoder_start=1, forced_eos_at=4, eos=2, pad=0,
                    score="sum log_softmax over full vocab incl EOS / len(BOS+4SID), stable descending",
-                   do_sample=False, use_cache=True, keep_cross_once_per_source=True,
+                   do_sample=False, use_cache=False, keep_cross_once_per_source=True,
                    arithmetic="FP32 decoder from BF16 base numerical values; per-valid-source BF16 encoder",
-                   self_attention_backend="MATH", tf32=False, production_source_batch=1,
+                   self_attention_backend="explicit FP32 HF4.31 equations", tf32=False, production_source_batch=1,
                    torch=torch.__version__, gpu=os.environ["CUDA_VISIBLE_DEVICES"])
 
     def validate(row, idx, mode):
@@ -235,7 +238,7 @@ def main():
                              for name, value in payload["trainable"].items()}, "strict inference reload changed values")
         del payload
         model.eval()
-        model = StableInference(model)
+        model = FixedPrefixInference(model)
         store.note(dict(load_seconds=time.monotonic()-tick, strict_trainable_sha256=restored,
                         model=model_identity, resumed_after_chunks=len(prior), runtime=runtime))
         timings = defaultdict(list)

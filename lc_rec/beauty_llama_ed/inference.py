@@ -3,6 +3,7 @@
 No extra parameters or second persistent base. Only one projection matrix is
 temporarily upcast. Training retains the existing int8/BF16 execution.
 """
+import math
 import torch
 from torch.nn import functional as F
 from torch.nn.attention import SDPBackend, sdpa_kernel
@@ -80,7 +81,7 @@ class StableInference:
                     v = torch.cat((past[i][1], v), 2)
                 if cache:
                     saved.append((k, v))
-                attention = F.scaled_dot_product_attention(q, k, v, attn_mask=bias, dropout_p=0.)
+                attention = torch.softmax((q @ k.transpose(-2,-1)) / math.sqrt(att.head_dim) + bias, dim=-1) @ v
                 state = state + linear(att.o_proj, attention.transpose(1, 2).reshape(b, qlen, -1))
                 hidden = norm(layer.post_attention_layernorm, state)
                 mlp = layer.mlp
@@ -93,3 +94,35 @@ class StableInference:
                     out = F.scaled_dot_product_attention(q, k, v, attn_mask=source_bias, dropout_p=0.)
                     state = state + linear(cross.output, out.transpose(1, 2).flatten(2))
             return linear(self.base.backbone.lm_head, norm(model.norm, state)), tuple(saved) if cache else None
+
+
+class FixedPrefixInference(StableInference):
+    """Accepted candidate: five decoder positions; no decoder self-cache.
+
+    Canonical 20-lane groups and valid memory columns give every supported
+    source the same arithmetic shape under batching or source padding. Smaller
+    semantic probes use independent one-lane groups. Future slots are causal.
+    """
+    supports_self_cache = False
+
+    @torch.no_grad()
+    def decode(self, decoder_ids, memory, source_mask, *, past=None, projected=None, cache=False):
+        require(not cache and past is None, "decoder self-cache is retired; use fixed-prefix inference")
+        b, length = decoder_ids.shape
+        require(1 <= length <= 5, "decoder prefix outside four SID plus EOS task")
+        full = F.pad(decoder_ids, (0,5-length), value=0)
+        group = 20 if b % 20 == 0 else 1
+        outputs = []
+        for start in range(0,b,group):
+            end = start+group
+            mask = source_mask[start:end]
+            require(torch.equal(mask,mask[:1].expand_as(mask)), "canonical decoder group spans different source masks")
+            valid = mask[0]
+            mem = memory[start:end,valid].contiguous()
+            kv = None if projected is None else {
+                name: tuple(t[start:end,:,valid].contiguous() for t in entries)
+                for name, entries in projected.items()}
+            logits,_ = super().decode(full[start:end].contiguous(), mem, torch.ones_like(mask[:,valid]),
+                                      projected=kv, cache=False)
+            outputs.append(logits[:,:length])
+        return torch.cat(outputs,0), None
