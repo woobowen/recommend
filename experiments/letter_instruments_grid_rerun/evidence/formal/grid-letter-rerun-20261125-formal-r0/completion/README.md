@@ -70,3 +70,9 @@ checkpoint 文件 `checkpoints/checkpoint_epoch=000_step=005700.ckpt`，SHA-256 
 - 非作者复核 PASS，覆盖原作业收尾、最终选模、三条件全量候选、两种扰动及三类排序指标。 [独立审核](independent/NONAUTHOR_REVIEW.md)
 - 本轮取证修正 1 次。终态 runner export 的客户端 120 秒超时，原服务器压缩继续并生成正式归档。沿该次导出的 manifest 只读选择需要的新原件传输，原先已交付的量化／SID／绑定小件在 WSL 用终态字节数及 SHA 校验后复用。重新读回已关闭的服务器归档文件身份。与启动时 checkpoint 只读取证的修正合计 2/3 轮。正式计算重试为 0，仍是原 attempt，无需额外计算。
 - GitHub 保存可直接审读的原阶段回执、有效配置、训练／验证记录、结果、复算与审核。用户完整 ZIP 中另含三个条件的逐用户原始候选和指标、实际最终 checkpoint、冻结执行文件、共同输入及完整正式 SID／派生数据。量化原 checkpoint 留在服务器，对应 SHA-256、逐位无损模型状态提取与已验证绑定入包。
+
+## 2026-12-07 候选复算及取得
+
+以用户已有的正式审核包 `GRID_LETTER_Instruments_FORMAL_RESULTS_REVIEW_20261126_r0.zip`（SHA-256 `d1cc2c68d5c8051c89d87fae4a289fadaeeb6f7c041240395326dfedf2362300`）的原 JSONL 为输入，用[冻结复算脚本](tools/recompute_frozen.py)实际复算 74,316 个用户条件和 743,160 个候选。三个条件逐用户结果与原序列化字节一致，汇总一致。原候选与逐用户输出的源 SHA 和覆盖在[复算回执](replay-20261207.json)中。
+
+具备项目服务器原件权限时，从 `new-server:/home/bwwu/grid-audits/sid-extensions-p0/jobs/grid-letter-rerun-20261125-formal-r0/output/run/evaluation/` 查对应三条件目录，按[正式终态导出清单](terminal/export-manifest.json)定位原候选；用户审核包保留原条件文件，服务器工作目录可按原清单校验。GitHub 提供冻结复算入口和公开汇总。
