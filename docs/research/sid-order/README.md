@@ -33,3 +33,7 @@ Git 中保存源码、轻量配置与结果/回执；大模型、数据、checkp
 ## 2026-11-20 补证与后续运行
 
 [主题补证](ADDITIONAL_EVIDENCE_20261120.md) 补接四条 Toys/Sports A 路线的 12 条已发布结果，以及独立的 Shuffle V2 运行。上面的 21 条清单对应 2026-11-17 的历史整理范围。
+
+## 2026-12-07 材料核查
+
+[本次报告、实验矩阵和后续诊断材料](audit-20261207/README.md)更新截至 2026-12-07 的证据。前文的 21 条条件和 2026-11-20 补证表保留对应历史版本。Beauty LLaMA Encoder–Decoder 正式完成。Instruments LLM Encoder–Decoder 当前未安排。
