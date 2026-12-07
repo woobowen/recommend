@@ -1,6 +1,8 @@
 # LETTER-Beauty-LLaMA-ED
 
-固定 Beauty 数据划分、LETTER SID 与 LLaMA revision `4782ad278652c7c71b72204d462d6d01eaaf7549`。在 Normal 上训练及选模，随后测量同一状态的 Normal、Shuffle2、Shuffle3a、Shuffle3b、Shuffle4。历史 A、执行条件更匹配的 A′ 和 H-only 双向的 B 保留原实验身份。见 [方法依据](method_basis.md)、[正式执行](FORMAL.md) 和 [历史预跑](evidence/README.md)。[历史修复报告](evidence/repair-20261204/FINAL_REPORT.md)保存有界真实 7B 闭环和旧限额下的 PARTIAL。当前预算、接续入口、V2 原件补齐、复核及部署对应见[正式前收尾报告](evidence/closeout-20261204/FINAL_REPORT.md)。正式实验未启动，最终快照等待网页二审和用户正式指令。
+固定 Beauty 数据划分、LETTER SID 与 LLaMA revision `4782ad278652c7c71b72204d462d6d01eaaf7549`。在 Normal 上训练及选模，随后测量同一状态的 Normal、Shuffle2、Shuffle3a、Shuffle3b、Shuffle4。历史 A、执行条件更匹配的 A′ 和 H-only 双向的 B 保留原实验身份。见 [方法依据](method_basis.md)、[正式执行](FORMAL.md) 和 [历史预跑](evidence/README.md)。[历史修复报告](evidence/repair-20261204/FINAL_REPORT.md)保存有界真实 7B 闭环和旧限额下的 PARTIAL。预算、接续入口、V2 原件补齐、复核及部署对应见[正式前收尾报告](evidence/closeout-20261204/FINAL_REPORT.md)。
+
+正式实验已于 2026-12-07 EST 完成。训练、选模、全量指标复算、历史对照、配对统计和核心审核包见[正式结果与验收](evidence/formal-results-20261207/INDEX.md)。
 
 ## 数据流
 

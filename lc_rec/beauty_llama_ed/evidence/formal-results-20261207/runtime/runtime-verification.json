@@ -1,0 +1,269 @@
+{
+  "verdict": "PASS",
+  "runners": {
+    "train": {
+      "job_id": "letter-beauty-v2-ed-formal-20261204-formal-train-r1",
+      "request_sha256": "4e1571df3c113a0232ed2cf7e4d0e022a12398e5a8d0632a5264f7f92c0b4a04",
+      "wall_seconds": 147208.924988,
+      "request_budget": {
+        "cpu_reserve_seconds": 0,
+        "phase_seconds": {
+          "train": 216000
+        },
+        "prior_attempts": [],
+        "prior_phase_seconds": {
+          "comparisons": 0.0,
+          "generate": 0.0,
+          "independent_metrics": 0.0,
+          "train": 0.0
+        },
+        "prior_stage_wall_seconds": {
+          "evaluation": 0.0,
+          "train": 0.0
+        },
+        "timeout_seconds": 219600
+      },
+      "received_at": "2026-12-04T05:30:13.311262-05:00",
+      "started_at": "2026-12-04T05:30:13.417119-05:00",
+      "ended_at": "2026-12-05T22:23:42.342107-05:00"
+    },
+    "evaluation": {
+      "job_id": "letter-beauty-v2-ed-formal-20261204-formal-evaluation-r1",
+      "request_sha256": "4f63b6417fb190dfc16e65573e3674e0ecf7ad984a9cccb23ce2ce953a32f8ad",
+      "wall_seconds": 93143.903447,
+      "request_budget": {
+        "cpu_reserve_seconds": 1200,
+        "phase_seconds": {
+          "comparisons": 600,
+          "generate": 172800,
+          "independent_metrics": 600
+        },
+        "prior_attempts": [
+          {
+            "attempt": 1,
+            "job_id": "letter-beauty-v2-ed-formal-20261204-formal-train-r1",
+            "request_sha256": "4e1571df3c113a0232ed2cf7e4d0e022a12398e5a8d0632a5264f7f92c0b4a04",
+            "stage": "train",
+            "status": "SUCCEEDED",
+            "wall_seconds": 147208.9249880314
+          }
+        ],
+        "prior_phase_seconds": {
+          "comparisons": 0.0,
+          "generate": 0.0,
+          "independent_metrics": 0.0,
+          "train": 147204.60134377982
+        },
+        "prior_stage_wall_seconds": {
+          "evaluation": 0.0,
+          "train": 147208.9249880314
+        },
+        "timeout_seconds": 176400
+      },
+      "received_at": "2026-12-05T22:24:03.832165-05:00",
+      "started_at": "2026-12-05T22:24:03.938925-05:00",
+      "ended_at": "2026-12-07T00:16:27.842372-05:00"
+    }
+  },
+  "phases": {
+    "train": {
+      "elapsed_seconds": 147204.60134377982,
+      "limit_seconds": 216000,
+      "unused_secs_before_rounding": 68795.39865622018
+    },
+    "generate": {
+      "elapsed_seconds": 93074.8632195061,
+      "limit_seconds": 172800,
+      "unused_secs_before_rounding": 79725.1367804939
+    },
+    "independent_metrics": {
+      "elapsed_seconds": 55.253978135064244,
+      "limit_seconds": 600,
+      "unused_secs_before_rounding": 544.7460218649358
+    },
+    "comparisons": {
+      "elapsed_seconds": 7.090093843638897,
+      "limit_seconds": 600,
+      "unused_secs_before_rounding": 592.9099061563611
+    }
+  },
+  "active_runner_seconds": 240352.82843500003,
+  "chain_wall_seconds_train_received_to_controller_end": 240392.477077,
+  "chain_wall_seconds_train_started_to_controller_end": 240392.37122,
+  "between_runners_seconds": 21.596818,
+  "terminal_validation_and_poll_seconds": 17.945967,
+  "chain_completed_at_ny": "2026-12-07T00:16:45.788339-05:00",
+  "chain_unused_seconds_before_rounding": 155647.17156499997,
+  "below_estimate_hours": 8.995611923055549,
+  "below_estimate_percent": 11.87205699658782,
+  "parameter_groups": {
+    "full_embedding": {
+      "tensors": 1,
+      "parameters": 135024640
+    },
+    "base_frozen": {
+      "tensors": 289,
+      "parameters": 6476271616
+    },
+    "shared_lora": {
+      "tensors": 448,
+      "parameters": 19988480
+    },
+    "full_lm_head": {
+      "tensors": 1,
+      "parameters": 135024640
+    },
+    "cross_attention": {
+      "tensors": 20,
+      "parameters": 33570816
+    }
+  },
+  "unique_active_parameters": 6799880192,
+  "trainable_parameters": 323608576,
+  "load_seconds": 79.64847633149475,
+  "total_validation_seconds": 14588.290608689189,
+  "save_selection_seconds": 32.7982166307047,
+  "save_recovery_seconds": 110.35331778228283,
+  "training_internal_seconds": 147187.03739490733,
+  "final_update": {
+    "event": "update",
+    "utc": 1796523824.3403187,
+    "step": 8214,
+    "learning_rate": 7.464175155735831e-12,
+    "grad_norm": 1.8276439905166626,
+    "critical_grad_norms": {}
+  },
+  "final_boundary_microbatch": {
+    "event": "microbatch",
+    "utc": 1796523824.3404,
+    "cursor": 65712,
+    "loss": 1.3100287914276123,
+    "seconds": 2.0371891912072897
+  },
+  "validations": [
+    {
+      "loss": 2.0935028848412243,
+      "valid_rows": 44726,
+      "raw_rows": 44726,
+      "batches": 5591,
+      "padded_rows": 2,
+      "last_true_rows": 6,
+      "token_mean_times_genuine_rows": 93634.0100274086,
+      "seconds": 3723.4136271970347,
+      "memory": {
+        "stage": "validation",
+        "allocated": 11875288576,
+        "reserved": 17311989760,
+        "peak_allocated": 16128358912,
+        "peak_reserved": 17311989760,
+        "device_free": 7350255616,
+        "device_total": 25252724736
+      },
+      "epoch": 1,
+      "cursor": 16428,
+      "updates": 2053,
+      "pending": 4
+    },
+    {
+      "loss": 1.8180205685153223,
+      "valid_rows": 44726,
+      "raw_rows": 44726,
+      "batches": 5591,
+      "padded_rows": 2,
+      "last_true_rows": 6,
+      "token_mean_times_genuine_rows": 81312.7879474163,
+      "seconds": 3356.1379061546177,
+      "memory": {
+        "stage": "validation",
+        "allocated": 10578797568,
+        "reserved": 17311989760,
+        "peak_allocated": 16128358912,
+        "peak_reserved": 17311989760,
+        "device_free": 7350255616,
+        "device_total": 25252724736
+      },
+      "epoch": 2,
+      "cursor": 32856,
+      "updates": 4107,
+      "pending": 0
+    },
+    {
+      "loss": 1.6997849199920394,
+      "valid_rows": 44726,
+      "raw_rows": 44726,
+      "batches": 5591,
+      "padded_rows": 2,
+      "last_true_rows": 6,
+      "token_mean_times_genuine_rows": 76024.58033156395,
+      "seconds": 3952.3159316992387,
+      "memory": {
+        "stage": "validation",
+        "allocated": 11875296768,
+        "reserved": 17311989760,
+        "peak_allocated": 16128358912,
+        "peak_reserved": 17311989760,
+        "device_free": 7350255616,
+        "device_total": 25252724736
+      },
+      "epoch": 3,
+      "cursor": 49284,
+      "updates": 6160,
+      "pending": 4
+    },
+    {
+      "loss": 1.6831076524820896,
+      "valid_rows": 44726,
+      "raw_rows": 44726,
+      "batches": 5591,
+      "padded_rows": 2,
+      "last_true_rows": 6,
+      "token_mean_times_genuine_rows": 75278.67286491394,
+      "seconds": 3556.423143638298,
+      "memory": {
+        "stage": "validation",
+        "allocated": 10578912768,
+        "reserved": 17311989760,
+        "peak_allocated": 16128358912,
+        "peak_reserved": 17311989760,
+        "device_free": 7350255616,
+        "device_total": 25252724736
+      },
+      "epoch": 4,
+      "cursor": 65712,
+      "updates": 8214,
+      "pending": 0
+    }
+  ],
+  "checkpoint": {
+    "path": "/data/bwwu/lc-rec/beauty-llama-ed-20261203/formal-20261204/training/selection-epoch-4.pt",
+    "bytes": 1294594758,
+    "sha256": "7a7d41e7468773d49f036ddd9a9303ea488e15bc982c0827afd1e13bfad8ab89",
+    "torch": "2.6.0+cu124",
+    "device": "cpu",
+    "weights_only": true,
+    "mmap": true,
+    "binding_equal": true,
+    "selection_equal": true,
+    "strict_trainable_count": 470,
+    "strict_trainable_sha256_match": true,
+    "checked_keys_shapes_dtypes": true
+  },
+  "train_allocator": {
+    "stage": "training_complete",
+    "allocated": 10572619776,
+    "reserved": 17311989760,
+    "peak_allocated": 16128358912,
+    "peak_reserved": 17311989760,
+    "device_free": 7350255616,
+    "device_total": 25252724736
+  },
+  "generation_allocator": {
+    "stage": "stage_end",
+    "allocated": 14316036096,
+    "reserved": 15774777344,
+    "peak_allocated": 15116820480,
+    "peak_reserved": 15774777344,
+    "device_free": 8956674048,
+    "device_total": 25252724736
+  }
+}
