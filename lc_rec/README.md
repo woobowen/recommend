@@ -1,6 +1,6 @@
 # LC-Rec Instruments / original LLaMA reproduction preparation
 
-[LETTER-Beauty-LLaMA-ED 预跑与正式执行入口](beauty_llama_ed/README.md)
+[本分支正式结果、训练与 V2 评价](shuffle_v2/README.md#2026-12-07-正式运行导航) · [LETTER Beauty LLaMA ED](beauty_llama_ed/README.md)
 
 > 当前研究阅读入口：[SID 顺序扰动：GRID 与 LETTER-LC-Rec](../docs/research/sid-order/README.md)。下文是 2026-11-08 原 LC-Rec 六任务准备阶段记录；其中历史授权限制不覆盖其后另行授权并已完成的 LETTER 单任务实验。原文和当时状态保留。
 

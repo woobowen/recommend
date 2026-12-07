@@ -55,3 +55,11 @@ LETTER Beauty 历史 SID 双向注意力的实现、单卡预跑和正式前审�
 
 
 2026-11-21T06:12:43Z 的[原作业回查](../shuffle/results/v2-a0-instruments/repository-delivery-20261120/observation-20261121.json)记录 S2 与 S3a 的生成和评价子作业 exit 0，父作业和 S3b 生成仍在运行。该次按实际状态归档，完整系列指标及配对结论仍以原作业终态为准。
+
+## 2026-12-07 正式运行导航
+
+- [Beauty 原因果 A](../shuffle/results/v2-a0-beauty-letter/final-r0/)和 [Beauty G3](../shuffle/results/v2-a0-beauty-g3/final-r0/)各有独立训练，两者各自沿用对应 best 做五条件。
+- [Instruments Qwen A1](../shuffle/results/v2-a1-instruments/final-r0/)与本页 Instruments A0 的五条件分别沿用各自原训练。
+- [Beauty 因果 A′](../beauty_history_attention/evidence/aprime-results-20261201/)、[Beauty 历史双向 B](../beauty_history_attention/evidence/formal-results-20261129/)和 [Instruments 历史双向 B](../instruments_history_attention/evidence/formal-results-20261203/FORMAL_FINAL_REPORT.md)保存独立训练、五条件和终态原件入口。
+- [Beauty LLaMA Encoder–Decoder](../beauty_llama_ed/README.md)的正式结果采用固定四轮配置和原 attempt 1。其正式执行提交 [00693c7b793a5f2e6528159efe1617155bc36e50](https://github.com/woobowen/recommend/commit/00693c7b793a5f2e6528159efe1617155bc36e50)，正式结果原发布 [59e5973fff6ab36bf482e8b85eb2f5caec5ea13a](https://github.com/woobowen/recommend/commit/59e5973fff6ab36bf482e8b85eb2f5caec5ea13a)。Instruments LLM ED 当前未安排。
+- [独立训练与版本的联合材料核查](https://github.com/woobowen/recommend/blob/wbw-sid-order/docs/research/sid-order/README.md#2026-12-07-材料核查)。

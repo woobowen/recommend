@@ -14,3 +14,7 @@ A′ 正式 attempt 1 已完成，runner 退出 0 并通过清收。2026-12-01 �
 正式 A′ 原件根为 `new-server:/data/bwwu/lc-rec/beauty-history-attention-20261127/formal-a-prime-letter-beauty-20261129/`。原 job 为 `letter-beauty-v2-history-attn-formal-a-prime-letter-beauty-20261129-r1`，申请记录、终态、进程清收和原日志在既有 runner 的 jobs 目录。完整 ZIP 保留 A′ 与 B 全量合并原始候选、逐用户指标、分块回执、固定 replay 和完整训练日志等。等同的字节内容通过清单关联。训练权重和 checkpoint 继续存放在服务器原路径。 [完整审核 ZIP](https://github.com/woobowen/recommend/releases/tag/letter-beauty-aprime-b-final-review-20261201)
 
 解包后可运行包内 `tools/aprime_review_zip.py restore ZIP NEW_DIRECTORY` 恢复逻辑目录。进入恢复的 `A-prime/frozen`，运行其 `lc_rec.beauty_history_attention.aprime_results compare`，输入 A′ 与 B 的完整 `generation`、`metrics` 路径、`B/assets/Beauty`、`B/assets/test-replay` 及 `A/historical/metrics.csv`，输出到新目录。用相同 5,000 次 bootstrap 抽样验证完整差异表。runner 固定执行参数、原配置和选模信息亦在包内可核查。
+
+## 2026-12-07 取回终态原件
+
+[服务器原件字节清单](terminal-originals/MANIFEST.json)将本目录新增的历史作业终态和执行记录关联到服务器原路径、文件 SHA-256 与本分支已有同字节材料。日志为历史作业输出，本次读取与发布发生于 2026-12-07。

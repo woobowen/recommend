@@ -53,3 +53,7 @@ Codex 非作者复核从保存的逐用户指标完成 80 项绝对指标及 80 
 | 各阶段实际执行记录 | `attempt-r1/` 中的各阶段 `*-execution.json`、`stage.json` |
 
 runner 请求、状态和原始工作日志位于 `/home/bwwu/grid-audits/sid-extensions-p0/jobs/letter-beauty-v2-history-attn-formal-b-letter-beauty-final-20261127-r1/`。完整预测及评价成员的原哈希见完成回执。 [预测完成回执](prediction-completion.json) · [评价完成回执](evaluation-completion.json)
+
+## 2026-12-07 取回终态原件
+
+[服务器原件字节清单](terminal-originals/MANIFEST.json)将本目录新增的历史作业终态和执行记录关联到服务器原路径、文件 SHA-256 与本分支已有同字节材料。日志为历史作业输出，本次读取与发布发生于 2026-12-07。

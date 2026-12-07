@@ -35,3 +35,7 @@ Beauty A′/B 的匹配实现对照与 Instruments 的强扰动保持率改善�
 ## 原始工件与复核入口
 
 正式输出位于 new-server 的 `/data/bwwu/lc-rec/instruments-history-attention-20261201/formal-b-letter-instruments-20261201`。Runner 原件位于 `/home/bwwu/grid-audits/sid-extensions-p0/jobs/letter-instruments-history-b-formal-20261201-r1`。生成原件在 `generation/final/<condition>/predictions.rank0.jsonl`，正式逐用户原件在 `attempt-r1/metrics/<condition>/primary/`。历史 A 投影在 `/data/bwwu/lc-rec/letter-shuffle-v2-20261120/cpu-review-export-r0`，其源路径、哈希、行映射和候选分数均记录在 export manifest。完整审核 ZIP 收录这些结果及其来源和复算程序。冻结源码和方案见 [固定执行快照](https://github.com/woobowen/recommend/tree/6a80a381b867ccfc1faada494edb01af48bedbc2/lc_rec/instruments_history_attention)；启动记录见 [固定 T30 审核](https://github.com/woobowen/recommend/tree/e6ff00122a10538b17b77f090609434dcab5d660/lc_rec/instruments_history_attention/evidence/formal-t30-20261201)。
+
+## 2026-12-07 取回终态原件
+
+[服务器原件字节清单](terminal-originals/MANIFEST.json)将本目录新增的历史作业终态和执行记录关联到服务器原路径、文件 SHA-256 与本分支已有同字节材料。日志为历史作业输出，本次读取与发布发生于 2026-12-07。
