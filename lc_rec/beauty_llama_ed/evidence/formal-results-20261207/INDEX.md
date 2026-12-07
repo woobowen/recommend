@@ -1,5 +1,7 @@
 # LETTER Beauty LLaMA ED 正式验收
 
+网页二审入口见[精简核心审核包](compact/README.md)。下文记录原完整结果及其归档。
+
 该记录对应 2026-12-04 EST 接受、2026-12-07 EST 结束的正式 Beauty ED。训练 job 为 `letter-beauty-v2-ed-formal-20261204-formal-train-r1`，自动接续的评价 job 为 `letter-beauty-v2-ed-formal-20261204-formal-evaluation-r1`。服务器输出根为 `/data/bwwu/lc-rec/beauty-llama-ed-20261203/formal-20261204`，实际代码根为同级 `releases/00693c7b793a5f2e6528159efe1617155bc36e50`。
 
 - 模型比较、配对统计及推论边界见 [结果分析](RESULTS.md)、[主指标表](PRIMARY_TABLES.md)、[全部 16 项指标](comparison/official/metrics.csv)、[完整效应](comparison/official/effects.csv)。
