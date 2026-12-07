@@ -68,3 +68,9 @@ python3 -B compact/letter/audit_compact_predictions.py \
 | 重建上游资产 | Instruments 原 LC-Rec 与 LETTER 发布资产来自固定作者版本，缺少可唯一绑定历史 embedding/量化和若干生成链，正式结论限定于给定发布资产。G3 有源上游 Qwen → RQ-KMeans 的身份和转换审计，但本轮未重建 embedding、SID、量化或任一训练。 |
 
 实验前用固定计划、input 配对和当时适用的预审，运行中沿相同 job/attempt 读取观测，实验后沿完整范围、先失败再补算的关系和结果核对。不完整的历史证据沿原审计保留。此次整理的 Git 版本用于定位新增材料，正式 RUN commit 和服务器 export 保持各自历史身份。
+
+## 2026-12-07 版本导航
+
+本页保留原 LC-Rec 六任务门槛、四个 LETTER/G3 Decoder-only 训练和历史 V1 复算依据。Instruments A0/A1 与 Beauty 原 A/G3 后续使用各自原 checkpoint 完成 V2 五条件，采用允许恒等排列的另一套协议。两次评价沿用原 checkpoint，原 Normal 也可重复引用。Beauty 匹配实现的 A′、Beauty 与 Instruments 的历史双向 B、Beauty LLaMA ED 均有自己的训练。主分支 Beauty LETTER LLaMA 的独立训练在联合核查页单独登记。
+
+[正式 V2 和后续模型入口](https://github.com/woobowen/recommend/blob/wbw-lc-rec-shuffle-v2/lc_rec/shuffle_v2/README.md) · [联合材料核查](https://github.com/woobowen/recommend/blob/wbw-sid-order/docs/research/sid-order/README.md#2026-12-07-材料核查)
