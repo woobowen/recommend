@@ -47,3 +47,10 @@
 ## 本轮新增历史检索与真实边界
 
 [检索说明](historical_additions/README.md)、[查询回执](historical_additions/search_receipt.json)和[原件来源](historical_additions/sources.json)补入恢复记录、2026-10-10程序audit及固定样本候选结构。程序audit不是有署名独立性的历史非作者审核；40份full_test_reference各仅100用户，不是全测试候选。Sports/Toys早期ASIN链仍未取得，最小所需原件和保管方范围见检索说明。
+
+
+## Sports／Toys 原始身份与三域候选回溯
+
+[历史归档检索及原件来源](https://github.com/woobowen/recommend/blob/6200d5875e264b5e6ec9841cf2cdb3b4a12d71a4/GRID%20baseline/codex/delivery_20261121/historical_additions/README.md)保存恢复记录、现有数据沿革及既往查询依据。本轮在原作业目录和已知备份清单定向复查。Sports 18,357、Toys 11,924 商品的最早 ASIN 映射及 Amazon 到 TFRecord 的原始版本、筛选、排序和转换仍未取得。固定 TFRecord、内部 ID、向量和 SID 可用于已有下游的复用。
+
+三域普通 ED 原始下游全测试候选未在本轮范围内找到。历史备份的六个 sid_generation/pickle 对象属于量化生成 SID，保留原路径和角色。相同 checkpoint 的后续评价另按二审矩阵登记。[本轮补齐说明](https://github.com/woobowen/recommend/blob/SID-Order-Invariance/delivery_20261123/HISTORICAL_SUPPLEMENT_20261208.md)
