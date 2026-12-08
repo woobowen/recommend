@@ -56,7 +56,10 @@ def observation(job):
                    for file in sorted(root.glob("**/validation-*/metrics.json"))]
         metrics.extend({"stage": str(file.parent), "metrics": read_json(file)}
                        for file in sorted(root.glob("validation-*/summary.json")))
-        data[name] = {"status": read_json(root / "status.json"), "training_starts": starts,
+        status = read_json(root / "status.json")
+        stage_path = status.get("stage_path") if status else None
+        data[name] = {"status": status, "training_starts": starts,
+                      "worker_phase": read_json(Path(stage_path) / "worker_phase.json") if stage_path else None,
                       "first_update": updates[0] if updates else None, "last_update": updates[-1] if updates else None,
                       "updates": len(updates), "counts": counts,
                       "finite_gradient_and_loss": all(

@@ -290,6 +290,13 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     require_disk(output, config["disk_floor_gib"])
     json_file(output / "effective.json", config)
+
+    def record_phase(phase, step):
+        json_file(output / "worker_phase.json", {
+            "phase": phase, "step": step, "unix": time.time(), "pid": os.getpid(),
+        })
+
+    record_phase("loading", args.previous_step)
     monitor = Stages(output, config["profile_phases"])
     torch.manual_seed(config["seed"])
     torch.cuda.manual_seed_all(config["seed"])
@@ -322,6 +329,7 @@ def main():
 
     completed, best = 0, None
     if args.resume:
+        record_phase("restoring", args.previous_step)
         if external:
             selection = json.loads(args.selection.read_text())
             if (selection["last"]["step"] != args.previous_step
@@ -353,6 +361,7 @@ def main():
         "unix": time.time(), "pid": os.getpid(), "completed": completed, "end": end,
         "schedule_sha256": schedule_sha, "job_id": run_id,
     })
+    record_phase("training", completed)
     for update in range(completed + 1, end + 1):
         if args.mode == "capacity":
             synchronize_capacity(f"step-{update:06d}-ready", config["timeout_seconds"])
@@ -371,6 +380,7 @@ def main():
             optimizer.zero_grad(set_to_none=True)
             val_out = output / f"validation-{update:06d}"
             val_out.mkdir()
+            record_phase("normal_validation", update)
             result = evaluate_training(route, config, monitor, val_out)
             improved = best is None or (
                 result > best["score"] if config["maximize"] else result < best["score"])
@@ -378,6 +388,7 @@ def main():
                 best = {"step": update, "score": result}
                 if args.mode in {"formal", "joint-check", "dual-check"}:
                     best["checkpoint"] = str(output / f"best-{update:06d}.pt")
+            record_phase("checkpoint", update)
             with monitor.stage("save"):
                 # Write the new immutable winner before publishing a last.pt that
                 # points at it. An interruption leaves the prior last.pt usable.
@@ -392,15 +403,19 @@ def main():
                         output / "last.pt", route, params, optimizer, generator, config)
                     if check_step != update or check_best != best:
                         raise ValueError("checkpoint training state failed round-trip")
+            record_phase("training", update)
     if args.mode == "capacity":
         synchronize_capacity("updated", config["timeout_seconds"])
     if external:
         optimizer.zero_grad(set_to_none=True)
+        record_phase("checkpoint", end)
         with monitor.stage("save"):
             require_disk(output, config["disk_floor_gib"])
             save(output / "last.pt", route, params, optimizer, generator, end, config, best, continuation(end))
     if hasattr(route, "audit") and (not external or end == config["updates"]):
+        record_phase("route_audit", end)
         json_file(output / "route_audit.json", route.audit())
+    record_phase("completed", end)
     json_file(output / "completed.json", {"updates": end, "best": best,
                                          "strict_reload": args.mode == "probe"})
 
