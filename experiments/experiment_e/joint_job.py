@@ -124,6 +124,9 @@ class Route:
                        self.config_path, self.mode, phase.path, phase.extra, python=self.python)
         if self.mode == "formal":
             argv.append("--authorize-formal")
+        checkpoint = self.best if phase.kind == "evaluation" else self.last
+        if checkpoint and file_sha(Path(checkpoint["checkpoint"])) != checkpoint["sha256"]:
+            raise ValueError(f"{phase.label} checkpoint differs from committed SHA-256")
         env = os.environ.copy()
         env["CUDA_VISIBLE_DEVICES"] = self.device
         env.pop("E_CAPACITY_SYNC", None)
@@ -158,11 +161,11 @@ class Route:
     def finish_phase(self, phase):
         if phase.kind == "train":
             completed = read_json(phase.path / "completed.json")
-            self.step = phase.step
             path = phase.path / "last.pt"
-            if completed["updates"] != self.step or not path.is_file():
+            if completed["updates"] != phase.step or not path.is_file():
                 raise ValueError("Training exit has inconsistent checkpoint or completed step")
-            self.last = {"step": self.step, "checkpoint": str(path), "sha256": file_sha(path)}
+            self.last = {"step": phase.step, "checkpoint": str(path), "sha256": file_sha(path)}
+            self.step = phase.step
             if self.name == "grid":
                 self.best = completed["best"]
                 if not (0 < self.best["step"] <= self.step) or not Path(self.best["checkpoint"]).is_file():
@@ -247,6 +250,7 @@ def serve(mode, placement, output, job_id):
     devices = sorted(set(placement.values()))
     leases = {}
     routes = {}
+    unknown_pids = {}
     try:
         for device in devices:
             lease = (DATA_ROOT / f"{device}.lock").open("a")
@@ -280,6 +284,12 @@ def serve(mode, placement, output, job_id):
                 busy = {route.worker.process.pid for route in group if route.worker}
                 parents = gpu_app_pids(resources, device) if resources else set()
                 unexpected = parents - busy
+                if resources is not None and unexpected != unknown_pids.get(device, set()):
+                    append(output / "joint-events.jsonl", {
+                        "event": "unowned_gpu_process_change", "unix": time.time(), "device": device,
+                        "unowned_pids": sorted(unexpected), "owned_worker_pids": sorted(busy),
+                    })
+                    unknown_pids[device] = unexpected
                 waiting = sorted((route for route in group if route.pending and route.exit_code is None),
                                  key=lambda route: {"evaluation": 0, "validation": 1, "train": 2}[
                                      route.pending.kind])

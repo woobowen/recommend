@@ -103,6 +103,7 @@ def interaction_rows(data, sid_items, split):
                 raise ValueError(f"Malformed Beauty interaction row: {file}, {uid}")
             yield uid[0], sequence
 
+
 def validation_rows(data, sid, count):
     return [TrainingRow(uid, sequence[-WINDOW_ITEMS:-1], sequence[-1])
             for uid, sequence in islice(interaction_rows(data, sid.shape[1], "validation"), count)]
@@ -402,11 +403,14 @@ class Route:
             raise ValueError(f"Unsupported GRID evaluation split {split}")
         if split == "validation" and set(conditions) != {"Normal"} and limit is None:
             raise ValueError("Only bounded validation smoke may use Shuffle")
-        records = self._interaction_rows(split)
-        if limit is not None:
-            records = islice(records, limit)
-        rows = [TrainingRow(uid, sequence[-WINDOW_ITEMS:-1], sequence[-1])
-                for uid, sequence in records]
+        if split == "validation" and limit is not None:
+            rows = validation_rows(self.data, self.sid, limit)
+        else:
+            records = self._interaction_rows(split)
+            if limit is not None:
+                records = islice(records, limit)
+            rows = [TrainingRow(uid, sequence[-WINDOW_ITEMS:-1], sequence[-1])
+                    for uid, sequence in records]
         axis = self.config.get("validation_axis", [])
         if split == "validation" and tuple(conditions) == ("Normal",) and axis:
             if validation_manifest(rows, self.sid) != axis:
