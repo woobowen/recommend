@@ -65,6 +65,16 @@ def verify(path, expected):
     return actual
 
 
+def state_digest(model):
+    """Hash each named state tensor in the same order and raw dtype."""
+    digest = hashlib.sha256()
+    for name, tensor in model.state_dict().items():
+        digest.update(json.dumps([name, list(tensor.shape), str(tensor.dtype)]).encode())
+        data = tensor.detach().contiguous().reshape(-1).view(torch.uint8).cpu().numpy()
+        digest.update(data)
+    return digest.hexdigest()
+
+
 def ids_for_asset(root):
     provenance = json.loads((NATIVE / "b0_input_provenance.json").read_text())
     dataset_hashes = {}
@@ -171,6 +181,7 @@ class Route:
         self._active = self.model
         self._b0 = instantiate(native_config)
         self._b0.load_state_dict(state, strict=True)
+        self._b0_digest = state_digest(self._b0)
         self._b0.requires_grad_(False).to(self.device).eval()
         count = sum(parameter.numel() for parameter in self.model.parameters()
                     if parameter.requires_grad)
@@ -201,8 +212,12 @@ class Route:
                                  for name, parameter in self.model.named_parameters()
                                  if parameter.requires_grad},
             "reference_trainable_parameters": 0,
-            "environment": {name: version(name) for name in (
-                "torch", "transformers", "tensorflow", "lightning", "hydra-core")},
+            "reference_state_sha256": self._b0_digest,
+            "environment": {
+                "tensorflow": tf.__version__,
+                **{name: version(name) for name in (
+                    "torch", "transformers", "lightning", "hydra-core")},
+            },
             "shuffle_seed": self.shuffle_seed,
         }
 
@@ -336,6 +351,21 @@ class Route:
     def gold(self, row):
         inputs, labels = self._gold_batch([row])
         return self.model.model_step(inputs, labels)[1]
+
+    def audit(self):
+        digest = state_digest(self._b0)
+        trainable = sum(parameter.numel() for parameter in self._b0.parameters()
+                        if parameter.requires_grad)
+        grad_tensors = sum(parameter.grad is not None for parameter in self._b0.parameters())
+        if digest != self._b0_digest or trainable or grad_tensors or self._b0.training:
+            raise RuntimeError("GRID B0 reference changed or left frozen evaluation mode")
+        return {
+            "reference_start_sha256": self._b0_digest,
+            "reference_end_sha256": digest,
+            "reference_trainable_parameters": trainable,
+            "reference_grad_tensors": grad_tensors,
+            "reference_eval_mode": True,
+        }
 
     @torch.no_grad()
     def evaluate(self, split, conditions, limit, output):

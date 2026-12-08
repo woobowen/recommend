@@ -230,6 +230,21 @@ def evaluate_training(route, config, monitor, output):
     return metrics["Normal"][config["select_metric"]]
 
 
+def synchronize_capacity(phase):
+    folder = os.environ.get("E_CAPACITY_SYNC")
+    label = os.environ.get("E_CAPACITY_REPLICA")
+    if folder is None:
+        return
+    folder = Path(folder)
+    with (folder / f"{phase}-{label}.json").open("x") as stream:
+        json.dump({"unix": time.time(), "pid": os.getpid(), "phase": phase}, stream)
+    deadline = time.monotonic() + 300
+    while len(list(folder.glob(f"{phase}-*.json"))) < 2:
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"capacity peer did not reach {phase}")
+        time.sleep(.1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
@@ -271,6 +286,8 @@ def main():
     completed, best = 0, None
     if args.resume:
         completed, best = restore(args.resume, route, params, optimizer, generator, config)
+    if args.mode == "capacity":
+        synchronize_capacity("ready")
     for update in range(completed + 1, config["updates"] + 1):
         require_disk(output, config["disk_floor_gib"])
         monitor.update = update
@@ -281,15 +298,15 @@ def main():
         start = (update - 1) * config["batch"]
         selected = indices[start:start + config["batch"]]
         train_update(route, optimizer, generator, rows, selected, params, config, monitor, output)
+        if args.mode == "capacity":
+            continue
         if update % config["validate_every"] == 0 or update == config["updates"]:
-            result = None
-            if args.mode != "capacity":
-                optimizer.zero_grad(set_to_none=True)
-                val_out = output / f"validation-{update:06d}"
-                val_out.mkdir()
-                result = evaluate_training(route, config, monitor, val_out)
-            improved = result is not None and (best is None or
-                        (result > best["score"] if config["maximize"] else result < best["score"]))
+            optimizer.zero_grad(set_to_none=True)
+            val_out = output / f"validation-{update:06d}"
+            val_out.mkdir()
+            result = evaluate_training(route, config, monitor, val_out)
+            improved = best is None or (
+                result > best["score"] if config["maximize"] else result < best["score"])
             if improved:
                 best = {"step": update, "score": result}
             with monitor.stage("save"):
@@ -302,6 +319,8 @@ def main():
                         output / "last.pt", route, params, optimizer, generator, config)
                     if check_step != update or check_best != best:
                         raise ValueError("checkpoint training state failed round-trip")
+    if args.mode == "capacity":
+        synchronize_capacity("updated")
     if hasattr(route, "audit"):
         json_file(output / "route_audit.json", route.audit())
     json_file(output / "completed.json", {"updates": config["updates"], "best": best,

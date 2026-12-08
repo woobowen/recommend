@@ -17,6 +17,8 @@ JOB_ROOT = "/home/bwwu/grid-audits/sid-extensions-p0/jobs"
 NAMESPACE = "sid-extensions-p0/new-server"
 DEPLOYMENT_SHA = "e610be95a47894472c3f6b8396af8eb48fb1a998696a3a4914af2d886cc00877"
 RUNNER_SHA = "398768a732bbfebde4308486a0cedd924595157fda6cbff6a88f0bfaa512beff"
+EXTENDED_RUNNER = str(Path(RUNNER).with_name("runner-a0-96h-79bc2e6c86d4410c.py"))
+EXTENDED_RUNNER_SHA = "79bc2e6c86d4410caf91b92aec623dee369992d029a39cfd9693c6e16217b3e7"
 SCP_STAGE = Path("/mnt/c/Users/lenovo/AppData/Local/Temp")
 SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=12"]
 
@@ -88,8 +90,13 @@ def submit(args):
     route_cfg = Path(__file__).with_name(args.route + ".json")
     cfg_source = json.loads(repo("show", f"{args.commit}:{BRANCH_PATH}/{route_cfg.name}"))
     assets = json.loads(repo("show", f"{args.commit}:{BRANCH_PATH}/{cfg_source['asset_file']}"))
-    recorded_runner = ssh(["sha256sum", RUNNER, RUNNER + ".deployment.json"]).splitlines()
-    if [line.split()[0] for line in recorded_runner] != [RUNNER_SHA, DEPLOYMENT_SHA]:
+    budget = cfg_source[args.mode.split("-")[0]]
+    timeout = (budget.get("evaluation_timeout_seconds", budget["timeout_seconds"])
+               if args.mode.endswith("-eval") else budget["timeout_seconds"])
+    runner, runner_sha = ((EXTENDED_RUNNER, EXTENDED_RUNNER_SHA) if timeout > 86400
+                          else (RUNNER, RUNNER_SHA))
+    recorded_runner = ssh(["sha256sum", runner, runner + ".deployment.json"]).splitlines()
+    if [line.split()[0] for line in recorded_runner] != [runner_sha, DEPLOYMENT_SHA]:
         raise RuntimeError("remote runner identity differs")
     listing = ssh(["bash", "-c", 'cd "$1"; sha256sum --quiet -c SOURCE.sha256; cat SOURCE.sha256',
                    "e-job-inputs", ROOT / "releases" / args.commit])
@@ -111,6 +118,10 @@ def submit(args):
     for key in ("checkpoint", "resume"):
         value = getattr(args, key)
         if value:
+            if not value.startswith(JOB_ROOT + "/") or not value.endswith(".pt"):
+                raise ValueError("checkpoint must be in an existing runner job output")
+            digest = ssh(["sha256sum", value]).split()[0]
+            inputs.append({"path": value, "sha256": digest})
             argv.extend(("--" + key, value))
     environment = {"CUDA_VISIBLE_DEVICES": args.gpu, "PYTHONDONTWRITEBYTECODE": "1",
                    "TOKENIZERS_PARALLELISM": "false", "OMP_NUM_THREADS": "2",
@@ -127,14 +138,14 @@ def submit(args):
         "namespace": NAMESPACE, "deployment_sha256": DEPLOYMENT_SHA,
         "capture_version": args.commit, "job_id": args.job, "argv": argv, "cwd": str(root),
         "inputs": inputs, "env": environment,
-        "timeout_seconds": cfg_source["formal" if args.mode == "formal-eval" else args.mode]["timeout_seconds"],
+        "timeout_seconds": timeout,
     }
     request_path = ROOT / "requests" / (args.job + ".json")
     with stage_directory() as temporary:
         local = Path(temporary) / "request.json"
         local.write_text(json.dumps(request, indent=2) + "\n")
         scp(local, str(request_path) + "." + Path(temporary).name)
-        receipt = ssh(["/usr/bin/python3", "-I", "-S", "-B", RUNNER, "submit", JOB_ROOT,
+        receipt = ssh(["/usr/bin/python3", "-I", "-S", "-B", runner, "submit", JOB_ROOT,
                        str(request_path) + "." + Path(temporary).name])
     print(receipt, end="")
 
@@ -149,7 +160,7 @@ def main():
     launch.add_argument("commit")
     launch.add_argument("job")
     launch.add_argument("route", choices=("grid", "llama"))
-    launch.add_argument("mode", choices=("probe", "capacity", "formal", "formal-eval"))
+    launch.add_argument("mode", choices=("probe", "probe-eval", "capacity", "formal", "formal-eval"))
     launch.add_argument("gpu")
     launch.add_argument("--replicas", type=int, choices=(1, 2), default=1)
     launch.add_argument("--paired-grid", action="store_true")
