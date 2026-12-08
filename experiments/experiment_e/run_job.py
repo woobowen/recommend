@@ -47,8 +47,8 @@ def monitor(processes, output, device):
         raise subprocess.CalledProcessError(failures[0], processes[0].args)
 
 
-def command(entry, config, mode, output, extra):
-    return [sys.executable, "-B", str(ROOT / entry), "--config", str(config),
+def command(entry, config, mode, output, extra, python=sys.executable):
+    return [python, "-B", str(ROOT / entry), "--config", str(config),
             "--mode", mode, "--output", str(output), *extra]
 
 
@@ -58,6 +58,7 @@ def main():
     parser.add_argument("--gpu", required=True)
     parser.add_argument("--mode", choices=("probe", "capacity", "formal", "formal-eval"), required=True)
     parser.add_argument("--replicas", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--paired-grid", action="store_true")
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--authorize-formal", action="store_true")
@@ -68,6 +69,8 @@ def main():
         parser.error("formal-eval requires a selected checkpoint")
     if args.replicas == 2 and (args.mode != "capacity" or args.config.name != "grid.json"):
         parser.error("two replicas are available for isolated GRID capacity probes only")
+    if args.paired_grid and (args.mode != "capacity" or args.config.name != "llama.json" or args.replicas != 1):
+        parser.error("paired GRID requires one bounded LLaMA capacity replica")
     if args.resume and args.mode != "formal":
         parser.error("resume only applies to the formal training entry")
     if os.environ.get("CUDA_VISIBLE_DEVICES") != args.gpu:
@@ -89,11 +92,22 @@ def main():
         else:
             lines = [(f"train-{i}", command("train.py", args.config, args.mode,
                       out / f"train-{i}", extra)) for i in range(args.replicas)]
+        pair_env = None
+        if args.paired_grid:
+            grid_config = args.config.with_name("grid.json")
+            grid_assets = json.loads(args.config.with_name("grid_assets.json").read_text())
+            pair_env = os.environ.copy()
+            for name in ("CUDA_HOME", "LD_LIBRARY_PATH", "DS_ACCELERATOR"):
+                pair_env.pop(name, None)
+            pair_env.update(CUBLAS_WORKSPACE_CONFIG=":4096:8", TF_CPP_MIN_LOG_LEVEL="2")
+            lines.append(("train-grid", command("train.py", grid_config, "capacity", out / "train-grid",
+                                                [], python=grid_assets["python"])))
         jobs = []
         for name, argv in lines:
             stdout = stack.enter_context((out / (name + ".log")).open("x"))
+            child_env = pair_env if name == "train-grid" else None
             jobs.append(subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=stdout,
-                                         stderr=subprocess.STDOUT))
+                                         stderr=subprocess.STDOUT, env=child_env))
         try:
             monitor(jobs, out / "gpu.jsonl", args.gpu)
             if args.mode == "probe":

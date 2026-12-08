@@ -91,7 +91,7 @@ def submit(args):
     recorded_runner = ssh(["sha256sum", RUNNER, RUNNER + ".deployment.json"]).splitlines()
     if [line.split()[0] for line in recorded_runner] != [RUNNER_SHA, DEPLOYMENT_SHA]:
         raise RuntimeError("remote runner identity differs")
-    listing = ssh(["bash", "-c", 'cd "$1"; sha256sum -c SOURCE.sha256 >&2; cat SOURCE.sha256',
+    listing = ssh(["bash", "-c", 'cd "$1"; sha256sum --quiet -c SOURCE.sha256; cat SOURCE.sha256',
                    "e-job-inputs", ROOT / "releases" / args.commit])
     inputs = []
     for line in listing.splitlines():
@@ -102,6 +102,8 @@ def submit(args):
         inputs.append({"path": str(ROOT / "releases" / args.commit / relative), "sha256": digest})
     argv = [assets["python"], "-B", str(root / "run_job.py"), "--config", str(root / route_cfg.name),
             "--mode", args.mode, "--gpu", args.gpu, "--replicas", str(args.replicas)]
+    if args.paired_grid:
+        argv.append("--paired-grid")
     if args.mode.startswith("formal"):
         if not args.authorize_formal:
             raise ValueError("formal job requires explicit authorization")
@@ -150,6 +152,7 @@ def main():
     launch.add_argument("mode", choices=("probe", "capacity", "formal", "formal-eval"))
     launch.add_argument("gpu")
     launch.add_argument("--replicas", type=int, choices=(1, 2), default=1)
+    launch.add_argument("--paired-grid", action="store_true")
     launch.add_argument("--checkpoint")
     launch.add_argument("--resume")
     launch.add_argument("--authorize-formal", action="store_true")
