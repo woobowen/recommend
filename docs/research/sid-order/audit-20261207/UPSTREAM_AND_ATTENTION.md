@@ -17,7 +17,7 @@
 
 ## Attention 与动态记录
 
-- **学弟五 seed GRID**。四模式为普通 Normal/S3a/S4 与独立 MLP Normal。Beauty/Toys 共 1,000 个固定用户，再按四模式成为 4,000 记录。源码 attention.py 获取该条件自己的 Top1，以其前三码重放四个 decoder query；保存 encoder_self、decoder_self、decoder_cross 的逐层逐头张量和 last-layer cross 的头均值。payload 还含前十 SID/分数、标签、query/key 标签、mask 与排列。不同条件 Top1 前缀可以不同，以这些张量观察的 cross 变化属于各自产生路径上的描述。
+- **学弟五 seed GRID**。四模式为普通 Normal/S3a/S4 与独立 MLP Normal。Beauty、Toys 各 100 名固定用户，共 200 个数据集内用户身份。跨五个 seed 为 1,000 个用户 × seed 案例，四模式共 4,000 条记录。源码 attention.py 获取该条件自己的 Top1，以其前三码重放四个 decoder query；保存 encoder_self、decoder_self、decoder_cross 的逐层逐头张量和 last-layer cross 的头均值。payload 还含前十 SID/分数、标签、query/key 标签、mask 与排列。不同条件 Top1 前缀可以不同，以这些张量观察的 cross 变化属于各自产生路径上的描述。
 - **原张量与展示**。5seed Results/delivery/assets.json 关联原 .pt.gz 约 1.31 GB 及旧清单；5seed Results/attention/ 有分析、聚合、可视化和重组校验。既有离线收据记录 4,000 条展示记录、12,000 数组与量化行和误差 0.0003967345693157709。精确值需用原权重数组。本轮读真实生产源码、清单、分析和既有核验，没有重新下载全部原张量。
 - **我方历史 GRID**。wbw-grid 的 docs/delivery/2026-11-20/attention-recheck.json 和原脚本关联 26 个 fixed32 job。历史核验 14 组比较逐对值，另 12 组 A 路线比较两条路径的四指标均值，总计 9,984 对审查行。消费原 observation 按各 job/source/export 获取样本、head、mask 与生成 path，以各自的路线和 N/S3a/S4 执行记录为准。
 - **A0 的工程诊断**。wbw-lc-rec/lc_rec/letter/ATTENTION_BACKWARD_DIAGNOSIS_REVIEW_ENTRY.md 保存第 28 层 q/k/v、LSE、边界梯度等及 resume 比较，至多 4 次训练更新，确认局部 FlashAttention backward 非确定性，原配方恢复 gate 失败。诊断变体的测试有独立范围。该历史 checkpoint 与边界张量用于其机制问题，无法覆盖正式推荐五条件的 score、hidden、attention 和 beam。

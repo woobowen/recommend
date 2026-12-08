@@ -56,3 +56,11 @@
 现行规则从 `/home/addaswsw/recommend/{AGENTS.md,PROJECT_RULES.md,REMOTE_EXECUTION.md}` 实读，三份均 v1.5。目录扫描发现该路径无 Git 元数据，实际工作副本是 `/home/addaswsw/recommend-worktrees/sid-extensions-p0`。按 Windows OpenSSH `new-server` 定向确认主机 `zwlab-01` 的两张 RTX 4090 均 1 MiB、0% ，GPU compute-apps 无记录；定向项目进程未命中。正式运行均沿既有记录收尾。本轮无安装、无系统设置改动、无 GPU 计算和模型载入。Git 发布只在四个已确认分支向前推进，使用独立暂存索引。
 
 内部修正 R1 处置了 V2 审计工具的数组轴错读，按历史 `comparison` 字段配对后四份全过，历史数组和统计保持原身份。独立审核由 GRID、LLM、归属/上游三名非作者实际读取源文件和运行材料完成。用户包保存校验、分支公开内容归属、历史与现行 SHA、逐文件来源、差异、非作者记录及发布回读。网页二审仍需用户提供该 ZIP。
+
+## 二审勘误
+
+用户于 2026-12-07 确认二审通过。以下三项用于解读已交付的审核包。
+
+- 原包《LLM_NONAUTHOR》里的 7 个已存在原件应为 **8 个**，其中 Beauty B 4 个、Instruments B 4 个。两个清单中标记为已发布的路径均按冻结比较提交核对过 SHA-256。 [Beauty B 原件清单](https://github.com/woobowen/recommend/blob/47eb914f3e03cb727cb8d88a3a648faaa5eb7254/lc_rec/beauty_history_attention/evidence/formal-results-20261129/terminal-originals/MANIFEST.json) · [Instruments B 原件清单](https://github.com/woobowen/recommend/blob/47eb914f3e03cb727cb8d88a3a648faaa5eb7254/lc_rec/instruments_history_attention/evidence/formal-results-20261203/terminal-originals/MANIFEST.json)
+- 原包《GRID_REVIEW》中的五 seed launcher／audit 待补项已闭合。5 组已发布源码快照中，21 条 launcher／audit 路径逐条匹配对应原运行 manifest 的 SHA-256。LETTER TIGER 已有三域 best 权重入口、源码快照、正式日志、失败记录和碰撞说明。历史未保存的全测试逐候选仍是已注明的范围限制。 [五 seed 源码快照](https://github.com/woobowen/recommend/tree/74911e3ce668e265a8c3e7bc9a3929ae9247f11a/5seed%20Results/delivery/source_snapshots) · [五 seed 原运行清单](https://github.com/woobowen/recommend/tree/74911e3ce668e265a8c3e7bc9a3929ae9247f11a/5seed%20Results/delivery/runtime_records) · [LETTER TIGER 运行与碰撞说明](https://github.com/woobowen/recommend/blob/74911e3ce668e265a8c3e7bc9a3929ae9247f11a/LETTER%20SID%20%2B%20TIGER/README.md) · [权重资产清单](https://github.com/woobowen/recommend/blob/74911e3ce668e265a8c3e7bc9a3929ae9247f11a/LETTER%20SID%20%2B%20TIGER/assets.json)
+- 五 seed attention 采用 Beauty、Toys 各 100 名固定用户，共 **200 个数据集内用户身份**。跨五个 seed 为 **1,000 个用户 × seed 案例**，四模式共 **4,000 条记录**。 [固定样本目录](https://github.com/woobowen/recommend/blob/74911e3ce668e265a8c3e7bc9a3929ae9247f11a/5seed%20Results/attention/catalog.json) · [导出核验](https://github.com/woobowen/recommend/blob/74911e3ce668e265a8c3e7bc9a3929ae9247f11a/5seed%20Results/attention/export_verified.json)
