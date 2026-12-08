@@ -12,7 +12,7 @@ E 在 Beauty GRID 普通 encoder–decoder seed 42 的 B0 best 6500、Instrument
 
 [GRID](grid.json) 使用 FP32、Adam 5e-5、weight decay 1e-4，有效 batch 16 个窗口，每个窗口分别算 gold 和 G=10 候选。保持原训练范围。600 步、30 步线性 warmup 后常数 LR。每 100 步在同一固定 512 行 Normal 验证样本上按 native Recall@5 选最高值。
 
-[LLaMA](llama.json) 使用现有 Int8 冻结基座、BF16 计算、FP32 启用训练的 LoRA 及 untied 全 embedding 和 head master 参数。AdamW 1e-5，weight decay 0，有效 batch 4，单 prompt gold，G=20 以 5 候选为一个可微分块。384 步、24 步 warmup 后常数 LR。每 64 步用同一固定 512 行 native Normal 验证样本的 gold NTP 选最低值。最终 beam 采用原 BF16 非量化 LLaMA evaluator 和完整词表的 beam 打分。
+[LLaMA](llama.json) 使用现有 Int8 冻结基座、BF16 计算、FP32 启用训练的 LoRA 及 untied 全 embedding 和 head master 参数。AdamW 1e-5，weight decay 0，有效 batch 4，单 prompt gold，G=20 以 5 候选为一个 loss 分块。Int8 候选解码逐唯一前缀独立执行，重复前缀在同一输入内共享计算并按出现次数还原。384 步、24 步 warmup 后常数 LR。每 64 步用同一固定 512 行 native Normal 验证样本的 gold NTP 选最低值。最终 beam 采用原 BF16 非量化基座、FP32 LoRA、BF16 embedding/head 和完整词表的 beam 打分。
 
 两个优化器的 betas 都为 (0.9, 0.999)，eps 1e-8，合并梯度 global norm clip 为 1。较原起点保守的 LR 用于训练完成模型的小步额外阶段。epsilon 0.2 定义 surrogate，新样本单次使用时 ratio 约为 1，稳定性还须看独立梯度、实际步长和 reference。beta 两路 0.04，按每 SID token 的平均 KL 加权。lambda NTP GRID 0.025、LLaMA 0.1，考虑 GRID 四个 slot CE 之和与 LLaMA 五 token 均值之间的归约尺度差异。这些数值是最终审核前的技术配置，不依据测试指标选取。验证分数相同保留早一步，写 best 和 last，额度用尽停止。非有限损失或梯度、参数路径缺失、存储降到配置保留量、GPU 预检被占用或 runner 超时均停止，保存真实终态。
 
@@ -20,7 +20,7 @@ E 在 Beauty GRID 普通 encoder–decoder seed 42 的 B0 best 6500、Instrument
 
 `probe` 固定从各自训练集选 48 或 12 个长度分层、不重复样本，包含扫描所得最长样本。三次完整 optimizer update 后保存并在新进程重新加载最后一个 checkpoint 的模型、优化器和 RNG；使用选定 checkpoint 做验证集上的五条件小样本生成，GRID 每条件 8 行、LLaMA 每条件 4 行。Normal 选模链路另有 16 行验证。预跑保留所有候选、reward/advantage 和完整更新记录。单参数分支梯度只代表该测量参数。诊断额外反向与同步单独计时。最多占用 GRID 30 GPU 分钟、LLaMA 45 GPU 分钟，包含保存、重载和评价。超时按原 ID 读终态。
 
-`capacity` 以同规格短 GRID 更新检验同卡共存，单副本 3 次更新；双副本必须同驻且同时间窗完成更新。跳过选模和最终评价，测得的更新容量不涵盖并发评估，也不包含 PU。上限 20 分钟，不等待 GPU 变为空闲。
+`capacity` 用三次同规格更新测量单副本吞吐，或以 `--replicas 2` 测同卡双 GRID，并用 `--paired-grid` 测同卡 LLaMA + GRID。双进程同步开始更新并保留驻留至双方更新完成，使用各自的解释器和输出目录。跳过选模与最终评价。GRID 和混合容量的上限分别为 20 与 30 分钟，按占用检查即时执行。它仅提供 E 短训练负载的容量证据。
 
 `check_objective.py` 是 CPU 回归，包含全 0、全 1、混合、重复、无效 SID、old/reference detach、ratio clipping、完整支持 KL、零 actor 标量下非零梯度及候选自己的前缀条件。它只验证目标函数及采样，不提供真实训练信号。
 

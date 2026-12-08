@@ -190,7 +190,10 @@ def build_model(assets, training, state=None):
         source = state[name].detach()
         if tuple(source.shape) != shapes[key] or source.shape != parameter.shape:
             raise RuntimeError(f"Strict A0 shape mismatch: {key}")
-        parameter.data = parameter.data.to(torch.float32 if training else torch.bfloat16)
+        # PEFT 0.5 used FP32 LoRA tensors and BF16 active embedding/head
+        # for the published evaluator, despite the frozen decoder being BF16.
+        dtype = torch.float32 if training or ".lora_" in name else torch.bfloat16
+        parameter.data = parameter.data.to(dtype)
         for start in range(0, source.shape[0], 1024):
             part = source[start:start + 1024]
             if not torch.isfinite(part).all():
@@ -217,6 +220,9 @@ def build_model(assets, training, state=None):
                                untied_active_embedding_head=True, strict_load_value_check=True,
                                peft_out_of_place=compat["target_count"])
     else:
+        inventory = Counter(str(named[name].dtype) for name in expected)
+        if inventory != {"torch.float32": 448, "torch.bfloat16": 2}:
+            raise RuntimeError(f"Native BF16/FP32 active tensor dtype split differs: {inventory}")
         model.config.use_cache = True
     return model, decoder, head
 
@@ -254,7 +260,10 @@ class Route:
         self._reference = tuple(p.detach().clone() for p in self.parameters)
         self._reference_digest = self._digest_reference()
         self._reference_calls = 0
+
         self.identity["reference_initial_trainables_sha256"] = self._reference_digest
+        self.identity["policy_continuation_width"] = 1
+        self.identity["policy_prefix_reuse"] = "exact identical prefixes, restoring candidate multiplicity"
 
         collator, data, _, prompt = author_modules()
         args = data_args(self.assets.root)
@@ -344,11 +353,22 @@ class Route:
         current = self._digest_reference()
         if current != self._reference_digest:
             raise RuntimeError("Frozen B0 adapter, embedding or head was modified")
+        with torch.no_grad(), self.policy():
+            longest = next(row for row in self._rows if self.history_length(row) == 20)
+            example = torch.stack(tuple(level[:2] for level in self.supports[:3]), dim=1)
+            solo = self.action_logits(longest, example[:1])
+            joined = self.action_logits(longest, torch.cat((example, example[:1]), dim=0))
+            equal = all(torch.equal(x[0], y[0]) and torch.equal(y[0], y[2])
+                        for x, y in zip(solo, joined, strict=True))
+        if not equal:
+            raise RuntimeError("Identical policy prefix produces different distributions with other candidates present")
         calls = dict(self.fa2_report["calls"])
         if calls["native_dense"] != calls["extension_dense"] or calls["native_varlen"] != calls["extension_varlen"]:
             raise RuntimeError("A0 deterministic FA2 backward boundary counts differ")
         return {"reference_calls": self._reference_calls, "reference_initial_sha256": self._reference_digest,
-                "reference_final_sha256": current, "a0_fa2_calls": calls}
+                "reference_final_sha256": current, "a0_fa2_calls": calls,
+                "candidate_companion_check": {"history_items": 20, "positions": 4,
+                                              "singleton_and_joint_duplicates_equal": equal}}
 
     @contextmanager
     def reference(self):
@@ -368,6 +388,8 @@ class Route:
                 parameter.data = value
 
     def _decode(self, ids, past=None):
+        if ids.ndim != 2 or ids.shape[0] != 1:
+            raise RuntimeError("Int8 policy decode must isolate each complete prefix at batch width one")
         mask = torch.ones_like(ids)
         with torch.autocast("cuda", dtype=torch.bfloat16):
             result = self.decoder(input_ids=ids, attention_mask=mask, past_key_values=past,
@@ -392,43 +414,48 @@ class Route:
             raise RuntimeError("Complete SID exceeds the native prompt length budget")
         return self._actor_decode(input_ids)
 
-    @staticmethod
-    def _expand_past(past, count):
-        return tuple(tuple(value.expand(count, -1, -1, -1) for value in layer) for layer in past)
+    def _next_actions(self, prefixes, parents, pos):
+        # BitsAndBytes Int8 unions outlier columns across activations within
+        # its batch. Width one keeps candidate siblings independent. Identical
+        # prefixes may share their computed state and retain every occurrence.
+        next_states, scores = {}, {}
+        for prefix in prefixes:
+            if prefix not in next_states:
+                token = torch.tensor([[prefix[-1]]], dtype=torch.long, device=self.device)
+                hidden, next_states[prefix] = self._actor_decode(token, parents[prefix[:-1]])
+                scores[prefix] = self._logits(hidden, pos)
+        return torch.cat([scores[prefix] for prefix in prefixes]), next_states
 
     def action_logits(self, row, ids):
         if ids.ndim != 2 or not 0 <= ids.shape[1] <= 4 or not ids.shape[0]:
             raise ValueError("LLaMA candidate prefix must have shape [candidates, 0..4]")
         hidden, past = self._prefill(row)
         out = [self._logits(hidden, 0).expand(ids.shape[0], -1)]
-        past = self._expand_past(past, ids.shape[0])
+        states = {(): past}
+        sequences = ids[:, :3].tolist()
         for pos in range(1, min(4, ids.shape[1] + 1)):
-            hidden, past = self._actor_decode(ids[:, pos - 1:pos], past)
-            out.append(self._logits(hidden, pos))
+            prefixes = [tuple(t[:pos]) for t in sequences]
+            logits, states = self._next_actions(prefixes, states, pos)
+            out.append(logits)
         return out
 
     @torch.no_grad()
     def sample(self, row, G, generator):
-        hidden, common = self._prefill(row)
-        first = self._logits(hidden, 0)
-        outputs, logps = [], []
-        for start in range(0, G, self.chunk):
-            count = min(self.chunk, G - start)
-            past = self._expand_past(common, count)
-            logits = first.expand(count, -1)
-            tokens, selected = [], []
-            for pos in range(4):
-                logp = logits.log_softmax(-1)
-                sampled = torch.multinomial(logp.exp(), 1, replacement=True, generator=generator)
-                token = self.supports[pos][sampled]
-                tokens.append(token)
-                selected.append(logp.gather(1, sampled))
-                if pos < 3:
-                    hidden, past = self._decode(token, past)
-                    logits = self._logits(hidden, pos + 1)
-            outputs.append(torch.cat(tokens, dim=1))
-            logps.append(torch.cat(selected, dim=1))
-        return torch.cat(outputs), torch.cat(logps)
+        hidden, past = self._prefill(row)
+        logits = self._logits(hidden, 0).expand(G, -1)
+        prefixes = [()] * G
+        states = {(): past}
+        tokens, logps = [], []
+        for pos in range(4):
+            if pos:
+                logits, states = self._next_actions(prefixes, states, pos)
+            logp = logits.log_softmax(-1)
+            sampled = torch.multinomial(logp.exp(), 1, replacement=True, generator=generator)
+            token = self.supports[pos][sampled]
+            tokens.append(token)
+            logps.append(logp.gather(1, sampled))
+            prefixes = [prefix + (value,) for prefix, (value,) in zip(prefixes, token.tolist(), strict=True)]
+        return torch.cat(tokens, dim=1), torch.cat(logps, dim=1)
 
     def gold_weight(self, row):
         self.target(row)
@@ -508,6 +535,7 @@ def evaluate_checkpoint(config, state, split, conditions, limit, output):
     config_receipt = {
         "split": split, "requested_limit": limit, "dtype": "bfloat16",
         "quantized": False, "attention": "native eager", "adapter": "strict named E checkpoint",
+        "adapter_dtypes": {"lora": "448 torch.float32", "embed_tokens_and_lm_head": "2 torch.bfloat16"},
         "num_beams": 20, "num_return_sequences": 20, "max_new_tokens": 10, "early_stopping": True,
         "prompt_id": 0, "max_history_items": 20, "filter_items": False, "shuffle_seed": 42,
         "load_seconds": load_seconds, "data_identity": assets.identity,
