@@ -47,3 +47,9 @@ Qwen是在原10611商品宇宙训练后筛到共同9922；LETTER是在作者数�
 失败尝试[014041](attempts/failed_014041/status.json)因原Beauty标题换行导致准备正则断言，尚未加载GPU；修正只允许跨换行，新attempt014125成功。原失败源码/日志保留。
 
 归档输入/输出/映射及必要调用均提供；旧Qwen metadata264MB未重复入包，原件仍留服务器，实际新编码文本与完整ASIN链已提供。原模型与Amazon/作者数据各自遵守来源许可和权限；本次不自行给第三方材料声明额外许可证。
+
+
+## 版本与资产入口
+
+- 正文采用[Title＋Categories 首次正文固定版](https://github.com/woobowen/recommend/blob/94a103c7bc81f31cc946afc97b9767d03dbe40a0/semantic-hierarchy/title_categories_20261127/README.md)。历史 tag `sid-title-categories-20261127` 指向发布前基点 `371b4498281b39ea87d0d065ff200e24ff4912b0`，原资产从[Title＋Categories Release](https://github.com/woobowen/recommend/releases/tag/sid-title-categories-20261127)取得。
+- [发布的冻结执行源码](https://github.com/woobowen/recommend/tree/94a103c7bc81f31cc946afc97b9767d03dbe40a0/semantic-hierarchy/title_categories_20261127/run/source)与[实际运行 launch](https://github.com/woobowen/recommend/blob/94a103c7bc81f31cc946afc97b9767d03dbe40a0/semantic-hierarchy/title_categories_20261127/run/launch.json)用于定位当时真实运行。运行号为 `20261127_014125`，原输入/SID、配置、脚本和向量身份见该正文及 manifest。旧 tag 留作附件发布锚点。
