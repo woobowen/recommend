@@ -17,3 +17,8 @@
 
 - [LETTER公开SID＋自有TIGER：Beauty / Instruments / Yelp](LETTER%20SID%20%2B%20TIGER/README.md)：三个正式单种子模型及每域三组全测试；不等同LETTER-LC-Rec大模型推荐。
 - [LETTER-LC-Rec Llama推荐](LETTER%20Llama%20Recommendation/README.md)：当前活动配置/固定时点观察与Beauty三任务停止历史，尚无正式全测试结果。
+
+## 已完成实验补充交付
+
+- [Toys GRID SID Decoder Only](LETTER%20Llama%20Recommendation/Toys%20GRID%20SID%20Decoder%20Only/README.md)
+- [Instruments SeqRec Formal](LETTER%20Llama%20Recommendation/Instruments%20SeqRec%20Formal/README.md)
