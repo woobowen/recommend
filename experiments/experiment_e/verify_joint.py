@@ -125,9 +125,8 @@ def verify_evidence(root):
         start = end - update["wall_sec"]
         peers = sum(1 for left, right in intervals if left >= start and right <= end)
         shared.append({"llama_step": update["step"], "grid_full_updates_within": peers})
-    if mode == "joint-check":
-        need(any(row["grid_full_updates_within"] >= 2 for row in shared),
-             "No evidence of unsynchronized same-card training progression")
+    need(any(row["grid_full_updates_within"] >= 2 for row in shared),
+         "No evidence of independent concurrent training progression")
     for summary in data.values():
         del summary["updates"]
     samples = list(records(job / "gpu.jsonl"))
