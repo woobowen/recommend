@@ -92,11 +92,17 @@ def summarize_eval(folder):
         file = folder / (condition + ".jsonl")
         if not file.exists():
             file = folder / condition / "predictions.jsonl"
-        rows = list(json_lines(file))
-        assert len(rows) == values["users"] and rows
-        assert len({row["user_id"] for row in rows}) == len(rows)
-        for field in rows[0]["metrics"]:
-            value = math.fsum(row["metrics"][field] for row in rows) / len(rows)
+        users = set()
+        measurements = defaultdict(list)
+        for row in json_lines(file):
+            assert row["user_id"] not in users
+            users.add(row["user_id"])
+            for field, metric in row["metrics"].items():
+                measurements[field].append(metric)
+        assert users and len(users) == values["users"]
+        for field, series in measurements.items():
+            assert len(series) == len(users)
+            value = math.fsum(series) / len(users)
             assert math.isclose(value, values[field], abs_tol=1e-7)
     return {"conditions": summary, "profile": aggregate_stages(folder / "stages.jsonl"),
             "per_user_metrics_recomputed": True}

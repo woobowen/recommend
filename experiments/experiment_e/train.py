@@ -230,7 +230,7 @@ def evaluate_training(route, config, monitor, output):
     return metrics["Normal"][config["select_metric"]]
 
 
-def synchronize_capacity(phase):
+def synchronize_capacity(phase, timeout=300):
     folder = os.environ.get("E_CAPACITY_SYNC")
     label = os.environ.get("E_CAPACITY_REPLICA")
     if folder is None:
@@ -238,7 +238,7 @@ def synchronize_capacity(phase):
     folder = Path(folder)
     with (folder / f"{phase}-{label}.json").open("x") as stream:
         json.dump({"unix": time.time(), "pid": os.getpid(), "phase": phase}, stream)
-    deadline = time.monotonic() + 300
+    deadline = time.monotonic() + timeout
     while len(list(folder.glob(f"{phase}-*.json"))) < 2:
         if time.monotonic() >= deadline:
             raise TimeoutError(f"capacity peer did not reach {phase}")
@@ -320,7 +320,7 @@ def main():
                     if check_step != update or check_best != best:
                         raise ValueError("checkpoint training state failed round-trip")
     if args.mode == "capacity":
-        synchronize_capacity("updated")
+        synchronize_capacity("updated", config["timeout_seconds"])
     if hasattr(route, "audit"):
         json_file(output / "route_audit.json", route.audit())
     json_file(output / "completed.json", {"updates": config["updates"], "best": best,
