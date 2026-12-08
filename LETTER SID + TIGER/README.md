@@ -38,3 +38,12 @@ python "LETTER SID + TIGER/assemble_letter_runtime.py" --dataset beauty --assets
 | 重建上游 | 本实验起点是已公开作者SID，作者RQ-VAE重新学习不属于此次复现；转换原码到tensor及交互→TFRecord脚本原文齐备 |
 
 新runtime示例启动为`python codex/letter_upstream_transformer_20261115/run_beauty.py --output /new/result --gpu 0`；其他域为`python codex/letter_official_downstream_20261116/run_dataset.py --dataset instruments --output /new/result --gpu 0`。这是需要另行授权的计算说明，上传过程不运行。旧source_snapshot/配置保持冻结，本次路径适配与历史版本分开。
+
+
+## 与其他 LETTER 路线的关系
+
+[本分支 Instruments TIGER 训练](https://github.com/woobowen/recommend/blob/927114e70187931386d0bf29dcfbc22cfed8ac95/LETTER%20SID%20%2B%20TIGER/runs/instruments/stage_result.json)与[另一固定 LETTER SID 的 Instruments 训练](https://github.com/woobowen/recommend/blob/e165a2acdb314460f9774bd97a1a695aef5e0ec4/experiments/letter_instruments_grid_normal/evidence/formal-final/run/output/run/stage_result.json)使用同一固定 LETTER SID，均为 seed 42。各自采用独立训练，best 分别为 5400、5200。合并矩阵时保留两个 run 和两份 checkpoint，随机种子仍只覆盖 42。
+
+本目录 Yelp 为官方 LETTER SID＋小型 TIGER，正式记录仍可取得。此前删除的是独立的 Qwen Yelp 探索。[旧 Beauty 多任务停止记录](https://github.com/woobowen/recommend/blob/927114e70187931386d0bf29dcfbc22cfed8ac95/LETTER%20Llama%20Recommendation/observations/letter_lc_rec_formal_20261121_123952/Beauty/user_stop_20261122.json)属于旧多任务 LLaMA，[main Beauty 单任务 LLaMA](https://github.com/woobowen/recommend/blob/3632b0524ebf6ac09b87b53945025bf4334aaff1/Baseline%20Results/Beauty%20LETTER%20Llama/README.md)为后来独立训练的正式单任务 SeqRec。
+
+[本轮补齐说明](https://github.com/woobowen/recommend/blob/SID-Order-Invariance/delivery_20261123/HISTORICAL_SUPPLEMENT_20261208.md)

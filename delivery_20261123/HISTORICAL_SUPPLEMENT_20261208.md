@@ -1,0 +1,29 @@
+# 历史实验材料补齐与复用说明
+
+本轮回溯于 2026-12-08（北京时间）开展，依据[4a1292bd6266 二审原文](https://github.com/woobowen/recommend/tree/4a1292bd6266a3a3cd0e3c6882b74799a12af5e9/docs/research/sid-order/audit-20261207)。附件给出的四处二审修订已纳入。对已保存清单、原运行目录和有线索的备份做只读检查。更新四个负责分支，main 与其他负责人分支只引用固定证据。研究历史与原始结果保持其发布版本。本轮未启动模型、GPU 或评价。
+
+[机器可读矩阵补充](historical-experiment-index-20261208.json)把训练、checkpoint 与评价观察分开，保留原评价标签、随机源、数据/SID及分母、来源及材料可用性。[本轮服务器和备份文件名检索回执](historical-search-20261208.json)记录检查的作业目录、文件数、命中、目录存在性和备份清单覆盖。全量恢复归档借助既有收据及备份成员清单定位，未重新提取整个归档。凡仅完成路径/文件名检索的事项均据此限定结论。
+
+| 原缺口 | 本轮结果与证据 | 仍支持的用途及后续责任 |
+| --- | --- | --- |
+| Sports 18,357／Toys 11,924 最早 ASIN 与历史 Amazon 处理链 | 在已知档案及本机原作业范围未找到全量映射、原 Amazon 版本或实际外部转换脚本和参数。已知两个历史数据挂载路径在 ECNU-Server 不存在。TFRecord、内部轴、向量至 SID、选模、训练和已恢复的验证切分辅助脚本有既有证据。[历史归档检索及原件来源](https://github.com/woobowen/recommend/blob/6200d5875e264b5e6ec9841cf2cdb3b4a12d71a4/GRID%20baseline/codex/delivery_20261121/historical_additions/README.md) | 从冻结 TFRecord/SID 可复用已有下游。重建原 Amazon 数据、外部身份匹配及外部过滤排序需要原提供方材料；实际保管人未确认。未作推导映射。 |
+| 三域历史普通 GRID ED | 历史原作业和已知恢复索引未找到对应原下游评价的全测试候选、目标、原顺序和分数。命中的六个 sid_generation 文件已在原分支发布，为上游量化产物。同权重后来由另一方保存的评价观察按其独立 job 和证据另列。[三域交付](https://github.com/woobowen/recommend/blob/6200d5875e264b5e6ec9841cf2cdb3b4a12d71a4/GRID%20baseline/codex/delivery_20261121/README.md) | 可读原指标和运行记录，固定 checkpoint 有既有入口。原始逐用户诊断和原无效/重复候选率待原作业保管者补证，不能从聚合指标还原。 |
+| 五 seed 20 次训练／40 条评价 | 五套源码快照及额外 launcher/audit 原本已发布。旧回执实际解析 40 份候选参考，这次在原作业仍找到 40 份同名条目；每份既有核验为固定 100 用户，含 10×4 SID 和 10 个分数。限定范围内未找到全测试用户的候选、目标和逐用户处理记录。[五 seed 交付](https://github.com/woobowen/recommend/blob/927114e70187931386d0bf29dcfbc22cfed8ac95/5seed%20Results/delivery/README.md) | 支持 40 份保存结果聚合及固定样本诊断。Beauty、Toys 各 100 名固定用户，共 200 个数据集内用户身份、沿五 seed 有 1000 个用户×seed 案例和四模式 4000 条注意力记录。 |
+| LETTER SID＋小型 TIGER 三模型九条评价 | 权重入口、实际源码、正式／失败运行、输入及 SID 碰撞说明已发布。历史 README 明确全量候选未保存。检查旧失败和正式作业目录与备份清单，未找到其他对应副本。[LETTER SID＋小型 TIGER](https://github.com/woobowen/recommend/blob/927114e70187931386d0bf29dcfbc22cfed8ac95/LETTER%20SID%20%2B%20TIGER/README.md) | 可核对九条评价的正式分母和汇总，按原固定权重重评须另行安排，历史逐用户候选仍缺。三域碰撞目标分别 46、122、1306，原 SID 命中口径保留。 |
+| GRID 架构八模型五条件 | 原入口与 Follow-up 已交付权重、结果与限制。已关联每个 checkpoint 下的 N、S3a、S4 和补评 S2、S3b。原协议保存汇总，作业目录没有对应全测试候选副本。[架构首发交付入口](https://github.com/woobowen/recommend/blob/931a3173037f28b13e4b4be8ff009002b1b31b80/Baseline%20Results/GRID%20SID%20Order/README.md) · [架构 Follow-up](https://github.com/woobowen/recommend/blob/931a3173037f28b13e4b4be8ff009002b1b31b80/Baseline%20Results/GRID%20SID%20Order/Follow-up/README.md) | 支持读取/比较 40 项汇总和固定 checkpoint 恢复。历史候选顺序、逐用户分数、无效/重复候选及完整逐步 beam 未取得。 |
+| 普通 ED control | Beauty 普通 ED control 指回[五 seed Beauty 普通 ED seed 42](https://github.com/woobowen/recommend/blob/927114e70187931386d0bf29dcfbc22cfed8ac95/5seed%20Results/runs/beauty/shuffle/seed_42/stage_result.json)，best 6500。两个 stage_result 的 Git blob 相同，汇总按同一训练计。Instruments 双向普通 ED control 指回[main Instruments 普通 GRID ED 原结果](https://github.com/woobowen/recommend/blob/3632b0524ebf6ac09b87b53945025bf4334aaff1/Baseline%20Results/Instruments%20GRID%20Qwen/run/result.json)，best 6100；Normal 与原结果核对，补充 Shuffle 评价沿用该 checkpoint。 | 复核同权基线时避免增加训练次数；每条后续评价保留自己条件与记录。 |
+| LETTER 路线及独立训练 | [本分支 Instruments TIGER 训练](https://github.com/woobowen/recommend/blob/927114e70187931386d0bf29dcfbc22cfed8ac95/LETTER%20SID%20%2B%20TIGER/runs/instruments/stage_result.json)与[另一固定 LETTER SID 的 Instruments 训练](https://github.com/woobowen/recommend/blob/e165a2acdb314460f9774bd97a1a695aef5e0ec4/experiments/letter_instruments_grid_normal/evidence/formal-final/run/output/run/stage_result.json)均用固定 SID、seed 42，独立训练 best 5400/5200。[旧 Beauty 多任务停止记录](https://github.com/woobowen/recommend/blob/927114e70187931386d0bf29dcfbc22cfed8ac95/LETTER%20Llama%20Recommendation/observations/letter_lc_rec_formal_20261121_123952/Beauty/user_stop_20261122.json)、[main Beauty 单任务 LLaMA](https://github.com/woobowen/recommend/blob/3632b0524ebf6ac09b87b53945025bf4334aaff1/Baseline%20Results/Beauty%20LETTER%20Llama/README.md)与 Qwen Yelp 已删除探索各自列明。 | 按 run/权重合并矩阵。主分支本轮只读，Beauty 正式 run 与旧停止记录建立了关联。 |
+| Title＋Categories 正文与执行身份 | [Title＋Categories 首次正文固定版](https://github.com/woobowen/recommend/blob/94a103c7bc81f31cc946afc97b9767d03dbe40a0/semantic-hierarchy/title_categories_20261127/README.md)、[发布的冻结执行源码](https://github.com/woobowen/recommend/tree/94a103c7bc81f31cc946afc97b9767d03dbe40a0/semantic-hierarchy/title_categories_20261127/run/source)、[实际运行 launch](https://github.com/woobowen/recommend/blob/94a103c7bc81f31cc946afc97b9767d03dbe40a0/semantic-hierarchy/title_categories_20261127/run/launch.json)和[Title＋Categories Release](https://github.com/woobowen/recommend/releases/tag/sid-title-categories-20261127)已建立固定导航。历史 tag 为发布前基点，权重/向量与运行身份按原 manifest，Release 四个原资产保留。 | 可从保存向量复算原统计；从原模型重新编码仍须取得固定版本的基座与许可。 |
+| Toys 旧 MLP producer | 原历史配置冲突由二审记录，唯一 producer 未获证实。矩阵保留已知 SID SHA、权重与已记录评价，通过二审索引定位。 | 可用冻结输入和已记结果，尚不能精确重建旧上游 producer；如需补证由原运行或生产者保管方提供。 |
+
+没有证据可把本轮未找到的条目标为永久丢失。逐位 logits、gold-prefix/共同 prefix 概率、动态 hidden states、全量逐步 beam、缺失的初始/中间权重及专用 IPA 训练候选池属于需另外采集或保管者补证的对象。已有测试候选只按原测试用途记录。历史独立审核依原记录，本轮独立复核属于事后核验。
+
+## 变更与回读范围
+
+- yjc-grid 更新 Delivery README 的原始身份、固定输入和下游候选范围。
+- SID-Order-Invariance 更新五 seed、TIGER、LLaMA 三个入口，在既有交付目录增加本说明、补充矩阵、检索回执与审核记录。
+- grid-decoder-only 更新首发与 Follow-up 两个 README，添加八个 checkpoint 的双向导航和普通 ED 来源。
+- sid-semantic-hierarchy 更新 Title＋Categories 的 README 与 reproduction，Release Body 补固定正文和执行代码链接。原 Release 资产校验沿用既有身份，本轮检查入口及元数据。
+- main 的 [Instruments 原普通 ED](https://github.com/woobowen/recommend/blob/3632b0524ebf6ac09b87b53945025bf4334aaff1/Baseline%20Results/Instruments%20GRID%20Qwen/README.md)与[main Beauty 单任务 LLaMA](https://github.com/woobowen/recommend/blob/3632b0524ebf6ac09b87b53945025bf4334aaff1/Baseline%20Results/Beauty%20LETTER%20Llama/README.md)仅有本轮关联说明，提交和 Release 均按原版本引用。
+
+[本轮审查记录](historical-supplement-review-20261208.md)记录内部和非作者实际覆盖范围。固定提交与 GitHub 回读范围由交付回执提供。

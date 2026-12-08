@@ -34,3 +34,10 @@ python "5seed Results/attention/reassemble_archive.py"
 ## 实验实现、权重与原始注意力补件
 
 [O1–O5主说明](delivery/README.md)与[20次运行索引](delivery/run_index.json)给出逐manifest核验的实际源码、启动/失败/进度/终态和模型配对。模型checkpoint与原始.pt.gz已补充到[可下载资产清单](delivery/assets.json)，原40组测试指标保持不变。原文“未纳入checkpoint”是首次归档状态，不再代表本次交付。
+
+
+## 固定样本与架构对照
+
+发布的五套源码快照、launcher/audit、运行索引和权重取得方式见[五 seed 交付](https://github.com/woobowen/recommend/blob/927114e70187931386d0bf29dcfbc22cfed8ac95/5seed%20Results/delivery/README.md)。40 个 full_test_reference 各是对应评价下固定 100 用户的候选 ID 和分数。全测试汇总仍见每次 test JSON。注意力样本 Beauty、Toys 各 100 名，共 200 个数据集内用户身份、1000 个用户×seed 案例、4000 条四模式记录。Beauty 普通 ED seed 42 的架构目录副本见[架构 Beauty ED control](https://github.com/woobowen/recommend/blob/931a3173037f28b13e4b4be8ff009002b1b31b80/Baseline%20Results/Beauty%20GRID%20Decoder%20Only/encoder_decoder_seed42/stage_result.json)。
+
+[本轮补齐说明](https://github.com/woobowen/recommend/blob/SID-Order-Invariance/delivery_20261123/HISTORICAL_SUPPLEMENT_20261208.md)
