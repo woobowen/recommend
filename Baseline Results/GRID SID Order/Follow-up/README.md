@@ -20,3 +20,10 @@ shuffle3 和 shuffle4 分别排列每件历史商品的前三位与全部四位�
 新增训练的入口是 [train_eval.py](followup/runtime_v2/train_eval.py)，Toys decoder-only 使用 [v3](followup/runtime_v3/train_eval.py)。两个模型实现随 [encoder 快照](followup/runtime_v2/reference/causal/causal_encoder.py) 和 [decoder 快照](followup/runtime_v2/reference/decoder/decoder_only.py) 保存，原 GRID 数据处理与评价器位于同目录的 `source_snapshot`。固定首位补测使用 [eval_keep1.py](followup/keep1_runtime_v1/eval_keep1.py)，先前的四组后缀评估使用 [eval_suffix.py](prior_suffix/runtime_v2/eval_suffix.py)。
 
 表内保留 Instruments 首轮的原件，两轮结果各自以同一次训练的原序指标为分母。每组使用一次训练或既有 checkpoint，报告保存的点估计。
+
+
+## 与原始训练的关系
+
+[首发与八模型五条件索引](../README.md#八个训练及五条件结果导航)逐个关联首发的四个模型及各自的 S2/S3b 补评，并连接本目录新增四个模型的两组结果记录。首发训练没有因补评重复计数。
+
+Beauty 普通 ED control 指回[五 seed Beauty 普通 ED seed 42](https://github.com/woobowen/recommend/blob/927114e70187931386d0bf29dcfbc22cfed8ac95/5seed%20Results/runs/beauty/shuffle/seed_42/stage_result.json)，best 6500。两个 stage_result 的 Git blob 相同，汇总按同一训练计。Instruments 双向普通 ED control 指回[main Instruments 普通 GRID ED 原结果](https://github.com/woobowen/recommend/blob/3632b0524ebf6ac09b87b53945025bf4334aaff1/Baseline%20Results/Instruments%20GRID%20Qwen/run/result.json)，best 6100；Normal 与原结果核对，补充 Shuffle 评价沿用该 checkpoint。
