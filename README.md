@@ -10,3 +10,5 @@
 - [Beauty Qwen SID + GRID decoder-only](Baseline%20Results/Beauty%20GRID%20Decoder%20Only/README.md) · 正式训练、三种 shuffle 测试和复现材料。
 
 - [Qwen SID + GRID 历史顺序鲁棒性](Baseline%20Results/GRID%20SID%20Order/README.md) · Beauty 与 Instruments 的单向 encoder、decoder-only 四组正式结果与后缀 shuffle 复现入口。
+
+- [GRID seed 42 Shuffle 补评（14/14）](Baseline%20Results/GRID%20SID%20Order/Seed%2042%20Shuffle%20Supplement/README.md) · 六个模型的正式结果、配置和复现记录。

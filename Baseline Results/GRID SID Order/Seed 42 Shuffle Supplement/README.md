@@ -1,5 +1,21 @@
 # GRID 训练 seed 42 Shuffle 补评准备记录
 
+> **正式结果已发布，14/14 项完成。** 本页以下正文保留 2026 年 12 月 8 日正式启动前的准备记录；原件缺口已补齐。14 项均沿用各自原 checkpoint 和 SID。
+
+| 模型 | 完成条件 | 每项测试人数 | 正式记录 |
+| --- | --- | ---: | --- |
+| G1 | S2、S3b | 22,363 | [G1](formal-r0/G1/) |
+| G2 | S2、S3b | 22,363 | [G2](formal-r0/G2/) |
+| G3 | S2、S3b | 27,530 | [G3](formal-r0/G3/) |
+| G4 | S2、S3b | 24,772 | [G4](formal-r0/G4/) |
+| G5 | S2、S3a、S3b、S4 | 24,772 | [G5](formal-g5-g6-r0/G5/) |
+| G6 | Shuffle2、Shuffle3b | 24,772 | [G6](formal-g5-g6-r0/G6/) |
+
+[14 项原生全精度结果](formal-g5-g6-r0/all-14-native-results.json) · [G1–G4 结果与复算入口](formal-r0/README.md) · [G5–G6 结果与相对 Normal 变化](formal-g5-g6-r0/README.md) · [G5–G6 复现步骤](formal-g5-g6-r0/REPRODUCE.md)
+
+G1–G5 的 12 项完整候选可在对应目录取得。G6 的汇总、有效配置和复算回执在 GitHub，完整候选与逐用户指标通过私下审核包交付。G5/G6 原 checkpoint 和 G6 重拟合 SID 使用已授权的私下交接输入。
+
+
 2026 年 12 月 8 日（北京时间）。正式评价尚未启动，新增训练 0 次。本阶段的 GPU 工作每项限定两批，batch 为 8。预跑指标仅用于验证流程。
 
 | 模型 | 原 best | 正式测试人数 | 补评条件 | 当前证据 |

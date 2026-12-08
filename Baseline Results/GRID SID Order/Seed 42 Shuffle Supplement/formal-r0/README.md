@@ -1,5 +1,7 @@
 # GRID seed 42 Shuffle 补评正式结果
 
+> G5、G6 的六项后续补评已经完成，见 [G5–G6 正式结果](../formal-g5-g6-r0/README.md) 和 [14 项统一入口](../README.md)。本页正文保留 G1–G4 首批交付时的记录。
+
 作业 `formal-7fed8e2647cc-r0` 于 2026 年 12 月 8 日 18:58:56（北京时间）启动。最后一项于 19:11:54 验收通过。四组均退出 0，最后一次监控未见本批 GPU 计算进程。
 
 | 模型 | Best step | 条件 | 用户 | Recall@5 | Recall@10 | NDCG@5 | NDCG@10 |
