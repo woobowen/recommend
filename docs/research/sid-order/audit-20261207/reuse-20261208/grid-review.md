@@ -1,0 +1,55 @@
+# GRID 非作者核查
+
+执行者为独立审核代理 /root/grid，未参与受审实验及本轮主报告写作。实读本地 v1.5 三份规则和下列固定 Git 对象。使用标准库读取保存证据、少量 LFS 载荷和公开下载入口。没有加载研究模型、求新 logits、训练、重新评价或恢复历史档案。
+
+## 结论和身份
+
+Beauty／GRID 有可复用目录、训练轴、冻结下游源码和权重。普通 ED 有 seed 42–46，因果 ED 和 Decoder-only 各有一个 seed 42。现有日志和 Top10/attention 固定样本支持范围限定的离线比较。新的逐位概率、hidden state 和完整 beam trace 要新增采集。
+
+固定源和实际运行记录如下。
+
+| 对象 | 实际运行和直接读取 | 固定发布 |
+| --- | --- | --- |
+| Beauty 五个普通 ED | `5seed Results/delivery/runtime_records/beauty/shuffle/seed_42…46/{source_manifest.json,input_provenance.json,.hydra/config.yaml,stage_result.json}`。冻结 source signature 依 seed 为 `34057c896494feb596c98236916014c02438298d34b91b06727f9c2b7c0beaca`、`692a04c933b4fba75919fd8f3b6b9c5e4c367c71feeec6aa84abc163a2ac7cc2`、`7a3f406c1c4af947405ecb4f4dd0d341f9d00f6a73a7ef80eea79b7be1781c79`、`2b6ed86a8ebb1ad5b77c9f2ecd94677a8aaa08553addbc2a460779c56ea16eb9`、同前。best/终步依次为 6500/7500、7600/8600、9100/10100、5900/6900、7600/8600。每 run 三评同一 checkpoint。seed42 stage_result 与架构目录普通对照逐字节相等，SHA-256 `80b1814acdf7f706e7dcbc11b54488b476858677743240004937a01c1fa5f007`。历史普通 best 12500 属于另外的运行。 | [SID-Order-Invariance a614d9f](https://github.com/woobowen/recommend/tree/a614d9f13871a90c7f4629bf1bf1f7cecfecdee2/5seed%20Results/delivery) |
+| 两域因果 ED、Decoder-only | `causal-beauty/formal/run`、`causal-instruments/formal/run`、`decoder-instruments/formal/run`、同级 `Beauty GRID Decoder Only/formal_v1/run`、`Follow-up/followup/instruments-{causal,decoder}-seed43/{formal_v1,keep1_formal_v1}/run` 与 `Follow-up/prior_suffix/{causal,decoder}-{beauty,instruments}/formal_v1/run`。正式 stage 和补评 checkpoint 绑定。Beauty 因果 ED 10900/11900、DO 5900/6900，原 Instruments 因果 ED seed42 7600/8600、43 9100/10100，DO seed42 5300/6300、43 4900/5900。实际运行版本看各 `source_manifest.json`／runtime 版本。 | [grid-decoder-only cdd8d1b](https://github.com/woobowen/recommend/tree/cdd8d1b63da95978cfee26d6f52cc251b91adc1c/Baseline%20Results/GRID%20SID%20Order) |
+| 原 Instruments 普通 ED | Seed42 `run/{data_audit.json,source_manifest.json,result.json}` 和架构双向控制同权重 SHA `1464233a0787734a76fb1cd756c5ac3faac2c1c285d1baeda7f356aab4b85d37`，best 6100/终步 7100。新发布 `Seeds 43 and 44/run/seed_{43,44}/` 的 `input_provenance.json`、`formal/{command.json,.hydra/config.yaml,exit.json}`、`result.json` 和 `run/source_manifest.json`。运行于 11 月，实际 argv 调 `_运行/grid_stage.py --config-name=instruments_seed43/44`，规范路径源文件存在。目录里另有 mojibake 名称的副本。两次都是从头训练、正式退出 0、N 各 27,530 人、best/终步 6300/7300、6400/7400。权重 SHA `fd3ceeb1156a5931222f997250236f7941a704cac051b92beb1bee3dff308e88`、`f7ef55e654c5e9910fc7fc882619318719400b5ab829c4581ad1f9cddb57e547`。 | [main 3632b05](https://github.com/woobowen/recommend/tree/3632b0524ebf6ac09b87b53945025bf4334aaff1/Baseline%20Results/Instruments%20GRID%20Qwen) |
+| Beauty／Instruments LETTER TIGER | `run_index.json` 和 `runs/{beauty,instruments}/{.hydra/config.yaml,source_manifest.json,mapping_audit.json,stage_result.json}`。历史 snapshot `82e79f44edf1e4c584fef5fa60c83a170d6aa5925d6c4ad28510354a5a7e54c5`、`b04385629968f59accfb83607a7b481913704e9cca254a8deeca7c92a1cc97e8`。入口 `codex/letter_upstream_transformer_20261115/run_beauty.py`、`codex/letter_official_downstream_20261116/run_dataset.py`。best/终步 5200/6200、5400/6400，权重 SHA `00008c81962552c9ee2b92d4495c1ace658c410d281a6a54356c0466be9f767f`、`ae3d9c69e9b0a0205a021a4afa02d041487491e8e88c94dc597a243d0a91d3e9`，各三评。学弟 Beauty 5200 与我方 Instruments 5200 是不同资产。 | [SID-Order-Invariance a614d9f](https://github.com/woobowen/recommend/tree/a614d9f13871a90c7f4629bf1bf1f7cecfecdee2/LETTER%20SID%20%2B%20TIGER) |
+| Beauty G3 | 读原 encoder/量化命令、metadata、G3 LFS tensor、映射和 549 分片清单、原 keyed predictions 派生 CSV。历史上游内容源 `84f200258ab66b33bcf1fe4104fa44ad43737e4a`。我方 G3 的 LETTER tokenizer 输入需按其经过映射的资产核对。 | [yjc-grid 52e9222](https://github.com/woobowen/recommend/tree/52e922210442d2c0f42a086081e8751e704522bd/GRID%20baseline/codex/beauty_g3_identity) |
+| 语义层级旁证 | 读 `run/input_audit.json`、`run/effective_config.json`、README。无 Git 的 export `20261127_014125` 由 launch 哈希固定。Instruments Qwen 原 10,611 先量化后筛到 9,922，码值不变。与我方共同目录重拟合 SID 是不同资产。标题+类别对比向量是 LLM2Vec 4096 维，和 Qwen 上游量化向量分别使用。 | [sid-semantic-hierarchy 20b14b7](https://github.com/woobowen/recommend/tree/20b14b7b0506923000e1e71e82d106ad542bb1c2/semantic-hierarchy/title_categories_20261127) |
+
+## 数据和调用链
+
+- `src/data/loading/components/{iterators.py,pre_processing.py,collate_functions.py,label_function.py}` 的 `TFRecordIterator`、`map_sparse_id_to_semantic_id`、`collate_with_sid_causal_duplicate`、`NextKTokenMasking` 把内部 item 列变成四码张量及 mask，训练展开可见因果历史与后续四码，评价用最后 item 四码。Beauty/G3 固定划分为 `S[:-2]`、`S[:-1][-21:]`、`S[-21:]`，验证/测试有最多 20 历史＋目标，训练按原 collate 窗口 120 个 token。原 Instruments 是 Amazon 2018 5-core，按 ASIN 和非空 metadata 标题保留 10,611 商品、231,312 交互，时间升序、源行解同时间，保留重复 user/item。训练 27,525，验证/测试 27,530，5 个很短历史只排除训练。原 SID SHA `0f12825d1de428e8cba9d9827537be229446f0f076effbf6bd695efa42c83015`。两新 seed 的完整数据身份字典等于 seed42 目录的审核字典。main 的 `upstream_control/`、`historical_preparation/` 提供生成和对齐入口。
+- Beauty G3 由 `_运行/generate_qwen_embeddings.py` 按显式 item ID 定位 [12,101,3,584] 向量行，Qwen2.5-7B-Instruct 本地 FP16、WMH MeanAggregation、右 padding、max length 128、FP32 保存。读取 TFRecord 的 text。量化为 FP32、seed42、3×256 RQ-MiniBatchKMeans、`normalize_residuals=true`、初始缓冲 3072、最多 30 steps。`residual_quantization.py` 保留 item 键，`inference_utils.py` 与 `tensor_utils.py` 按键放置、加第四级碰撞编号、转为 [4,12101]。本轮直接取得 388,405 B 的固定 LFS SID，核 SHA `d41adcfb22a9a47d5e0424c068f4c74f33cc9fdbaf5db08540fbfa0e3d720e18`、ZIP CRC、int64 storage/stride，未执行 pickle。全量 48,404 数值匹配 12,101 行 ASIN/GRID ID 与 12,101 个 keyed prediction triplets。不同前三码 10,713，四码 12,101，前三码最大 255、末码最大 17。五个 ED run 记载的 549 个输入哈希各与上游清单全等，22,363 个用户编号指纹映射也通过。TFRecord 与 P5 全序列语义关系引用历史逐序列核验。更早 Amazon/P5 转换参数、独立 GRID-to-ASIN 原表及旧 Qwen 可唯一取得的 revision 有限制。
+- 固定 LETTER 的 index/inter/item 来自作者 `8d0154e28de37dbb6e24871c508ad8ddb1921cda`。小型 TIGER 使用原四码，第四位沿用作者量化定义。Beauty 12,101/22,363、唯一四码 12,088、测试歧义目标 46。Instruments 9,922/24,772、206,153 interactions、唯一四码 9,897、23 组/48 碰撞物品、测试歧义目标 122。Beauty 的已有 GRID 数据分片经原逐用户核证与作者历史对应，Instruments 由作者序列生成 TFRecord。不同 Tensor/JSON 容器哈希与语义同码分别核查。
+- `src/utils/launcher_utils.py::pipeline_launcher` 装配 Hydra 模型、datamodule、Trainer。`run_task.py` 从头 fit，`L.seed_everything(seed,workers=True)` 是训练随机源。Beauty 普通 ED 和小型 LETTER 有效配置为 4 层 T5 encoder/decoder、d_model 128、d_ff 1024、d_kv 64、6 heads、dropout .15、FP32 trainer、Adam lr .001/wd .0001、无 scheduler、每 1600 训练 batch 验证，源 batch 16、展开上限 128、累积 16、`val/recall@5` 选 best。Beauty runner 还设 `torch.set_float32_matmul_precision('medium')`，算子实际精度须结合硬件。PyTorch、Lightning、Hydra、Transformers T5、TFRecord 与 rootutils 为必要依赖。绝对路径、ROOT 和缺失的 `.project-root` 由各 `assemble_runtime.py`／`assemble_letter_runtime.py` 放入独立运行副本，发布的 source signature 不等于已安装环境。
+- 原 `tiger_generation_model.py::SemanticIDEncoderDecoder` 与普通改动 `codex/sid_order_launch/sid_order_shuffle_model.py` 使用 `code+level*width` 查共享 encoder/decoder SID embedding，四个独立线性预测头，原目标四码 teacher forcing，损失为四个 CE 相加。BOS 预测第一位，SEP 位于商品边界。因果版 `causal_encoder.py::TokenCausalEncoder` 给首 T5 encoder block 注入 token-level 因果 padding bias，后层复用该 bias，cross-attention 读完整有效历史。DO 的 `decoder_only.py::GridDecoderOnly` 是 8 层 T5 causal stack，历史每件四码后 SEP，检索端用 PRED 接前三个目标码、四头预测，生成使用 beam KV 缓存。小型 LETTER 运行复用这个项目的 ED 主体。
+- `codex/plan_v1_1/protocol.py::ProtocolMixin.permutation` 由 eval seed 2026、dataset、user、history-position、模式经 SHA-256 选排列，包含 identity。gather 针对按原层级查表后的历史 embedding，保留 item 时序、目标、padding。后缀入口使用新的模式字符串。训练种子、测试 Shuffle 种子、上游量化 seed、语义层级置换和 bootstrap 不能合并。现成架构 `eval_suffix.py` 的 run key、manifest 格式和 seed42 配置断言限定其适用范围。四个学弟管理的待补评模型，即 Beauty ED best6500、Beauty LETTER TIGER best5200、Instruments 原 GRID ED best6100、Instruments LETTER TIGER best5400，均只缺 S2、S3b 的两项评价，各可从现有公开资产入口取得输入。需将后缀 gather 接到每个历史 wrapper、核验选模和路径再做专项预跑。两项我方 Instruments 模型由主控另外核对。
+
+## 输出和复用条件
+
+- `SemanticIDGenerativeRecommender._beam_search_one_step` 将每步 softmax 概率与前级概率相乘后选 beam。尽管变量名是 `marginal_log_prob`，这段实现传递的是概率积。可选合法前缀屏蔽先于 softmax。受审架构默认关闭该屏蔽。beam `replace_indices` 只在运行中重排 KV／候选。普通/架构原 `SIDRetrievalEvaluator.__call__` 标记**全部**与完整标签 SID 匹配的槽，Recall/NDCG 按分数 `torch.topk` 统计。重复匹配候选可能改变 native 相关计数。与统一 SID 首匹配和 CCE 的结果分别使用。LETTER 完整码碰撞使多个物品可被同一 SID 接受，严格 item 分析需要歧义处理。
+- `ProtocolMixin.eval_step` 聚合全测试指标，仅对固定样本 `protocol_sample_ids` 保存候选。核对 40 份历史 CPU 检查记录及固定用户 catalog，均 100 用户、10×4 SID／10 分数，无全测试目标。历史 `attention.py::export_attention` 存输入、permutation、mask、SEP、gold、Top10 及分数、四层六头，采用各条件实际 Top-1 前缀，BOS/H0..H2 decoder keys 对 H0..H3 queries。Beauty 主矩阵 100×5 seed×3 非 MLP 条件为 1,500 份，4,000 是两域及 MLP合计。记录无法支持全测试 hidden states 或固定同一 gold prefix 的对照。DO 的 `generate` 明确拒绝 `output_attentions=True`。小型 TIGER 未留全测试候选，架构保存汇总为主。旧 `collect_results.py`、TIGER `verify_saved_results.py`、架构及 Follow-up `summarize.py` 已核保存精度与聚合，本轮重开指定记录做身份及结构复核。
+- 已确定的目录、SID、训练分片支持离线频率、前缀和碰撞。用训练交互算频率时先选择保存序列或实际 causal 展开的计数轴。上游向量和量化状态可取后做秩、相似性、码本诊断。旧 Qwen 基座与 LETTER 外部量化中间态仍有历史取得限制。下游最终参数需取得其固定权重、用正确结构严格恢复，初始和中期参数不能由 best 推出。`save_weights_only:false` 只是配置依据，optimizer、RNG、数据游标和末期权重未形成历史精确续训闭环。固定推理和新训练阶段适用性等各自按专项加载验证。保存的入口和 seed 支持尝试新跑同流程，真实历史初始状态与旧数据游标仍不可证。teacher forcing 和预测头可定位新采集点，完整归一化逐位概率、约束前后、正确前缀存活和 beam 祖先更新仍需新采集。IPA 有训练划分和保存入口，未见合格训练候选池。正式测试候选不进入训练。
+
+## 本轮取证和验证记录
+
+匿名公开附件 HTTP HEAD 跟随到实际资产域，12 个均返回 200，Content-Length 与清单一致。测试未下载大附件、未代学弟装配。
+
+| Release | 文件 | 字节 |
+| --- | --- | ---: |
+| [五种子和 attention](https://github.com/woobowen/recommend/releases/tag/justin-research-delivery-20261121) | `order-checkpoints-beauty.zip` | 1323991237 |
+| 同上 | `order-attention-originals.zip` | 1315425859 |
+| [LETTER TIGER](https://github.com/woobowen/recommend/releases/tag/justin-experiments-20261123) | `letter-tiger-originals.zip` | 1796126400 |
+| [原 Instruments 普通 ED](https://github.com/woobowen/recommend/releases/tag/instruments-grid-baseline-20261125) | `instruments-grid-original-assets.zip` | 516896970 |
+| [Instruments 新发布 43/44](https://github.com/woobowen/recommend/releases/tag/instruments-grid-seeds43-44-20261208) | `instruments-grid-seed43.ckpt`／`instruments-grid-seed44.ckpt` | 各 159095214 |
+| [架构原发布](https://github.com/woobowen/recommend/releases/tag/grid-sid-order-20261202) | `causal-beauty-step010900.ckpt` | 159331950 |
+| 同上 | `causal-instruments-step007600.ckpt` | 159095470 |
+| 同上 | `decoder-instruments-step005300.ckpt` | 149604766 |
+| [Beauty Decoder-only](https://github.com/woobowen/recommend/releases/tag/grid-decoder-only-beauty-20261128) | `checkpoint_epoch.000_step.005900.ckpt` | 149841246 |
+| [架构 Follow-up](https://github.com/woobowen/recommend/releases/tag/grid-sid-order-followup-20261204) | `instruments-causal-seed43-step009100.ckpt` | 159095790 |
+| 同上 | `instruments-decoder-seed43-step004900.ckpt` | 149605086 |
+
+Beauty G3 通过 GET 校验真实载荷。定向 LFS HEAD 的 `item_embeddings.pt` 173481156 B、量化 checkpoint 531472516 B、原 `merged_predictions.pkl` 253952 B 均 200，对应 pointer size 一致。训练/验证/测试 `partition_0.tfrecord.gz` 分别 4112970/3434349/3749830 B 和商品 `items/data_0.tfrecord.gz` 1518822 B，也均 200。全 549 项使用已保存的哈希清单。
+
+首次手工读 Torch ZIP 按 row-major 算列，pickle 元数据表明 stride 为 (1,4)。按实物修正核查脚本后全量读取并对照 CSV，通过全部 48,404 码值与 keyed predictions，同一检查没有写入原资产。发现的 native evaluator 口径和跨分支重复已给主控复核。
