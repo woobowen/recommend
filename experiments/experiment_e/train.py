@@ -286,6 +286,8 @@ def main():
     completed, best = 0, None
     if args.resume:
         completed, best = restore(args.resume, route, params, optimizer, generator, config)
+        if args.mode == "formal" and best is not None and not Path(best["checkpoint"]).is_file():
+            raise FileNotFoundError(f"prior selected checkpoint is unavailable: {best['checkpoint']}")
     for update in range(completed + 1, config["updates"] + 1):
         if args.mode == "capacity":
             synchronize_capacity(f"step-{update:06d}-ready", config["timeout_seconds"])
@@ -309,6 +311,8 @@ def main():
                 result > best["score"] if config["maximize"] else result < best["score"])
             if improved:
                 best = {"step": update, "score": result}
+                if args.mode == "formal":
+                    best["checkpoint"] = str(output / "best.pt")
             with monitor.stage("save"):
                 save(output / "last.pt", route, params, optimizer, generator, update, config, best)
                 if improved:
