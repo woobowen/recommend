@@ -35,9 +35,11 @@ def snapshot(device):
     memory = {line.partition(":")[0]: line.partition(":")[2].strip()
               for line in Path("/proc/meminfo").read_text().splitlines()
               if line.startswith(("MemAvailable:", "SwapFree:"))}
-    disk = os.statvfs("/data/bwwu/experiment-e-prep")
+    output = Path(os.environ["GRID_JOB_DIR"]) / "output"
+    disk = os.statvfs(output)
     return {"unix": time.time(), "devices": devices, "apps": apps, "loadavg": load,
-            "host_memory": memory, "output_disk_free_B": disk.f_bavail * disk.f_frsize}
+            "host_memory": memory, "output_disk_free_B": disk.f_bavail * disk.f_frsize,
+            "output_disk_path": str(output)}
 
 
 def monitor(processes, output, device):
