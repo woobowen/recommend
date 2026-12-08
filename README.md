@@ -181,3 +181,7 @@ semantic-hierarchy/
 ## 2026-11-27 Title＋Categories 语义层级实验
 
 [完整实验与结果](semantic-hierarchy/title_categories_20261127/README.md)：Beauty及对齐9922商品的Instruments，Qwen/LETTER共用向量；12组分析、原始向量、身份映射、配置和复现材料。
+
+## 已完成实验补充交付
+
+- [beauty_encoder_categories_20261128](semantic-hierarchy/beauty_encoder_categories_20261128/README.md)
