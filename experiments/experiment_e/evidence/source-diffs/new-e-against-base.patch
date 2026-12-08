@@ -1,0 +1,2880 @@
+diff --git a/experiments/experiment_e/GRID_ROUTE.md b/experiments/experiment_e/GRID_ROUTE.md
+new file mode 100644
+index 00000000..9fde0703
+--- /dev/null
++++ b/experiments/experiment_e/GRID_ROUTE.md
+@@ -0,0 +1,20 @@
++# GRID E, Beauty
++
++The adapter uses the five-seed ordinary GRID encoder–decoder's exact seed-42 source and best-step-6500 model. The package carries the original file manifest, effective model configuration, input provenance, stage result and model check. The adapter checks the native source files, the exact checkpoint SHA-256, all 549 attributed data files and the SID tensor before strict restore. The release member is `beauty/shuffle/seed_42/checkpoint_epoch=000_step=006500.ckpt`. The extraction script reads just its compressed member and verifies the ZIP CRC, uncompressed size and published SHA-256. The G3 table is `[4, 12101]` and original item indices directly address its columns. [Frozen GRID B0](https://github.com/woobowen/recommend/tree/a614d9f13871a90c7f4629bf1bf1f7cecfecdee2/5seed%20Results/delivery) · [Asset release](https://github.com/woobowen/recommend/releases/tag/justin-research-delivery-20261121)
++
++## Input population and gradients
++
++The development loader uses the original train, validation and test TFRecord partitions. In training it replays the source-batch size of 16, drop-last behavior, contiguous subsequences of at least two items and the per-source-batch cap of 128 random integer draws. It retains the original cap's membership semantics when a draw repeats. Every resulting row uses the latest 30 items of its window, including the final held-out item, so the longest encoder history is 29 items. A synchronous decoder reads the same TFRecord framing and Example fields. It materializes a single reproducible window population for the new E budget with an explicit seed for the original 128-row shuffle buffer and collator draw. The prior data iterator's unseeded TensorFlow shuffle is historical and does not supply the new optimizer stage's order.
++
++The gold branch calls the frozen collator, `NextKTokenMasking` and `model_step`. Its four original 256-class cross-entropies sum per input. Candidates use the encoder's masked history and native learned BOS/SEP, shared SID embeddings, causal decoder and four separate 256-action heads. The fourth head retains the full native 256-code action space. Catalog membership is measured after generation. The actor uses each candidate's first three codes to compute all four conditional distributions. The encoder is evaluated once per input per call and its differentiable state is expanded across the candidates, so the encoder, SID embedding, SEP, BOS, decoder and all heads retain their original gradients. Generation uses eval mode, full position support and a separately seeded generator. The actor uses the same dropout state. Gold NTP uses the original training-mode dropout. Reference is a separate, strictly loaded B0 copy, frozen and in eval mode.
++
++The evaluation branch calls the frozen beam implementation, including its original beam width 10, per-step probability products, native sorting, no catalog-prefix pruning and four-step termination. Candidate order, exact FP32 score bytes, catalog flags and top-k indices are exported alongside both native per-user metrics. Multiple matches count as multiple relevant slots under the native metric. `recall@5` on Normal validation is the selected metric. Normal, S3a and S4 use the B0 hash key and original embedding-then-gather path. S2 and S3b use the archived suffix protocol keys `keep2_shuffle_suffix` and `keep1_shuffle_suffix`, each preserving the identity permutation and evaluation seed 2026. The suffix adapter supplies only the native gather's permutation indices. [Frozen GRID suffix implementation](https://github.com/woobowen/recommend/blob/cdd8d1b63da95978cfee26d6f52cc251b91adc1c/Baseline%20Results/GRID%20SID%20Order/eval_suffix.py)
++
++## CPU preflight
++
++Use the existing GRID interpreter with CUDA hidden and a new output directory. The script strictly loads the pinned assets, tests the algebraic window index mapping against explicit candidate-agnostic window enumeration, checks no target leakage and gold/candidate prefix alignment for minimum and maximum real histories, checks the B0/current forward identity and sampled old-logp replay, and evaluates all five native conditions on eight fixed validation rows. The shared runner handles GPU checks and resource measurements.
++
++```bash
++CUDA_VISIBLE_DEVICES="" /data/bwwu/envs/grid-20261009-e61baf3/bin/python -B \
++  experiments/experiment_e/verify_grid.py --output <new-output-directory>
++```
+diff --git a/experiments/experiment_e/README.md b/experiments/experiment_e/README.md
+new file mode 100644
+index 00000000..8ed4cad2
+--- /dev/null
++++ b/experiments/experiment_e/README.md
+@@ -0,0 +1,31 @@
++# 实验 E
++
++E 在 Beauty GRID 普通 encoder–decoder seed 42 的 B0 best 6500、Instruments LETTER-LC-Rec LLaMA A0 的 B0 best 8240 上分别建立新优化器阶段。正式训练只使用 Normal 训练数据。评估一次选定的 E checkpoint，运行 Normal、S2、S3a、S3b 和 S4 共五种条件。正式执行按 GRID → LLaMA 的顺序等候二次审核和另行启动授权。
++
++## 目标和实现
++
++`train.py` 逐历史输入生成 10（GRID）或 20（LLaMA）个四位 SID，按位置上的合法 token 支持做 T=1 categorical 有放回独立抽样。候选使用自身前缀。真实目标在四位完成后按精确命中及目录有效性得二元奖励。重复候选保留并计入组内算术平均，碰撞按 SID 奖励。每一步重新生成候选，其 old logp 固定。当前策略重算时 dropout 关闭。逐 token ratio 的 clipped surrogate 与访问前缀上的全 categorical 正向 KL 均按 `batch × G × 4` 平均。KL reference 包含完整 B0。候选和 reference 计算不读 gold 前缀。
++
++独立 gold 分支调用原生 teacher-forcing NTP，保持各自训练模式。GRID 原四位置平均 CE 相加，batch 按训练窗口平均。LLaMA 完整词表 T=0.8、prompt label mask，四个 SID 和 EOS 共五个监督 token，按监督 token 平均。梯度累积结束后执行一次 optimizer step。候选分块只影响暂存与反向执行。训练和抽样使用不同 RNG 流，均以 42 初始化。Shuffle 采用各自原协议，GRID 2026、LETTER V2 42。
++
++## 推荐正式配置
++
++[GRID](grid.json) 使用 FP32、Adam 5e-5、weight decay 1e-4，有效 batch 16 个窗口，每个窗口分别算 gold 和 G=10 候选。保持原训练范围。600 步、30 步线性 warmup 后常数 LR。每 100 步在同一固定 512 行 Normal 验证样本上按 native Recall@5 选最高值。
++
++[LLaMA](llama.json) 使用现有 Int8 冻结基座、BF16 计算、FP32 启用训练的 LoRA 及 untied 全 embedding 和 head master 参数。AdamW 1e-5，weight decay 0，有效 batch 4，单 prompt gold，G=20 以 5 候选为一个 loss 分块。Int8 候选解码逐唯一前缀独立执行，重复前缀在同一输入内共享计算并按出现次数还原。384 步、24 步 warmup 后常数 LR。每 64 步用同一固定 512 行 native Normal 验证样本的 gold NTP 选最低值。最终 beam 采用原 BF16 非量化基座、FP32 LoRA、BF16 embedding/head 和完整词表的 beam 打分。
++
++两个优化器的 betas 都为 (0.9, 0.999)，eps 1e-8，合并梯度 global norm clip 为 1。较原起点保守的 LR 用于训练完成模型的小步额外阶段。epsilon 0.2 定义 surrogate，新样本单次使用时 ratio 约为 1，稳定性还须看独立梯度、实际步长和 reference。beta 两路 0.04，按每 SID token 的平均 KL 加权。lambda NTP GRID 0.025、LLaMA 0.1，考虑 GRID 四个 slot CE 之和与 LLaMA 五 token 均值之间的归约尺度差异。这些数值是最终审核前的技术配置，不依据测试指标选取。验证分数相同保留早一步，滚动写 last 并以独立文件保留每次严格改善的 best（两路各最多 6 次），额度用尽停止。非有限损失或梯度、参数路径缺失、存储降到配置保留量、GPU 预检被占用或 runner 超时均停止，保存真实终态。
++
++## 有界验证
++
++`probe` 固定从各自训练集选 48 或 12 个长度分层、不重复样本，包含扫描所得最长样本。三次完整 optimizer update 后保存并在新进程重新加载最后一个 checkpoint 的模型、优化器和 RNG；使用选定 checkpoint 做验证集上的五条件小样本生成，GRID 每条件 8 行、LLaMA 每条件 4 行。Normal 选模链路另有 16 行验证。预跑保留所有候选、reward/advantage 和完整更新记录。单参数分支梯度只代表该测量参数。诊断额外反向与同步单独计时。最多占用 GRID 30 GPU 分钟、LLaMA 45 GPU 分钟，包含保存、重载和评价。超时按原 ID 读终态。
++
++`capacity` 用三次同规格更新测量单副本吞吐，或以 `--replicas 2` 测同卡双 GRID，并用 `--paired-grid` 测同卡 LLaMA + GRID。双进程逐步同步开始，并保留驻留至双方更新完成，使用各自的解释器和输出目录。跳过选模与最终评价。GRID 和混合容量的上限分别为 20 与 30 分钟，按占用检查即时执行。它仅提供 E 短训练负载的容量证据。
++
++`check_objective.py` 是 CPU 回归，包含全 0、全 1、混合、重复、无效 SID、old/reference detach、ratio clipping、完整支持 KL、零 actor 标量下非零梯度及候选自己的前缀条件。它只验证目标函数及采样，不提供真实训练信号。
++
++## 运行入口
++
++`server.py deploy <完整 Git SHA> <deployment.json>` 取 Git 对象中该实验的源文件，经 Windows SCP 部署，服务器逐文件 SHA-256 验证。每个提交使用不同 release 路径。既有独立 runner 负责防重、进程组清理、超时、状态和错误传播。设备输入写物理 GPU UUID，作业启动时现场重检，在子进程映射为 CUDA 0。GPU 锁只协调本实验作业；有任一已存在的 CUDA 进程即停止本次启动。通过 `server.py query <原 job ID>` 重查同一作业，以及查看作业内 `work.log`、`output/gpu.jsonl` 和子进程日志。未来正式启动后前 30 分钟按启动确认、+10、+20、+30 分钟观察资源和更新。停止本地监控不影响服务器运行。
++
++正式入口有两个独立提交，按计划授权后分别调用 `server.py submit <SHA> <job> <grid|llama> formal <GPU UUID> --authorize-formal`，以及对选定文件调用 `server.py submit <SHA> <eval-job> <grid|llama> formal-eval <GPU UUID> --checkpoint <best.checkpoint 中的绝对路径> --authorize-formal`。训练恢复仅使用同一生效正式配置的 `--resume <last.pt>` 与新 job ID，严格恢复候选 RNG、CPU/CUDA/Python/NumPy RNG、参数和优化器。正式续接时，若原 best 仍领先，新尝试的终态 JSON 保留原选中 checkpoint 的绝对路径。选中权重路径以终态的 best.checkpoint 为准。正式首次提交无需历史优化器。预跑和正式状态在 checkpoint 内标记不同 mode，正式入口拒绝加载预跑态。正式 E 的测试只发生在选模后。验证用作业 ID、版本、配置和原始输出另有本轮记录。
+diff --git a/experiments/experiment_e/acquire_grid_b0.py b/experiments/experiment_e/acquire_grid_b0.py
+new file mode 100644
+index 00000000..e42b0345
+--- /dev/null
++++ b/experiments/experiment_e/acquire_grid_b0.py
+@@ -0,0 +1,64 @@
++"""Extract the pinned Beauty B0 checkpoint from its published ZIP member."""
++import argparse
++import hashlib
++import os
++from pathlib import Path
++import subprocess
++import tempfile
++import zlib
++
++URL = ("https://github.com/woobowen/recommend/releases/download/"
++       "justin-research-delivery-20261121/order-checkpoints-beauty.zip")
++ARCHIVE_SIZE = 1_323_991_237
++ARCHIVE_SHA256 = "a9fcf1f8d8cd80dadd4bc666ea17770afd5a15c29478385b6e360bb58c852f4e"
++MEMBER = "beauty/shuffle/seed_42/checkpoint_epoch=000_step=006500.ckpt"
++COMPRESSED_OFFSET = 676_360_977
++COMPRESSED_SIZE = 127_692_142
++CRC32 = 1_150_142_759
++EXPECTED_SIZE = 159_331_630
++EXPECTED_SHA256 = "177e56c9cb45cf7cbd6afa98ad3db7c64a99ac9505cd002fad4d68a57879478c"
++
++
++def fetch_checkpoint(output):
++    output.parent.mkdir(parents=True, exist_ok=True)
++    if output.exists():
++        raise FileExistsError(output)
++    digest = hashlib.sha256()
++    size = 0
++    crc = 0
++    decoder = zlib.decompressobj(-zlib.MAX_WBITS)
++    start = COMPRESSED_OFFSET
++    end = start + COMPRESSED_SIZE - 1
++    with tempfile.TemporaryDirectory(dir=output.parent, prefix=".grid-b0-") as spool:
++        deflated = Path(spool) / "deflated"
++        checkpoint = Path(spool) / "checkpoint"
++        receipt = subprocess.check_output([
++            "curl", "--fail", "--silent", "--show-error", "--location",
++            "--connect-timeout", "15", "--max-time", "240",
++            "--range", f"{start}-{end}", "--output", str(deflated),
++            "--write-out", "%{http_code} %{size_download} %{time_total}", URL,
++        ], text=True)
++        status, downloaded, seconds = receipt.split()
++        print(f"member={MEMBER} range={start}-{end}/{ARCHIVE_SIZE} "
++              f"status={status} downloaded_bytes={downloaded} seconds={seconds}", flush=True)
++        if status != "206" or int(downloaded) != COMPRESSED_SIZE:
++            raise IOError("The release asset did not return the expected member byte range")
++        with deflated.open("rb") as compressed, checkpoint.open("xb") as target:
++            for block in iter(lambda: compressed.read(1024 ** 2), b""):
++                payload = decoder.decompress(block)
++                digest.update(payload)
++                size += len(payload)
++                crc = zlib.crc32(payload, crc)
++                target.write(payload)
++            if not decoder.eof or decoder.unused_data or decoder.flush():
++                raise IOError("Deflated ZIP member did not finish at the recorded extent")
++        if size != EXPECTED_SIZE or digest.hexdigest() != EXPECTED_SHA256 or crc != CRC32:
++            raise ValueError("Published member size, SHA-256 or ZIP member CRC differs")
++        os.link(checkpoint, output)
++        print(f"member_bytes={size} member_sha256={digest.hexdigest()} crc32={crc}")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("output", type=Path)
++    fetch_checkpoint(parser.parse_args().output)
+diff --git a/experiments/experiment_e/check_objective.py b/experiments/experiment_e/check_objective.py
+new file mode 100644
+index 00000000..b9955730
+--- /dev/null
++++ b/experiments/experiment_e/check_objective.py
+@@ -0,0 +1,78 @@
++"""Analytic CPU regression for Experiment E, independent of either model."""
++
++import json
++import math
++
++import torch
++
++from objective import action_indices, candidate_and_reference, log_distributions
++from objective import reward_and_advantage, sample
++
++
++def main():
++    support = tuple(torch.tensor([10 * j, 10 * j + 1, 10 * j + 2]) for j in range(4))
++    target = torch.tensor([0, 10, 20, 30])
++    miss = torch.tensor([1, 11, 21, 31])
++    missing = torch.tensor([2, 10, 21, 32])
++    candidates = torch.stack([target, miss, miss, missing])
++    reward, advantage, valid = reward_and_advantage(
++        candidates, target, {tuple(target.tolist()), tuple(miss.tolist())})
++    assert reward.tolist() == [1., 0., 0., 0.]
++    assert advantage.tolist() == [.75, -.25, -.25, -.25]
++    assert valid.tolist() == [True, True, True, False]
++    for row, expected in ((target, 1), (miss, 0)):
++        r, a, _ = reward_and_advantage(row.repeat(3, 1), target, {tuple(row.tolist())})
++        assert r.tolist() == [expected] * 3 and not bool(a.any())
++    indices = action_indices(candidates, support)
++    logits = [torch.zeros(4, 3, requires_grad=True) for _ in range(4)]
++    current = log_distributions(logits)
++    old = torch.full((4, 4), -math.log(3), requires_grad=True)
++    reference = tuple(values.detach().requires_grad_(True) for values in current)
++    actor, kl, ratio = candidate_and_reference(current, reference, indices, old, advantage, .2)
++    assert torch.allclose(ratio, torch.ones_like(ratio))
++    assert actor.item() == 0.0 and kl.item() == 0.0
++    actor_grads = torch.autograd.grad(actor, logits, retain_graph=True)
++    for grad, selected in zip(actor_grads, indices):
++        expected = advantage[:, None] * (
++            torch.full((4, 3), 1 / 3.) - torch.nn.functional.one_hot(selected, 3))
++        torch.testing.assert_close(grad, expected)
++    detached_grads = torch.autograd.grad(actor + kl, (old, *reference), allow_unused=True)
++    assert all(grad is None for grad in detached_grads)
++    redistributed = [torch.tensor([1 / 3, .6, 1 / 15]).log()[None, :].expand(4, -1)
++                     for _ in range(4)]
++    _, full_kl, _ = candidate_and_reference(
++        current, redistributed, indices, old, advantage, .2)
++    expected = sum(math.log((1 / 3) / p) / 3 for p in (1 / 3, .6, 1 / 15))
++    torch.testing.assert_close(full_kl / 16, torch.tensor(expected))
++
++    old_shifted = old.detach().clone()
++    old_shifted[0] -= math.log(2)
++    old_shifted[1] += math.log(2)
++    clipped, _, _ = candidate_and_reference(current, reference, indices, old_shifted, advantage, .2)
++    terms = torch.tensor([1.2 * .75, .8 * (-.25), -.25, -.25])
++    torch.testing.assert_close(clipped, -4 * terms.sum())
++
++    class ToyRoute:
++        supports = support
++
++        @staticmethod
++        def action_logits(row, ids):
++            # Candidate prefixes select the next dominant action.
++            values = [torch.zeros(len(ids), 3)]
++            for pos in range(ids.shape[1]):
++                values.append(torch.nn.functional.one_hot(ids[:, pos] % 10, 3).float() * 60)
++            return values
++
++    picked, sampled_old = sample(ToyRoute(), None, 30, torch.Generator().manual_seed(42))
++    assert torch.equal((picked % 10), (picked[:, :1] % 10).expand_as(picked))
++    assert set(picked[:, 0].tolist()) == {0, 1, 2} and picked.shape == (30, 4)
++    assert torch.allclose(sampled_old[:, 0], torch.full((30,), -math.log(3)))
++    print(json.dumps({"mixed_reward": reward.tolist(), "advantage": advantage.tolist(),
++                      "ratio": ratio.tolist(), "actor": actor.item(),
++                      "actor_gradient_norms": [float(grad.norm()) for grad in actor_grads],
++                      "full_kl_per_token": float(full_kl.detach() / 16),
++                      "clipped_actor_sum": float(clipped.detach()), "sampled_candidates": len(picked)}))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/experiment_e/collect.py b/experiments/experiment_e/collect.py
+new file mode 100644
+index 00000000..cf3d935e
+--- /dev/null
++++ b/experiments/experiment_e/collect.py
+@@ -0,0 +1,64 @@
++"""Retrieve the runner's exact small artifacts, logs and checkpoint digests."""
++
++import argparse
++import hashlib
++import json
++import re
++import shutil
++import subprocess
++import tarfile
++from pathlib import Path
++
++from server import JOB_ROOT, RUNNER, SSH_OPTS, ssh
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("job")
++    parser.add_argument("output", type=Path)
++    args = parser.parse_args()
++    if not re.fullmatch(r"experiment-e-[a-z0-9-]+", args.job):
++        parser.error("expected a task-local Experiment E job ID")
++    remote = Path(JOB_ROOT) / args.job
++    query = ssh(["/usr/bin/python3", "-I", "-S", "-B", RUNNER, "query", remote])
++    status = json.loads(query)
++    if status["supervisor_alive"] or status["workgroup_live"]:
++        raise RuntimeError("job still active, export its terminal snapshot after completion")
++    args.output.mkdir(parents=True, exist_ok=False)
++    (args.output / "query.json").write_text(query)
++    archive = args.output / "transfer.tar.gz"
++    # Tar writes only our small immutable job artifacts. Large checkpoint bytes stay on the
++    # server, with their exact member identities in the runner's terminal artifact manifest.
++    cmd = f"tar -C {remote} --exclude='*.pt' --exclude='*.tmp' --exclude='./.*' -czf - ."
++    with archive.open("xb") as target:
++        subprocess.run(["ssh.exe", *SSH_OPTS, "new-server", cmd], stdout=target, check=True)
++    expected = {record["path"]: record for record in status.get("artifacts", [])
++                if not record["path"].endswith((".pt", ".tmp"))}
++    collected = set()
++    with tarfile.open(archive, "r:gz") as source:
++        for member in source:
++            path = Path(member.name)
++            if member.isdir():
++                continue
++            if not member.isfile() or path.is_absolute() or ".." in path.parts or str(path) in collected:
++                raise ValueError(f"unexpected member {member.name}")
++            collected.add(str(path))
++            contents = source.extractfile(member)
++            output = args.output / path
++            output.parent.mkdir(parents=True, exist_ok=True)
++            with output.open("xb") as target:
++                shutil.copyfileobj(contents, target)
++            if str(path) in expected:
++                with output.open("rb") as handle:
++                    digest = hashlib.file_digest(handle, "sha256").hexdigest()
++                record = expected[str(path)]
++                if output.stat().st_size != record["bytes"] or digest != record["sha256"]:
++                    raise ValueError(f"runner artifact mismatch {path}")
++    if expected.keys() - collected:
++        raise ValueError(f"missing runner artifacts {expected.keys() - collected}")
++    archive.unlink()  # The archive was an expendable transfer of verified originals.
++    print(json.dumps({"status": status["status"], "retrieved_members": len(collected)}))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/experiment_e/evaluate.py b/experiments/experiment_e/evaluate.py
+new file mode 100644
+index 00000000..a97b42c6
+--- /dev/null
++++ b/experiments/experiment_e/evaluate.py
+@@ -0,0 +1,61 @@
++"""Evaluate one selected E checkpoint using the original route's beam protocol."""
++
++import argparse
++import gc
++from pathlib import Path
++
++import torch
++
++from runtime import Stages, json_file, require_disk, restore_parameters
++from train import CONDITIONS, load_config, route_module
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--config", type=Path, required=True)
++    parser.add_argument("--mode", choices=("probe", "formal"), required=True)
++    parser.add_argument("--checkpoint", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument("--authorize-formal", action="store_true")
++    args = parser.parse_args()
++    if args.mode == "formal" and not args.authorize_formal:
++        parser.error("formal evaluation requires an explicitly authorized launch")
++    config = load_config(args.config, args.mode)
++    args.output.mkdir(parents=True, exist_ok=False)
++    require_disk(args.output, config["disk_floor_gib"])
++    monitor = Stages(args.output, config["profile_phases"])
++    state = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
++    if state["config"] != config or state["mode"] != args.mode:
++        raise ValueError("checkpoint configuration or mode differs")
++    monitor.update = state["step"]
++    saved = state["parameters"]
++    module = route_module(config)
++    split = "validation" if args.mode == "probe" else "test"
++    json_file(args.output / "effective.json", {
++        "mode": args.mode, "split": split, "checkpoint": str(args.checkpoint),
++        "step": monitor.update, "conditions": CONDITIONS, "limit": config["evaluation_rows"],
++    })
++    if hasattr(module, "evaluate_checkpoint"):
++        config_with_identity = dict(config, checkpoint_identity=state["identity"])
++        del state
++        gc.collect()
++        with monitor.stage("five_condition_evaluation"):
++            results = module.evaluate_checkpoint(
++                config_with_identity, saved, split, CONDITIONS, config["evaluation_rows"], args.output)
++    else:
++        with monitor.stage("load_selected_checkpoint"):
++            route = module.Route(config)
++            route.train_rows()
++            params = {name: p for name, p in route.model.named_parameters() if p.requires_grad}
++            restore_parameters(route, params, state, config)
++        del state, saved
++        gc.collect()
++        with monitor.stage("five_condition_evaluation"):
++            results = route.evaluate(split, CONDITIONS, config["evaluation_rows"], args.output)
++    if set(results) != set(CONDITIONS):
++        raise RuntimeError(f"incomplete condition set: {list(results)}")
++    json_file(args.output / "summary.json", results)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/experiment_e/grid.json b/experiments/experiment_e/grid.json
+new file mode 100644
+index 00000000..f04f3019
+--- /dev/null
++++ b/experiments/experiment_e/grid.json
+@@ -0,0 +1,26 @@
++{
++  "route": "grid",
++  "asset_file": "grid_assets.json",
++  "group": 10,
++  "candidate_chunk": 10,
++  "batch": 16,
++  "seed": 42,
++  "candidate_seed": 42,
++  "shuffle_seed": 2026,
++  "optimizer": "Adam",
++  "lr": 0.00005,
++  "betas": [0.9, 0.999],
++  "adam_eps": 1e-8,
++  "weight_decay": 0.0001,
++  "grad_clip": 1.0,
++  "lambda_ntp": 0.025,
++  "beta": 0.04,
++  "epsilon": 0.2,
++  "disk_floor_gib": 4,
++  "select_metric": "recall@5",
++  "maximize": true,
++  "diagnostic_rows": 2,
++  "probe": {"updates": 3, "warmup": 1, "validate_every": 3, "validation_rows": 16, "evaluation_rows": 8, "profile_phases": true, "timeout_seconds": 1800},
++  "capacity": {"updates": 3, "warmup": 1, "validate_every": 3, "validation_rows": 0, "evaluation_rows": 0, "profile_phases": true, "timeout_seconds": 1200},
++  "formal": {"updates": 600, "warmup": 30, "validate_every": 100, "validation_rows": 512, "evaluation_rows": null, "profile_phases": false, "timeout_seconds": 86400}
++}
+diff --git a/experiments/experiment_e/grid_assets.json b/experiments/experiment_e/grid_assets.json
+new file mode 100644
+index 00000000..9f743abc
+--- /dev/null
++++ b/experiments/experiment_e/grid_assets.json
+@@ -0,0 +1,6 @@
++{
++  "checkpoint": "/data/bwwu/experiment-e-prep/assets/grid/grid-best-6500.ckpt",
++  "sid": "/data/bwwu/sid-extensions-assets/563dc50b1c7e/experiments/beauty_rkmeans_qwen_20261010_012253/semantic_ids.pt",
++  "data": "/data/bwwu/sid-extensions-assets/563dc50b1c7e/original_assets/data/amazon_data/beauty",
++  "python": "/data/bwwu/envs/grid-20261009-e61baf3/bin/python"
++}
+diff --git a/experiments/experiment_e/grid_route.py b/experiments/experiment_e/grid_route.py
+new file mode 100644
+index 00000000..173f4935
+--- /dev/null
++++ b/experiments/experiment_e/grid_route.py
+@@ -0,0 +1,444 @@
++"""Beauty GRID E adapter around the exact five-seed ordinary ED B0."""
++from bisect import bisect_right
++from contextlib import contextmanager
++from dataclasses import dataclass
++import hashlib
++from importlib.metadata import version
++from itertools import accumulate, islice, permutations
++import json
++from math import isqrt
++from pathlib import Path
++import random
++import struct
++import sys
++from types import SimpleNamespace
++
++import torch
++from hydra.utils import instantiate
++from omegaconf import OmegaConf
++
++NATIVE = Path(__file__).resolve().parent / "grid_native"
++sys.path.insert(0, str(NATIVE))
++
++from codex.plan_v1_1.protocol import ShuffleModel
++from src.data.loading.components.collate_functions import collate_fn_train
++from src.data.loading.components.iterators import tf
++from src.data.loading.components.label_function import NextKTokenMasking
++from src.data.loading.utils import assign_files_to_workers
++from src.utils.file_utils import list_files
++
++SOURCE_COMMIT = "a614d9f13871a90c7f4629bf1bf1f7cecfecdee2"
++SOURCE_SIGNATURE = "34057c896494feb596c98236916014c02438298d34b91b06727f9c2b7c0beaca"
++SUFFIX_COMMIT = "cdd8d1b63da95978cfee26d6f52cc251b91adc1c"
++CONDITIONS = {
++    "Normal": (0, None),
++    "S2": (2, 2),
++    "S3a": (3, None),
++    "S3b": (3, 1),
++    "S4": (4, None),
++}
++SPLITS = {"train": "training", "validation": "evaluation", "test": "testing"}
++CONTEXT_TOKENS = 120
++WINDOW_ITEMS = CONTEXT_TOKENS // 4
++LABELS = {"sequence_data": SimpleNamespace(transform=NextKTokenMasking(next_k=4))}
++
++
++@dataclass(frozen=True, slots=True)
++class TrainingRow:
++    uid: int
++    history: tuple[int, ...]
++    item: int
++
++
++def sha256(path):
++    digest = hashlib.sha256()
++    with path.open("rb") as source:
++        for block in iter(lambda: source.read(1024 * 1024), b""):
++            digest.update(block)
++    return digest.hexdigest()
++
++
++def verify(path, expected):
++    actual = sha256(path)
++    if actual != expected:
++        raise ValueError(f"Identity mismatch {path}: {actual} != {expected}")
++    return actual
++
++
++def state_digest(model):
++    """Hash each named state tensor in the same order and raw dtype."""
++    digest = hashlib.sha256()
++    for name, tensor in model.state_dict().items():
++        digest.update(json.dumps([name, list(tensor.shape), str(tensor.dtype)]).encode())
++        data = tensor.detach().contiguous().reshape(-1).view(torch.uint8).cpu().numpy()
++        digest.update(data)
++    return digest.hexdigest()
++
++
++def ids_for_asset(root):
++    provenance = json.loads((NATIVE / "b0_input_provenance.json").read_text())
++    dataset_hashes = {}
++    for name, expected in provenance["data_files"].items():
++        relative = Path(*Path(name).parts[-2:])
++        dataset_hashes[str(relative)] = verify(root / relative, expected)
++    return provenance["inputs"]["semantic_ids"]["sha256"], dataset_hashes
++
++
++def native_windows(source_rows, generator):
++    """Reproduce native contiguous-target window membership, cap, and order."""
++    ends = list(accumulate(len(sequence) * (len(sequence) - 1) // 2
++                           for _, sequence in source_rows))
++    total = ends[-1]
++    if total > 128:
++        chosen = sorted(set(torch.randint(total, (128,), generator=generator).tolist()))
++    else:
++        chosen = range(total)
++    for index in chosen:
++        source_index = bisect_right(ends, index)
++        offset = index - (ends[source_index - 1] if source_index else 0)
++        end = (1 + isqrt(1 + 8 * offset)) // 2 + 1
++        start = offset - (end - 1) * (end - 2) // 2
++        uid, sequence = source_rows[source_index]
++        start = max(start, end - WINDOW_ITEMS)
++        yield TrainingRow(uid, sequence[start:end - 1], sequence[end - 1])
++
++
++def buffer_shuffle(rows, size, generator):
++    """Preserve the B0 row-shuffle buffer size with an explicit E-stage seed."""
++    buffer = list(islice(rows, size))
++    for row in rows:
++        index = generator.randrange(len(buffer))
++        yield buffer[index]
++        buffer[index] = row
++    generator.shuffle(buffer)
++    yield from buffer
++
++
++class GridPolicy(ShuffleModel):
++    """Use B0's gather. Supply archived suffix keys for S2 and S3b."""
++
++    suffix_start = None
++
++    def permutation(self, uid, num_items, count):
++        if self.suffix_start is None:
++            return super().permutation(uid, num_items, count)
++        prefix = self.suffix_start
++        key = (uid, num_items, count)
++        if key not in self._permutation_cache:
++            orders = tuple(tuple(range(prefix)) + order
++                           for order in permutations(range(prefix, 4)))
++            rows = []
++            for position in range(num_items):
++                token = f"{self.eval_seed}|{self.dataset_name}|{uid}|{position}|keep{prefix}_shuffle_suffix"
++                choice = int.from_bytes(hashlib.sha256(token.encode()).digest(), "big")
++                rows.append(orders[choice % len(orders)])
++            self._permutation_cache[key] = torch.tensor(rows, dtype=torch.long)
++        return self._permutation_cache[key]
++
++
++class Route:
++    def __init__(self, config):
++        self.seed = int(config["seed"])
++        self.shuffle_seed = int(config["shuffle_seed"])
++        if self.shuffle_seed != 2026:
++            raise ValueError("GRID Beauty B0 protocol uses eval seed 2026")
++        self.device = torch.device(config.get("device", "cuda"))
++        self.data = Path(config["assets"]["data"])
++        checkpoint = Path(config["assets"]["checkpoint"])
++        sid = Path(config["assets"]["sid"])
++
++        source_manifest = json.loads((NATIVE / "b0_source_manifest.json").read_text())
++        if source_manifest["sha256"] != SOURCE_SIGNATURE:
++            raise ValueError("Unexpected GRID native source signature")
++        for path, expected in source_manifest["files"].items():
++            verify(NATIVE / path, expected)
++        stage = json.loads((NATIVE / "b0_stage_result.json").read_text())
++        checkpoint_sha = verify(checkpoint, stage["checkpoint_sha256"])
++        sid_sha, files = ids_for_asset(self.data)
++        verify(sid, sid_sha)
++        self.sid = torch.load(sid, map_location="cpu", weights_only=True)
++        if self.sid.shape != (4, 12101) or self.sid.dtype != torch.long or self.sid.min() < 0:
++            raise ValueError("Malformed Beauty GRID SID table")
++        self.sid_on_device = self.sid.to(self.device)
++        self.catalog = set(map(tuple, self.sid.T.tolist()))
++        if len(self.catalog) != 12101:
++            raise ValueError("Unexpected collisions in the Beauty GRID SID table")
++
++        torch.set_float32_matmul_precision("medium")
++        native_config = OmegaConf.load(NATIVE / "b0_config.yaml").model
++        native_config._target_ = f"{__name__}.GridPolicy"
++        native_config.codebooks._args_[0].file_path = str(sid)
++        native_config.eval_seed = self.shuffle_seed
++        # B0 hash is verified before unpickling its native Lightning container.
++        selected = torch.load(checkpoint, map_location="cpu", weights_only=False)
++        if selected["global_step"] != 6500:
++            raise ValueError("Expected Beauty B0 at optimizer step 6500")
++        state = selected["state_dict"]
++        self.model = instantiate(native_config)
++        self.model.load_state_dict(state, strict=True)
++        self.model.to(self.device)
++        self.model.evaluator.to(self.device)
++        self._active = self.model
++        self._b0 = instantiate(native_config)
++        self._b0.load_state_dict(state, strict=True)
++        self._b0_digest = state_digest(self._b0)
++        self._b0.requires_grad_(False).to(self.device).eval()
++        count = sum(parameter.numel() for parameter in self.model.parameters()
++                    if parameter.requires_grad)
++        if count != 13_128_064:
++            raise ValueError(f"Unexpected GRID trainable parameter count {count}")
++        size = self.model.num_embeddings_per_hierarchy
++        if size != 256 or self.model.should_check_prefix or self.model.top_k_for_generation != 10:
++            raise ValueError("Unexpected native actions or evaluator")
++        # Each native head has a 256-code support, including the fourth head.
++        self.supports = tuple(torch.arange(size, device=self.device) for _ in range(4))
++        self.identity = {
++            "dataset": "Beauty",
++            "source_commit": SOURCE_COMMIT,
++            "source_signature": SOURCE_SIGNATURE,
++            "suffix_protocol_commit": SUFFIX_COMMIT,
++            "source_path": str(NATIVE),
++            "checkpoint": {
++                "path": str(checkpoint), "sha256": checkpoint_sha, "step": 6500,
++                "bytes": checkpoint.stat().st_size, "strict_keys": len(state),
++            },
++            "semantic_ids": {
++                "path": str(sid), "sha256": sid_sha, "shape": list(self.sid.shape),
++                "max_by_position": self.sid.max(dim=1).values.tolist(), "unique": len(self.catalog),
++            },
++            "data_root": str(self.data), "verified_files": files,
++            "trainable_parameters": count,
++            "trainable_shapes": {name: list(parameter.shape)
++                                 for name, parameter in self.model.named_parameters()
++                                 if parameter.requires_grad},
++            "reference_trainable_parameters": 0,
++            "reference_state_sha256": self._b0_digest,
++            "environment": {
++                "tensorflow": tf.__version__,
++                **{name: version(name) for name in (
++                    "torch", "transformers", "lightning", "hydra-core")},
++            },
++            "shuffle_seed": self.shuffle_seed,
++        }
++
++    def _interaction_rows(self, split):
++        # Same TFRecord framing and Example schema as the frozen reader. Use its
++        # synchronous iterator to avoid background TensorFlow thread pools.
++        folder = self.data / SPLITS[split]
++        files = list_files(str(folder), suffix="*tfrecord.gz", should_update_prefix=False)
++        if split == "train":
++            random.Random(0).shuffle(files)
++        else:
++            files = assign_files_to_workers(files, 1, True, False, False)[0][0]
++        options = tf.io.TFRecordOptions(compression_type="GZIP")
++        for file in files:
++            for raw in tf.compat.v1.io.tf_record_iterator(file, options=options):
++                columns = tf.train.Example.FromString(raw).features.feature
++                uid = tuple(columns["user_id"].int64_list.value)
++                sequence = tuple(columns["sequence_data"].int64_list.value)
++                if len(uid) != 1 or any(item < 0 or item >= self.sid.shape[1] for item in sequence):
++                    raise ValueError(f"Malformed Beauty interaction row: {file}, {uid}")
++                yield uid[0], sequence
++
++    def train_rows(self):
++        if hasattr(self, "_train_rows"):
++            return self._train_rows
++        generator = torch.Generator().manual_seed(self.seed)
++        source = buffer_shuffle(self._interaction_rows("train"), 128, random.Random(self.seed))
++        rows = []
++        users = 0
++        while group := list(islice(source, 16)):
++            users += len(group)
++            if len(group) == 16:  # B0 source batch drop_last
++                rows.extend(native_windows(group, generator))
++        if not rows:
++            raise ValueError("Empty Beauty training window population")
++        lengths = [self.history_length(row) for row in rows]
++        self.identity["train_population"] = {
++            "rows": len(rows), "source_users": users,
++            "min_history_items": min(lengths), "max_history_items": max(lengths),
++            "row_shuffle_seed": self.seed, "file_shuffle_seed": 0, "collate_seed": self.seed,
++            "source_batch": 16, "collate_cap": 128,
++        }
++        self._train_rows = rows
++        return rows
++
++    def history_length(self, row):
++        return len(row.history)
++
++    def row_key(self, row):
++        return {"user_id": row.uid, "history_items": list(row.history), "target_item": row.item}
++
++    def target(self, row):
++        return self.sid[:, row.item].tolist()
++
++    def gold_weight(self, row):
++        return 1
++
++    @contextmanager
++    def policy(self):
++        was_training = self.model.training
++        self.model.eval()
++        try:
++            yield
++        finally:
++            self.model.train(was_training)
++
++    @contextmanager
++    def reference(self):
++        previous = self._active
++        self._active = self._b0
++        try:
++            yield
++        finally:
++            self._active = previous
++
++    def _encode(self, row):
++        # Only interactions strictly before the target reach the encoder.
++        history = torch.tensor(row.history, dtype=torch.long, device=self.device)
++        tokens = self.sid_on_device.T[history].reshape(-1)
++        padding = torch.full((CONTEXT_TOKENS - tokens.numel(),), -1, device=self.device)
++        input_ids = torch.cat((tokens, padding)).unsqueeze(0)
++        mask = input_ids.ne(-1).long()
++        uid = torch.tensor([[row.uid]], dtype=torch.long, device=self.device)
++        return self._active.encoder_forward_pass(mask, input_ids, uid)
++
++    def _decode(self, encoded, prefix, count):
++        states, mask = encoded
++        return self._active.decoder_forward_pass(
++            future_ids=prefix if prefix.shape[1] else None,
++            encoder_output=states.expand(count, -1, -1),
++            attention_mask_for_encoder=mask.expand(count, -1),
++            use_cache=False,
++        )
++
++    def action_logits(self, row, ids):
++        prefix = ids[:, :3]
++        states = self._decode(self._encode(row), prefix, ids.shape[0])
++        return [head(states[:, position])
++                for position, head in enumerate(self._active.decoder.decoder_mlp[:states.shape[1]])]
++
++    @torch.no_grad()
++    def sample(self, row, groups, generator):
++        encoded = self._encode(row)
++        ids = torch.empty((groups, 0), dtype=torch.long, device=self.device)
++        sampled_logp = []
++        for position, head in enumerate(self._active.decoder.decoder_mlp):
++            output = self._decode(encoded, ids, groups)
++            logits = head(output[:, position])
++            logp = logits.float().log_softmax(dim=-1)
++            drawn = torch.multinomial(logp.exp(), 1, replacement=True, generator=generator)
++            ids = torch.cat((ids, drawn), dim=1)
++            sampled_logp.append(logp.gather(1, drawn).squeeze(1))
++        return ids, torch.stack(sampled_logp, dim=1)
++
++    def _gold_batch(self, rows):
++        examples = []
++        for row in rows:
++            sequence = torch.tensor((*row.history, row.item), dtype=torch.long)
++            examples.append({"sequence_data": self.sid.T[sequence].reshape(-1),
++                             "user_id": torch.tensor([row.uid])})
++        inputs, labels = collate_fn_train(
++            examples, labels=LABELS, sequence_length=CONTEXT_TOKENS,
++            masking_token=-1, padding_token=-1,
++        )
++        inputs.mask = inputs.mask.to(self.device)
++        inputs.transformed_sequences = {key: val.to(self.device)
++                                        for key, val in inputs.transformed_sequences.items()}
++        labels.labels = {key: val.to(self.device) for key, val in labels.labels.items()}
++        return inputs, labels
++
++    def gold(self, row):
++        inputs, labels = self._gold_batch([row])
++        return self.model.model_step(inputs, labels)[1]
++
++    def audit(self):
++        digest = state_digest(self._b0)
++        trainable = sum(parameter.numel() for parameter in self._b0.parameters()
++                        if parameter.requires_grad)
++        grad_tensors = sum(parameter.grad is not None for parameter in self._b0.parameters())
++        if digest != self._b0_digest or trainable or grad_tensors or self._b0.training:
++            raise RuntimeError("GRID B0 reference changed or left frozen evaluation mode")
++        return {
++            "reference_start_sha256": self._b0_digest,
++            "reference_end_sha256": digest,
++            "reference_trainable_parameters": trainable,
++            "reference_grad_tensors": grad_tensors,
++            "reference_eval_mode": True,
++        }
++
++    @torch.no_grad()
++    def evaluate(self, split, conditions, limit, output):
++        if split == "val":
++            split = "validation"
++        if split not in ("validation", "test"):
++            raise ValueError(f"Unsupported GRID evaluation split {split}")
++        if split == "validation" and set(conditions) != {"Normal"} and limit is None:
++            raise ValueError("Only bounded validation smoke may use Shuffle")
++        records = self._interaction_rows(split)
++        if limit is not None:
++            records = islice(records, limit)
++        rows = [TrainingRow(uid, sequence[-WINDOW_ITEMS:-1], sequence[-1])
++                for uid, sequence in records]
++        if not rows or any(not row.history for row in rows):
++            raise ValueError(f"Invalid {split} input size or empty history")
++        output = Path(output)
++        output.mkdir(parents=True, exist_ok=True)
++        metrics = {}
++        with self.policy():
++            for condition in conditions:
++                count, suffix = CONDITIONS[condition]
++                self.model.is_testing = split == "test" or bool(count)
++                self.model.shuffle_embedding_on_test = bool(count)
++                self.model.hierarchies_to_shuffle = count or 3
++                self.model.suffix_start = suffix
++                self.model._permutation_cache.clear()
++                try:
++                    metrics[condition] = self._evaluate_condition(rows, output / f"{condition}.jsonl")
++                finally:
++                    self.model.is_testing = False
++                    self.model.shuffle_embedding_on_test = False
++                    self.model.suffix_start = None
++                    self.model._permutation_cache.clear()
++        return metrics
++
++    def _evaluate_condition(self, rows, path):
++        totals = {name: 0.0 for name in self.model.evaluator.metrics}
++        loss_sum = 0.0
++        batches = 0
++        with path.open("x") as stream:
++            for start in range(0, len(rows), 8):
++                batch = rows[start:start + 8]
++                inputs, labels = self._gold_batch(batch)
++                _, loss = self.model.model_step(inputs, labels)
++                sid, scores = self.model.generate(
++                    attention_mask=inputs.mask, output_attentions=False,
++                    input_ids=inputs.transformed_sequences["sequence_data"],
++                    user_id=inputs.transformed_sequences["user_id"],
++                )
++                gold = labels.labels["sequence_data"].reshape(len(batch), 1, 4)
++                relevant = sid.eq(gold).all(dim=-1).int()
++                per_metric = {name: metric._metric(scores, relevant)
++                              for name, metric in self.model.evaluator.metrics.items()}
++                for name, values in per_metric.items():
++                    totals[name] += float(values.sum())
++                topk = {str(k): scores.topk(k).indices.tolist() for k in (5, 10)}
++                perms = (self.model.protocol_last_permutation.tolist()
++                         if self.model.shuffle_embedding_on_test else None)
++                for i, (row, candidates, score, target) in enumerate(
++                    zip(batch, sid.tolist(), scores.tolist(), gold[:, 0].tolist())
++                ):
++                    record = {
++                        **self.row_key(row),
++                        "target_sid": target, "candidate_sid": candidates, "scores": score,
++                        "scores_f32le_hex": [struct.pack("<f", s).hex() for s in score],
++                        "catalog_valid": [tuple(candidate) in self.catalog for candidate in candidates],
++                        "topk_indices": {k: indexes[i] for k, indexes in topk.items()},
++                        "metrics": {key: float(values[i]) for key, values in per_metric.items()},
++                        "shuffle_source_positions": perms[i][:len(row.history)] if perms else None,
++                    }
++                    stream.write(json.dumps(record, allow_nan=False) + "\n")
++                loss_sum += float(loss)
++                batches += 1
++        return {**{k: v / len(rows) for k, v in totals.items()},
++                "loss": loss_sum / batches, "users": len(rows)}
+diff --git a/experiments/experiment_e/llama.json b/experiments/experiment_e/llama.json
+new file mode 100644
+index 00000000..e3bac6a2
+--- /dev/null
++++ b/experiments/experiment_e/llama.json
+@@ -0,0 +1,26 @@
++{
++  "route": "llama",
++  "asset_file": "llama_assets.json",
++  "group": 20,
++  "candidate_chunk": 5,
++  "batch": 4,
++  "seed": 42,
++  "candidate_seed": 42,
++  "shuffle_seed": 42,
++  "optimizer": "AdamW",
++  "lr": 0.00001,
++  "betas": [0.9, 0.999],
++  "adam_eps": 1e-8,
++  "weight_decay": 0.0,
++  "grad_clip": 1.0,
++  "lambda_ntp": 0.1,
++  "beta": 0.04,
++  "epsilon": 0.2,
++  "disk_floor_gib": 12,
++  "select_metric": "gold_ntp",
++  "maximize": false,
++  "diagnostic_rows": 2,
++  "probe": {"updates": 3, "warmup": 1, "validate_every": 3, "validation_rows": 16, "evaluation_rows": 4, "profile_phases": true, "timeout_seconds": 2700},
++  "capacity": {"updates": 3, "warmup": 1, "validate_every": 3, "validation_rows": 0, "evaluation_rows": 0, "profile_phases": true, "timeout_seconds": 1800},
++  "formal": {"updates": 384, "warmup": 24, "validate_every": 64, "validation_rows": 512, "evaluation_rows": null, "profile_phases": false, "timeout_seconds": 172800, "evaluation_timeout_seconds": 172800}
++}
+diff --git a/experiments/experiment_e/llama_assets.json b/experiments/experiment_e/llama_assets.json
+new file mode 100644
+index 00000000..4facd8b3
+--- /dev/null
++++ b/experiments/experiment_e/llama_assets.json
+@@ -0,0 +1,32 @@
++{
++  "data_root": "/home/bwwu/lc-rec/letter-a0-normal-det-20261112/releases/4c6a83d9ba42dc2fe737792759e410ef1874da76/lc_rec/letter/vendor/LETTER/data",
++  "base_model": "/data/bwwu/lc-rec/assets/llama-7b/4782ad278652c7c71b72204d462d6d01eaaf7549",
++  "base_model_revision": "4782ad278652c7c71b72204d462d6d01eaaf7549",
++  "base_shards": {
++    "model-00001-of-00002.safetensors": {
++      "bytes": 9976579217,
++      "sha256": "d43476fdd2fca0c44d55ee930039dd5dafb6331764dc0b5e5f89c60b551fcc12"
++    },
++    "model-00002-of-00002.safetensors": {
++      "bytes": 3500297444,
++      "sha256": "94712c4b457815e0f8aaa4f78170aebba2b9ee3339ff2b40fceb983338fbafee"
++    }
++  },
++  "base_config_sha256": "e4c3dea29aefc16c0e63825f9ae097dbf5cb5d7c320843a84257e11be3b452c8",
++  "base_shard_hash_receipt": "/data/bwwu/lc-rec/assets/llama-7b/4782ad278652c7c71b72204d462d6d01eaaf7549/download-validation-stable-20261109.json",
++  "adapter": "/data/bwwu/lc-rec/a0-normal-20261111/formal_seed42/training/best_adapter",
++  "adapter_model_sha256": "f4651c5c6e6ed841cd3384c0c8ebfab30880e94597e515ffa21916b876001ed5",
++  "baseline_step": 8240,
++  "baseline_source": "4c6a83d9ba42dc2fe737792759e410ef1874da76",
++  "shuffle_source": "e2f54ebd2d7709821de1071693f91644f5ed9a30",
++  "cce_source": "47eb914f3e03cb727cb8d88a3a648faaa5eb7254",
++  "python": "/data/bwwu/envs/letter-20261110/bin/python",
++  "runtime_versions": {
++    "torch": "2.6.0",
++    "transformers": "4.31.0",
++    "peft": "0.5.0",
++    "bitsandbytes": "0.45.5",
++    "accelerate": "0.21.0",
++    "flash-attn": "2.7.4.post1"
++  }
++}
+diff --git a/experiments/experiment_e/llama_route.py b/experiments/experiment_e/llama_route.py
+new file mode 100644
+index 00000000..261d5c7b
+--- /dev/null
++++ b/experiments/experiment_e/llama_route.py
+@@ -0,0 +1,665 @@
++"""LETTER Instruments A0 assets, causal actor, native gold loss, and V2 beam inference."""
++from collections import Counter
++from contextlib import contextmanager
++from dataclasses import dataclass
++from functools import partial
++import hashlib
++from importlib import metadata
++import json
++import math
++from pathlib import Path
++import random
++import sys
++from types import SimpleNamespace
++import time
++
++import numpy as np
++import torch
++import torch.nn.functional as F
++from torch.utils.checkpoint import checkpoint
++
++from .llama_native import formal_evaluate as native_eval
++from .llama_native import official_cce
++
++NATIVE = Path(__file__).with_name("llama_native")
++SID_SIZES = (150, 256, 256, 256)
++ADAPTER_NAMES = ("embed_tokens", "lm_head")
++LORA_MODULES = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "down_proj", "up_proj")
++MODES = {"normal": None, "s2": "shuffle2", "s3a": "shuffle3a", "s3b": "shuffle3b", "s4": "shuffle4",
++         "shuffle2": "shuffle2", "shuffle3a": "shuffle3a", "shuffle3b": "shuffle3b", "shuffle4": "shuffle4"}
++
++
++@dataclass(frozen=True)
++class Row:
++    history: str
++    target_sid: str
++    prompt_number: int
++
++
++def author_modules():
++    # The upstream data.py imports the upstream prompt as a sibling by name.
++    source = str(NATIVE / "letter")
++    if source not in sys.path:
++        sys.path.insert(0, source)
++    from .llama_native.letter import collator, data, modeling_letter, prompt
++    return collator, data, modeling_letter, prompt
++
++
++def data_args(root):
++    return SimpleNamespace(
++        dataset="Instruments", data_path=str(root), max_his_len=20, his_sep=", ",
++        index_file=".index.json", add_prefix=False, sample_valid=True,
++        valid_prompt_id=0, only_train_response=True)
++
++
++def fixed_assets(config):
++    from transformers import LlamaTokenizer
++
++    assets = config["assets"]
++    versions = {name: metadata.version(name) for name in assets["runtime_versions"]}
++    if versions != assets["runtime_versions"]:
++        raise RuntimeError(f"LETTER runtime version identity differs: {versions}")
++    base = Path(assets["base_model"]).resolve(strict=True)
++    adapter = Path(assets["adapter"]).resolve(strict=True)
++    data_root = Path(assets["data_root"]).resolve(strict=True)
++    indices, catalog, users, data_identity = native_eval.catalog_and_users(data_root)
++    if base.name != assets["base_model_revision"] or native_eval.sha(base / "config.json") != assets["base_config_sha256"]:
++        raise RuntimeError("Fixed LLaMA base revision/config identity differs")
++    source_receipt = Path(assets["base_shard_hash_receipt"]).resolve(strict=True)
++    receipt = json.loads(source_receipt.read_text())
++    if receipt["revision"] != base.name or receipt["model_id"] != "huggyllama/llama-7b":
++        raise RuntimeError("Prior full LLaMA base integrity receipt belongs to another revision")
++    checked_shards = {Path(item["path"]).name: item for item in receipt["files"]}
++    shard_identity = {}
++    for filename, expected in assets["base_shards"].items():
++        stat = (base / filename).stat()
++        prior = checked_shards[filename]
++        if (stat.st_size != expected["bytes"] or prior["bytes"] != expected["bytes"]
++                or prior["sha256"] != expected["sha256"] or prior["status"] != "PASS"):
++            raise RuntimeError(f"Pinned LLaMA shard size differs: {filename}")
++        shard_identity[filename] = {**expected, "current_size_verified": True, "mtime_ns": stat.st_mtime_ns}
++    adapter_identity = {}
++    for name in ("adapter_model.bin", "adapter_config.json", "added_tokens.json", "tokenizer.model",
++                 "tokenizer_config.json", "special_tokens_map.json"):
++        path = adapter / name
++        adapter_identity[name] = {"bytes": path.stat().st_size, "sha256": native_eval.sha(path)}
++    if adapter_identity["adapter_model.bin"]["sha256"] != assets["adapter_model_sha256"]:
++        raise RuntimeError("B0 A0 best-8240 adapter SHA-256 differs")
++    if (adapter / "adapter_model.safetensors").exists():
++        raise RuntimeError("Ambiguous A0 adapter payload")
++    adapter_cfg = json.loads((adapter / "adapter_config.json").read_text())
++    if (adapter_cfg["r"], adapter_cfg["lora_alpha"], adapter_cfg["lora_dropout"], adapter_cfg["bias"]) != (8, 16, .05, "none"):
++        raise RuntimeError("B0 LoRA recipe differs")
++    if set(adapter_cfg["target_modules"]) != set(LORA_MODULES) or set(adapter_cfg["modules_to_save"]) != set(ADAPTER_NAMES):
++        raise RuntimeError("B0 LoRA target modules or active embedding/head differ")
++
++    tokenizer = LlamaTokenizer.from_pretrained(adapter, local_files_only=True)
++    original = LlamaTokenizer.from_pretrained(base, local_files_only=True)
++    symbols = {symbol for sid in indices.values() for symbol in sid}
++    original.add_tokens(sorted(symbols))
++    if len(tokenizer) != 32918 or tokenizer.get_vocab() != original.get_vocab():
++        raise RuntimeError("A0 tokenizer is not the fixed base plus ordered 918 SID tokens")
++    tokenizer.pad_token_id, tokenizer.model_max_length, tokenizer.padding_side = 0, 2048, "right"
++    token_ids = {s: tokenizer.convert_tokens_to_ids(s) for s in symbols}
++    if any(tokenizer.encode(s, add_special_tokens=False) != [value] for s, value in token_ids.items()):
++        raise RuntimeError("An A0 SID symbol is not one atomic added token")
++    id_supports = tuple(sorted({token_ids[sid[pos]] for sid in indices.values()}) for pos in range(4))
++    if tuple(map(len, id_supports)) != SID_SIZES:
++        raise RuntimeError("A0 positional SID support sizes differ")
++    identity = {
++        "data": data_identity, "base_model": str(base), "base_revision": base.name,
++        "base_config_sha256": assets["base_config_sha256"], "base_shards": shard_identity,
++        "base_shard_sha_source": {"path": str(source_receipt), "sha256": native_eval.sha(source_receipt)},
++        "versions": versions,
++        "b0_step": assets["baseline_step"], "b0_adapter": str(adapter), "b0_adapter_files": adapter_identity,
++        "b0_execution_commit": assets["baseline_source"], "shuffle_commit": assets["shuffle_source"],
++        "catalog_items": len(indices), "distinct_complete_sids": len(catalog),
++        "collision_groups": sum(len(items) > 1 for items in catalog.values()),
++        "model_vocab": len(tokenizer), "positional_sid_support_sizes": list(SID_SIZES),
++    }
++    return SimpleNamespace(
++        base=base, adapter=adapter, root=data_root, tokenizer=tokenizer, indices=indices, users=users,
++        token_ids=token_ids, id_supports=id_supports, identity=identity)
++
++
++def adapter_parameter_names():
++    return {
++        key: key.replace(".lora_A.weight", ".lora_A.default.weight").replace(".lora_B.weight", ".lora_B.default.weight")
++        .replace(".embed_tokens.weight", ".embed_tokens.modules_to_save.default.weight")
++        .replace(".lm_head.weight", ".lm_head.modules_to_save.default.weight")
++        for key in native_eval.expected_adapter_shapes()
++    }
++
++
++def build_model(assets, training, state=None):
++    from peft import LoraConfig, TaskType, get_peft_model, prepare_model_for_int8_training
++    from transformers import LlamaForCausalLM
++
++    _, _, letter, _ = author_modules()
++    cls = letter.LETTER if training else LlamaForCausalLM
++    # Keep the original Int8 initialization path's HF-selected FP16 load
++    # dtype before BnB quantization. The published evaluator loads BF16.
++    kwargs = {"load_in_8bit": True} if training else {"torch_dtype": torch.bfloat16}
++    model, loading = cls.from_pretrained(
++        assets.base, device_map={"": torch.cuda.current_device()},
++        local_files_only=True, output_loading_info=True, **kwargs)
++    # Transformers 4.31 regenerates the nonparameter rotary frequencies from the fixed config.
++    def rotary_frequency(key):
++        return key.startswith("model.layers.") and key.endswith(".self_attn.rotary_emb.inv_freq")
++
++    if (any(not rotary_frequency(k) for k in loading["missing_keys"] + loading["unexpected_keys"])
++            or loading["mismatched_keys"] or loading["error_msgs"]):
++        raise RuntimeError(f"Base frozen tensors failed strict loading: {loading}")
++    model.resize_token_embeddings(len(assets.tokenizer))
++    if model.config.tie_word_embeddings or model.config.pretraining_tp != 1:
++        raise RuntimeError("A0 uses separate full embedding/head and unsharded output projection")
++    if training:
++        model.set_hyper(.8)
++        model = prepare_model_for_int8_training(model)
++        from .llama_native.compat import restore_legacy_bnb_state_field
++        assets.identity["bnb_compat"] = restore_legacy_bnb_state_field(model)
++    model = get_peft_model(model, LoraConfig(
++        r=8, lora_alpha=16, lora_dropout=.05, target_modules=list(LORA_MODULES),
++        modules_to_save=list(ADAPTER_NAMES), bias="none", task_type=TaskType.CAUSAL_LM,
++        inference_mode=False))
++    named = dict(model.named_parameters())
++    shapes = native_eval.expected_adapter_shapes()
++    key_map = adapter_parameter_names()
++    expected = set(key_map.values())
++    for name, parameter in named.items():
++        parameter.requires_grad_(name in expected and training)
++    if not expected.issubset(named):
++        raise RuntimeError("A0 active parameter inventory differs")
++    if sum(named[name].numel() for name in expected) != 289652736 or len(expected) != 450:
++        raise RuntimeError("A0 active 450-key parameter shape/count differs")
++    if state is None:
++        saved = torch.load(assets.adapter / "adapter_model.bin", map_location="cpu", weights_only=True)
++        if set(saved) != set(shapes):
++            raise RuntimeError("A0 adapter has missing or unexpected saved tensor keys")
++        state = {name: saved[key] for key, name in key_map.items()}
++    if set(state) != expected:
++        raise RuntimeError("E checkpoint complete trainable key set differs")
++
++    decoder = model.get_base_model().model
++    head = model.get_base_model().lm_head.modules_to_save.default
++    embedding = decoder.embed_tokens.modules_to_save.default
++    if head.weight is embedding.weight or head.weight.data_ptr() == embedding.weight.data_ptr():
++        raise RuntimeError("A0 active head and embedding unexpectedly share storage")
++    for key, name in key_map.items():
++        parameter = named[name]
++        source = state[name].detach()
++        if tuple(source.shape) != shapes[key] or source.shape != parameter.shape:
++            raise RuntimeError(f"Strict A0 shape mismatch: {key}")
++        # PEFT 0.5 used FP32 LoRA tensors and BF16 active embedding/head
++        # for the published evaluator, despite the frozen decoder being BF16.
++        dtype = torch.float32 if training or ".lora_" in name else torch.bfloat16
++        parameter.data = parameter.data.to(dtype)
++        for start in range(0, source.shape[0], 1024):
++            part = source[start:start + 1024]
++            if not torch.isfinite(part).all():
++                raise RuntimeError(f"Nonfinite A0 tensor: {key}")
++            destination = parameter.data[start:start + 1024]
++            destination.copy_(part)
++            if not torch.equal(destination.cpu(), part.to(dtype=destination.dtype, device="cpu")):
++                raise RuntimeError(f"Strict A0 parameter value readback mismatch: {key}")
++
++    if training:
++        from .llama_native.compat import install_peft05_out_of_place
++        from transformers.models.llama.modeling_llama import LlamaRMSNorm
++        compat = install_peft05_out_of_place(model)
++        if compat["target_count"] != 224:
++            raise RuntimeError("A0 Int8 compatibility target count differs")
++        # The original BF16 engine cast activations/norms. The new stage keeps FP32
++        # trainable masters and applies BF16 operations without duplicating AdamW state.
++        for module in decoder.modules():
++            if isinstance(module, LlamaRMSNorm):
++                module.to(dtype=torch.bfloat16)
++        embedding.register_forward_hook(lambda _module, _args, output: output.to(torch.bfloat16))
++        model.config.use_cache = False
++        assets.identity.update(trainable_tensors=len(expected), trainable_elements=289652736,
++                               untied_active_embedding_head=True, strict_load_value_check=True,
++                               peft_out_of_place=compat["target_count"])
++    else:
++        inventory = Counter(str(named[name].dtype) for name in expected)
++        if inventory != {"torch.float32": 448, "torch.bfloat16": 2}:
++            raise RuntimeError(f"Native BF16/FP32 active tensor dtype split differs: {inventory}")
++        model.config.use_cache = True
++    return model, decoder, head
++
++
++class Route:
++    selection_metric = "gold_ntp"
++    greater_is_better = False
++
++    def __init__(self, config):
++        from fastchat.train.llama2_flash_attn_monkey_patch import replace_llama_attn_with_flash_attn
++        from .llama_native import formal_attention
++        from .llama_native.compat import adapt_fastchat_unpad_arity
++
++        self.config = config
++        self.device = torch.device("cuda", torch.cuda.current_device())
++        self.assets = fixed_assets(config)
++        self.identity = self.assets.identity
++        self.tokenizer = self.assets.tokenizer
++        self.catalog = {
++            tuple(self.assets.token_ids[s] for s in sid) for sid in self.assets.indices.values()
++        }
++        self.supports = tuple(torch.tensor(ids, device=self.device) for ids in self.assets.id_supports)
++        self._policy = False
++        self.chunk = config["candidate_chunk"]
++        if not 1 <= self.chunk <= 20:
++            raise ValueError("LLaMA candidate_chunk must be between 1 and 20")
++        replace_llama_attn_with_flash_attn()
++        self.identity["fastchat_unpad"] = adapt_fastchat_unpad_arity()
++        self.fa2_report = formal_attention.install(
++            {"flash_backward_deterministic": True, "recipe_identity": "A0 original deterministic FA2"},
++            lambda *_args, **_kwargs: None)
++        self.identity["fa2"] = {key: value for key, value in self.fa2_report.items() if key != "calls"}
++        self.model, self.decoder, self.head = build_model(self.assets, training=True)
++        self.parameters = tuple(p for p in self.model.parameters() if p.requires_grad)
++        self._reference = tuple(p.detach().clone() for p in self.parameters)
++        self._reference_digest = self._digest_reference()
++        self._reference_calls = 0
++
++        self.identity["reference_initial_trainables_sha256"] = self._reference_digest
++        self.identity["policy_continuation_width"] = 1
++        self.identity["policy_prefix_reuse"] = "exact identical prefixes, restoring candidate multiplicity"
++
++        collator, data, _, prompt = author_modules()
++        args = data_args(self.assets.root)
++        self.collate = collator.Collator(args, self.tokenizer)
++        train = data.SeqRecDataset(args, mode="train")
++        if len(train) != 131837:
++            raise RuntimeError("A0 training prefix range differs")
++        self._prompts = train.prompts
++        self._sft = prompt.sft_prompt
++        if any("{item" in item["instruction"] or item["response"] != "{item}" for item in self._prompts):
++            raise RuntimeError("An A0 SeqRec prompt's response/input boundary differs")
++        rng = random.Random(config["seed"])
++        self._rows = tuple(Row(d["inters"], d["item"], rng.randrange(len(self._prompts))) for d in train.inter_data)
++        rng_state = np.random.get_state()
++        try:
++            np.random.seed(config["seed"])
++            self.valid = data.SeqRecDataset(args, mode="valid", prompt_sample_num=2)
++        finally:
++            np.random.set_state(rng_state)
++        if len(self.valid) != 49544:
++            raise RuntimeError("A0 validation response range differs")
++        self._preflight_inputs()
++
++    def train_rows(self):
++        return self._rows
++
++    def history_length(self, row):
++        return row.history.count(", ") + 1
++
++    def target(self, row):
++        result = self.tokenizer.encode(row.target_sid, add_special_tokens=False)
++        if tuple(result) not in self.catalog:
++            raise RuntimeError("A0 training target differs from the canonical item catalog")
++        return result
++
++    def _prompt(self, row):
++        instruction = self._prompts[row.prompt_number]["instruction"].format(inters=row.history)
++        return self._sft.format(instruction=instruction, response="")
++
++    def _gold_row(self, row):
++        prompt = self._prompt(row)
++        return {"input_ids": prompt, "labels": prompt + row.target_sid}
++
++    def _preflight_inputs(self):
++        shortest = self._rows[0]
++        longest = next(row for row in self._rows if self.history_length(row) == 20)
++        evidence = []
++        for row in (shortest, longest):
++            prompt = self._prompt(row)
++            prompt_ids = self.tokenizer.encode(prompt)
++            item = self._gold_row(row)
++            gold = self.collate([item])
++            targets = [*self.target(row), self.tokenizer.eos_token_id]
++            if (gold.input_ids[0].tolist() != prompt_ids + targets
++                    or gold.labels[0].tolist() != [-100] * len(prompt_ids) + targets
++                    or prompt_ids[0] != self.tokenizer.bos_token_id
++                    or not gold.attention_mask.all()):
++                raise RuntimeError("A0 prompt, gold four-token target, or EOS alignment differs from native collator")
++            evidence.append({"history_items": self.history_length(row), "prompt_tokens": len(prompt_ids),
++                             "target_positions": 4, "response_eos": self.tokenizer.eos_token_id,
++                             "gold_supervised_tokens": len(targets), "prompt_masks_exact": True})
++        self.identity["native_input_check"] = evidence
++
++    @contextmanager
++    def policy(self):
++        previous = self.model.training
++        previous_checkpointing = self.decoder.gradient_checkpointing
++        previous_policy = self._policy
++        self.model.eval()  # Includes every LoRA Dropout module.
++        self.decoder.gradient_checkpointing = False  # Actor uses differentiable KV with explicit checkpoint().
++        self._policy = True
++        try:
++            yield
++        finally:
++            self._policy = previous_policy
++            self.decoder.gradient_checkpointing = previous_checkpointing
++            self.model.train(previous)
++
++    def _digest_reference(self):
++        digest = hashlib.sha256()
++        for parameter in self._reference:
++            for part in parameter.split(1024):
++                digest.update(part.cpu().contiguous().numpy().tobytes())
++        return digest.hexdigest()
++
++    def audit(self):
++        current = self._digest_reference()
++        if current != self._reference_digest:
++            raise RuntimeError("Frozen B0 adapter, embedding or head was modified")
++        with torch.no_grad(), self.policy():
++            longest = next(row for row in self._rows if self.history_length(row) == 20)
++            example = torch.stack(tuple(level[:2] for level in self.supports[:3]), dim=1)
++            solo = self.action_logits(longest, example[:1])
++            joined = self.action_logits(longest, torch.cat((example, example[:1]), dim=0))
++            equal = all(torch.equal(x[0], y[0]) and torch.equal(y[0], y[2])
++                        for x, y in zip(solo, joined, strict=True))
++        if not equal:
++            raise RuntimeError("Identical policy prefix produces different distributions with other candidates present")
++        calls = dict(self.fa2_report["calls"])
++        if calls["native_dense"] != calls["extension_dense"] or calls["native_varlen"] != calls["extension_varlen"]:
++            raise RuntimeError("A0 deterministic FA2 backward boundary counts differ")
++        return {"reference_calls": self._reference_calls, "reference_initial_sha256": self._reference_digest,
++                "reference_final_sha256": current, "a0_fa2_calls": calls,
++                "candidate_companion_check": {"history_items": 20, "positions": 4,
++                                              "singleton_and_joint_duplicates_equal": equal}}
++
++    @contextmanager
++    def reference(self):
++        # Swap only before building a live graph. The optimizer's Parameter
++        # objects remain unchanged. LoRA and both full B0 matrices are active.
++        if torch.is_grad_enabled():
++            raise RuntimeError("LLaMA reference requires an outer no_grad context")
++        current = tuple(parameter.data for parameter in self.parameters)
++        self._reference_calls += 1
++        try:
++            for parameter, b0 in zip(self.parameters, self._reference, strict=True):
++                parameter.data = b0
++            with self.policy():
++                yield
++        finally:
++            for parameter, value in zip(self.parameters, current, strict=True):
++                parameter.data = value
++
++    def _decode(self, ids, past=None):
++        if ids.ndim != 2 or ids.shape[0] != 1:
++            raise RuntimeError("Int8 policy decode must isolate each complete prefix at batch width one")
++        mask = torch.ones_like(ids)
++        with torch.autocast("cuda", dtype=torch.bfloat16):
++            result = self.decoder(input_ids=ids, attention_mask=mask, past_key_values=past,
++                                  use_cache=True, return_dict=True)
++        return result.last_hidden_state[:, -1, :], result.past_key_values
++
++    def _actor_decode(self, ids, past=None):
++        if torch.is_grad_enabled():
++            return checkpoint(self._decode, ids, past, use_reentrant=False, preserve_rng_state=False)
++        return self._decode(ids, past)
++
++    def _logits(self, hidden, pos):
++        with torch.autocast("cuda", dtype=torch.bfloat16):
++            result = F.linear(hidden, self.head.weight.index_select(0, self.supports[pos]))
++        return result.float()
++
++    def _prefill(self, row):
++        if not self._policy:
++            raise RuntimeError("LLaMA actor probabilities require the deterministic policy context")
++        input_ids = self.tokenizer(self._prompt(row), return_tensors="pt").input_ids.to(self.device)
++        if input_ids.shape[1] + 4 > self.tokenizer.model_max_length:
++            raise RuntimeError("Complete SID exceeds the native prompt length budget")
++        return self._actor_decode(input_ids)
++
++    def _next_actions(self, prefixes, parents, pos):
++        # BitsAndBytes Int8 unions outlier columns across activations within
++        # its batch. Width one keeps candidate siblings independent. Identical
++        # prefixes may share their computed state and retain every occurrence.
++        next_states, scores = {}, {}
++        for prefix in prefixes:
++            if prefix not in next_states:
++                token = torch.tensor([[prefix[-1]]], dtype=torch.long, device=self.device)
++                hidden, next_states[prefix] = self._actor_decode(token, parents[prefix[:-1]])
++                scores[prefix] = self._logits(hidden, pos)
++        return torch.cat([scores[prefix] for prefix in prefixes]), next_states
++
++    def action_logits(self, row, ids):
++        if ids.ndim != 2 or not 0 <= ids.shape[1] <= 4 or not ids.shape[0]:
++            raise ValueError("LLaMA candidate prefix must have shape [candidates, 0..4]")
++        hidden, past = self._prefill(row)
++        out = [self._logits(hidden, 0).expand(ids.shape[0], -1)]
++        states = {(): past}
++        sequences = ids[:, :3].tolist()
++        for pos in range(1, min(4, ids.shape[1] + 1)):
++            prefixes = [tuple(t[:pos]) for t in sequences]
++            logits, states = self._next_actions(prefixes, states, pos)
++            out.append(logits)
++        return out
++
++    @torch.no_grad()
++    def sample(self, row, G, generator):
++        hidden, past = self._prefill(row)
++        logits = self._logits(hidden, 0).expand(G, -1)
++        prefixes = [()] * G
++        states = {(): past}
++        tokens, logps = [], []
++        for pos in range(4):
++            if pos:
++                logits, states = self._next_actions(prefixes, states, pos)
++            logp = logits.log_softmax(-1)
++            sampled = torch.multinomial(logp.exp(), 1, replacement=True, generator=generator)
++            token = self.supports[pos][sampled]
++            tokens.append(token)
++            logps.append(logp.gather(1, sampled))
++            prefixes = [prefix + (value,) for prefix, (value,) in zip(prefixes, token.tolist(), strict=True)]
++        return torch.cat(tokens, dim=1), torch.cat(logps, dim=1)
++
++    def gold_weight(self, row):
++        self.target(row)
++        return 5
++
++    def gold(self, row):
++        # No mode switch with a live graph. The trainer runs actor backward in its
++        # policy scope, then calls this original separate supervised path.
++        if self._policy or not self.model.training:
++            raise RuntimeError("Gold LLaMA NTP requires native training mode outside actor scope")
++        self.decoder.gradient_checkpointing = True
++        encoded = self.collate([self._gold_row(row)]).to(self.device)
++        # Transformers 4.31 calls the checkpoint API directly and has no
++        # per-model kwargs. Scope the API override to this single synchronous
++        # forward; recomputation and dropout RNG restoration belong to the
++        # resulting non-reentrant graph, including autograd.grad diagnostics.
++        native_checkpoint = torch.utils.checkpoint.checkpoint
++        torch.utils.checkpoint.checkpoint = partial(native_checkpoint, use_reentrant=False, preserve_rng_state=True)
++        try:
++            with torch.autocast("cuda", dtype=torch.bfloat16):
++                return self.model(**encoded).loss
++        finally:
++            torch.utils.checkpoint.checkpoint = native_checkpoint
++
++    @torch.no_grad()
++    def evaluate(self, split, conditions, limit, output):
++        if split not in {"valid", "validation"} or any(MODES[c.lower()] is not None for c in conditions):
++            raise ValueError("Run evaluate_checkpoint in a fresh process for five-condition native BF16 beam.")
++        count = len(self.valid) if not limit else min(limit, len(self.valid))
++        indexes = [i * len(self.valid) // count for i in range(count)]
++        started = time.monotonic()
++        path = Path(output)
++        path.mkdir(parents=True, exist_ok=True)
++        losses = []
++        with self.policy(), (path / "gold_ntp.jsonl").open("x") as stream:
++            for index in indexes:
++                encoded = self.collate([self.valid[index]]).to(self.device)
++                with torch.autocast("cuda", dtype=torch.bfloat16):
++                    loss = self.model(**encoded, use_cache=False).loss.item()
++                if not math.isfinite(loss) or int((encoded.labels != -100).sum()) != 5:
++                    raise RuntimeError(f"Invalid native gold validation row {index}")
++                stream.write(json.dumps({"row_idx": index, "gold_ntp": loss, "supervised_tokens": 5}) + "\n")
++                losses.append(loss)
++        return {conditions[0]: {"gold_ntp": math.fsum(losses) / count, "rows": count,
++                                "seconds": time.monotonic() - started}}
++
++
++def evaluate_checkpoint(config, state, split, conditions, limit, output):
++    """Run immutable A0's 20-beam BF16 protocol after the train process exits."""
++    from transformers.models.llama.modeling_llama import LlamaAttention
++
++    if LlamaAttention.forward.__module__ != "transformers.models.llama.modeling_llama":
++        raise RuntimeError("Native beam requires a fresh process with unpatched LLaMA eager attention")
++    if split not in {"validation", "valid", "test"}:
++        raise ValueError("LLaMA evaluation split must be validation or test")
++    if config["shuffle_seed"] != 42 or not conditions:
++        raise ValueError("Published A0 V2 uses fixed Shuffle seed 42 and at least one condition")
++    native_root = str(NATIVE)
++    if native_root not in sys.path:
++        sys.path.insert(0, native_root)
++    from lc_rec.shuffle_v2 import core
++    from lc_rec.shuffle.core import transform as validate_off
++    if Path(core.__file__).resolve() != NATIVE / "lc_rec/shuffle_v2/core.py":
++        raise RuntimeError("LLaMA evaluator must import the bundled published V2 Shuffle source")
++
++    total_start = time.monotonic()
++    output = Path(output)
++    output.mkdir(parents=True, exist_ok=True)
++    assets = fixed_assets(config)
++    checkpoint_identity = config["checkpoint_identity"]
++    if any(checkpoint_identity.get(key) != value for key, value in assets.identity.items()):
++        raise RuntimeError("Native beam assets differ from the E checkpoint's training binding")
++    model, _, _ = build_model(assets, training=False, state=state)
++    model.eval()
++    torch.cuda.synchronize()
++    load_seconds = time.monotonic() - total_start
++    config_receipt = {
++        "split": split, "requested_limit": limit, "dtype": "bfloat16",
++        "quantized": False, "attention": "native eager", "adapter": "strict named E checkpoint",
++        "adapter_dtypes": {"lora": "448 torch.float32", "embed_tokens_and_lm_head": "2 torch.bfloat16"},
++        "num_beams": 20, "num_return_sequences": 20, "max_new_tokens": 10, "early_stopping": True,
++        "prompt_id": 0, "max_history_items": 20, "filter_items": False, "shuffle_seed": 42,
++        "load_seconds": load_seconds, "data_identity": assets.identity,
++        "evaluation_source_sha256": {p.name: native_eval.sha(p) for p in (
++            NATIVE / "letter/evaluate.py", NATIVE / "official_cce.py", Path(core.__file__))},
++    }
++    with (output / "effective_eval.json").open("x") as stream:
++        json.dump(config_receipt, stream, allow_nan=False, indent=2)
++
++    collator, data_module, _, _ = author_modules()
++    args = data_args(assets.root)
++    data = data_module.SeqRecDataset(args, mode="test", prompt_id=0, sample_num=-1)
++    offset = 1 if split == "test" else 2
++    if split != "test":
++        args.sample_valid = False
++        validation = data_module.SeqRecDataset(args, mode="valid", prompt_sample_num=1)
++        data.inter_data = validation.inter_data
++        del validation
++    if len(data) != 24772 or list(data.inters) != [row["user_id"] for row in assets.users]:
++        raise RuntimeError("Native beam evaluator user axis differs")
++    tokenizer = assets.tokenizer
++    test_collator = collator.TestCollator(args, tokenizer)
++    allowed = data.get_prefix_allowed_tokens_fn(tokenizer)
++    author = native_eval.load_evaluator(NATIVE / "letter")
++    groupsizes = official_cce.build_sid_to_group_size(data.indices)
++    unresolved = set(assets.token_ids.values())
++    count = len(data) if not limit else min(limit, len(data))
++    if count <= 0:
++        raise ValueError("Evaluation must have at least one input")
++    # Consistent complete user ordering; a bounded run spreads across this axis.
++    indexes = [i * len(data) // count for i in range(count)]
++    results = {}
++    with torch.no_grad():
++        for condition in conditions:
++            mode = MODES[condition.lower()]
++            scope = output / condition
++            scope.mkdir(exist_ok=False)
++            torch.cuda.synchronize()
++            torch.cuda.reset_peak_memory_stats()
++            sums = {}
++            times = []
++            anomalies = Counter()
++            started = time.monotonic()
++            with (scope / "predictions.jsonl").open("x") as stream:
++                for index in indexes:
++                    user = assets.users[index]["user_id"]
++                    seq = data.inters[user]
++                    target_item = str(seq[-offset])
++                    groups = [[assets.token_ids[token] for token in data.indices[str(item)]]
++                              for item in seq[-offset - 20:-offset]]
++                    inputs, targets = test_collator([data[index]])
++                    target = targets[0]
++                    if target != "".join(data.indices[target_item]):
++                        raise RuntimeError("Beam gold item, SID, and canonical user index differ")
++                    original = inputs.input_ids[0].tolist()
++                    mask = inputs.attention_mask[0].tolist()
++                    if mode:
++                        tokens, shuffle = core.transform(original, mask, groups, unresolved, mode, index)
++                    else:
++                        tokens, shuffle = validate_off(original, mask, groups, unresolved, 0, index)
++                    mask_cuda = torch.tensor([mask], device="cuda")
++                    tokens_cuda = torch.tensor([tokens], device="cuda")
++                    tick = time.monotonic()
++                    generated = model.generate(
++                        input_ids=tokens_cuda, attention_mask=mask_cuda, max_new_tokens=10,
++                        prefix_allowed_tokens_fn=allowed, num_beams=20, num_return_sequences=20,
++                        output_scores=True, return_dict_in_generate=True, early_stopping=True)
++                    torch.cuda.synchronize()
++                    elapsed = time.monotonic() - tick
++                    # Preserve native HF sequence scores (FP32); write JSON double
++                    # precision numeric representations exactly representing them.
++                    times.append(elapsed)
++                    sequences = generated.sequences.cpu().tolist()
++                    scores = generated.sequences_scores.float().cpu().tolist()
++                    decoded = tokenizer.batch_decode(generated.sequences, skip_special_tokens=True)
++                    if len(sequences) != 20 or not all(map(math.isfinite, scores)):
++                        raise RuntimeError("Native beam must return twenty finite sequence scores")
++                    predictions, suffixes = [], []
++                    for sequence, response in zip(sequences, decoded, strict=True):
++                        suffix = sequence[len(tokens):]
++                        if (sequence[:len(tokens)] != tokens or tokenizer.eos_token_id not in suffix):
++                            raise RuntimeError("Native beam sequence lost its prompt or terminal EOS")
++                        eos = suffix.index(tokenizer.eos_token_id)
++                        if eos != 4 or any(token not in data.allowed_tokens[i] for i, token in enumerate(suffix[:eos + 1])):
++                            raise RuntimeError("Native beam generated a token outside its original positional support")
++                        if any(token not in {tokenizer.eos_token_id, tokenizer.pad_token_id} for token in suffix[eos + 1:]):
++                            raise RuntimeError("Unexpected token after native beam EOS")
++                        suffixes.append(suffix)
++                        predictions.append(native_eval.normalized_prediction(response))
++                    order = sorted(range(20), key=scores.__getitem__, reverse=True)
++                    ordered = [predictions[i] for i in order]
++                    relevance = author.get_topk_results(decoded, list(scores), [target], 20, all_items=None)[0]
++                    if relevance != [int(sid == target) for sid in ordered]:
++                        raise RuntimeError("Native metric sorting/decoded SID demarcation differs")
++                    values = author.get_metrics_results(
++                        [relevance], [f"hit@{k}" for k in (1, 5, 10, 20)] + [f"ndcg@{k}" for k in (5, 10, 20)])
++                    first = relevance.index(1) + 1 if any(relevance) else 0
++                    values.update({f"mrr@{k}": 1 / first if 0 < first <= k else 0.0 for k in (5, 10, 20)})
++                    values.update(official_cce.compute_cce_metrics(ordered, target, groupsizes, [5, 10, 20]))
++                    anomalies["invalid_complete_sid_candidates"] += sum(sid not in groupsizes for sid in ordered)
++                    anomalies["duplicate_candidate_occurrences"] += 20 - len(set(ordered))
++                    anomalies["colliding_sid_candidate_occurrences"] += sum(groupsizes.get(sid, 0) > 1 for sid in ordered)
++                    anomalies["targets_with_colliding_sid"] += int(groupsizes[target] > 1)
++                    record = {
++                        "row_idx": index, "user_id": user, "target": target, "target_item_id": target_item,
++                        "history_item_ids": list(map(str, seq[-offset - 20:-offset])), "target_group_size": groupsizes[target],
++                        "input_token_ids": tokens, "attention_mask": mask,
++                        "candidates": [{"generation_order": i, "sid": predictions[i], "sequence_score": scores[i],
++                                        "generated_token_ids": suffixes[i], "raw_decoded": decoded[i]}
++                                       for i in range(20)],
++                        "sorted_generation_order": order, "relevance": relevance, "metrics": values,
++                        "shuffle": shuffle if limit else {k: v for k, v in shuffle.items() if k != "groups"},
++                        "generation_seconds": elapsed,
++                    }
++                    stream.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
++                    for key, value in values.items():
++                        sums.setdefault(key, []).append(value)
++            metrics = {key: math.fsum(value) / count for key, value in sums.items()}
++            results[condition] = {
++                **metrics, "users": count, "candidates": count * 20, "anomalies": dict(anomalies),
++                "seconds": time.monotonic() - started, "generation_seconds": math.fsum(times),
++                "allocator_peak_allocated_bytes": torch.cuda.max_memory_allocated(),
++                "allocator_peak_reserved_bytes": torch.cuda.max_memory_reserved(),
++            }
++            with (scope / "metrics.json").open("x") as stream:
++                json.dump(results[condition], stream, indent=2, allow_nan=False)
++    return results
+diff --git a/experiments/experiment_e/objective.py b/experiments/experiment_e/objective.py
+new file mode 100644
+index 00000000..4aa6a7b5
+--- /dev/null
++++ b/experiments/experiment_e/objective.py
+@@ -0,0 +1,55 @@
++"""Position-support probabilities and Experiment E loss terms."""
++
++import torch
++
++
++def log_distributions(logits):
++    return tuple(values.float().log_softmax(dim=-1) for values in logits)
++
++
++def reward_and_advantage(candidates, target, catalog):
++    tuples = [tuple(sid) for sid in candidates.detach().cpu().tolist()]
++    valid = torch.tensor([sid in catalog for sid in tuples], device=candidates.device)
++    exact = candidates.eq(target).all(dim=-1)
++    reward = (valid & exact).float()
++    return reward, reward - reward.mean(), valid
++
++
++def candidate_and_reference(current, reference, selected, old, advantage, epsilon):
++    chosen = torch.stack([
++        logp.gather(1, indices[:, None]).squeeze(1)
++        for logp, indices in zip(current, selected)
++    ], dim=1)
++    ratio = (chosen - old.detach()).exp()
++    advantage = advantage.detach()[:, None]
++    raw = ratio * advantage
++    clipped = ratio.clamp(1 - epsilon, 1 + epsilon) * advantage
++    actor = -torch.minimum(raw, clipped).sum()
++    kl = sum(
++        (logp.exp() * (logp - ref.detach())).sum()
++        for logp, ref in zip(current, reference)
++    )
++    return actor, kl, ratio.detach()
++
++
++@torch.no_grad()
++def sample(route, row, group_size, generator):
++    support = route.supports
++    ids = support[0].new_empty((group_size, 0))
++    old = []
++    for position, actions in enumerate(support):
++        logp = route.action_logits(row, ids)[position].float().log_softmax(-1)
++        selected = torch.multinomial(logp.exp(), 1, replacement=True, generator=generator)
++        old.append(logp.gather(1, selected))
++        ids = torch.cat((ids, actions[selected]), dim=1)
++    return ids, torch.cat(old, dim=1)
++
++
++def action_indices(candidates, supports):
++    result = []
++    for position, support in enumerate(supports):
++        matches = candidates[:, position, None].eq(support)
++        if not bool(matches.sum(dim=1).eq(1).all()):
++            raise ValueError(f"invalid or ambiguous sampled action at position {position + 1}")
++        result.append(matches.long().argmax(dim=1))
++    return tuple(result)
+diff --git a/experiments/experiment_e/reload_check.py b/experiments/experiment_e/reload_check.py
+new file mode 100644
+index 00000000..11bd0162
+--- /dev/null
++++ b/experiments/experiment_e/reload_check.py
+@@ -0,0 +1,52 @@
++"""Strict state reload in a fresh process, without running another update."""
++
++import argparse
++from pathlib import Path
++
++import torch
++
++from runtime import Stages, json_file, restore
++from train import create_optimizer, load_config, route_module
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--config", type=Path, required=True)
++    parser.add_argument("--checkpoint", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    args.output.mkdir(exist_ok=False)
++    config = load_config(args.config, "probe")
++    monitor = Stages(args.output)
++    with monitor.stage("fresh_b0"):
++        route = route_module(config).Route(config)
++        route.train_rows()
++        params = {name: p for name, p in route.model.named_parameters() if p.requires_grad}
++        optimizer = create_optimizer(config, params)
++    generator = torch.Generator(device="cuda")
++    with monitor.stage("strict_checkpoint_restore"):
++        step, best = restore(args.checkpoint, route, params, optimizer, generator, config)
++    with monitor.stage("state_readback"):
++        saved = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
++        for name, parameter in params.items():
++            if not torch.equal(parameter.detach().cpu(), saved["parameters"][name]):
++                raise ValueError(f"parameter differs after fresh strict restore: {name}")
++        loaded_opt = optimizer.state_dict()
++        if len(loaded_opt["state"]) != len(params):
++            raise ValueError("missing Adam parameter states after fresh restore")
++        for key, values in loaded_opt["state"].items():
++            for field, value in values.items():
++                if not torch.equal(value.cpu(), saved["optimizer"]["state"][key][field]):
++                    raise ValueError(f"optimizer tensor differs after fresh strict restore: {key}/{field}")
++        assert torch.equal(generator.get_state(), saved["candidate_rng"])
++        assert torch.equal(torch.cuda.get_rng_state(), saved["cuda_rng"])
++        assert torch.equal(torch.get_rng_state(), saved["cpu_rng"])
++    json_file(args.output / "reloaded.json", {
++        "step": step, "best": best, "trainable_tensors_verified": len(params),
++        "optimizer_tensor_entries_verified": sum(len(s) for s in loaded_opt["state"].values()),
++        "candidate_cuda_cpu_rng_verified": True,
++    })
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/experiment_e/run_job.py b/experiments/experiment_e/run_job.py
+new file mode 100644
+index 00000000..97765c22
+--- /dev/null
++++ b/experiments/experiment_e/run_job.py
+@@ -0,0 +1,143 @@
++"""Run bounded E jobs and sample the selected device while the worker is live."""
++
++import argparse
++import csv
++import fcntl
++import json
++import os
++import subprocess
++import sys
++import time
++from contextlib import ExitStack
++from pathlib import Path
++
++
++ROOT = Path(__file__).resolve().parent
++
++
++def smi(kind, fields):
++    query = f"--query-{kind}={','.join(fields)}"
++    stdout = subprocess.check_output(
++        ["nvidia-smi", query, "--format=csv,noheader,nounits"], text=True, timeout=15)
++    return [dict(zip(fields, (v.strip() for v in row))) for row in csv.reader(stdout.splitlines())]
++
++
++def snapshot(device):
++    fields = ["index", "uuid", "name", "memory.total", "memory.used", "utilization.gpu",
++              "utilization.memory", "temperature.gpu"]
++    devices = smi("gpu", fields)
++    if device not in {gpu["uuid"] for gpu in devices}:
++        raise RuntimeError(f"requested physical GPU {device} not visible to nvidia-smi")
++    apps = smi("compute-apps", ["gpu_uuid", "pid", "used_memory"])
++    load = Path("/proc/loadavg").read_text().strip()
++    return {"unix": time.time(), "devices": devices, "apps": apps, "loadavg": load}
++
++
++def monitor(processes, output, device):
++    with output.open("a", encoding="utf-8") as stream:
++        while True:
++            active = [p.pid for p in processes if p.poll() is None]
++            stream.write(json.dumps(dict(snapshot(device), worker_pids=active)) + "\n")
++            stream.flush()
++            if not active or any(p.returncode not in (None, 0) for p in processes):
++                break
++            time.sleep(1)
++    failures = [p.returncode for p in processes if p.returncode]
++    if failures:
++        raise subprocess.CalledProcessError(failures[0], processes[0].args)
++
++
++def command(entry, config, mode, output, extra, python=sys.executable):
++    return [python, "-B", str(ROOT / entry), "--config", str(config),
++            "--mode", mode, "--output", str(output), *extra]
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--config", type=Path, required=True)
++    parser.add_argument("--gpu", required=True)
++    parser.add_argument("--mode", choices=("probe", "probe-eval", "capacity", "formal", "formal-eval"), required=True)
++    parser.add_argument("--replicas", type=int, choices=(1, 2), default=1)
++    parser.add_argument("--paired-grid", action="store_true")
++    parser.add_argument("--checkpoint", type=Path)
++    parser.add_argument("--resume", type=Path)
++    parser.add_argument("--authorize-formal", action="store_true")
++    args = parser.parse_args()
++    if args.mode.startswith("formal") and not args.authorize_formal:
++        parser.error("formal launch requires explicit authorization")
++    if args.mode.endswith("-eval") and args.checkpoint is None:
++        parser.error("evaluation requires a selected checkpoint")
++    if args.replicas == 2 and (args.mode != "capacity" or args.config.name != "grid.json"):
++        parser.error("two replicas are available for isolated GRID capacity probes only")
++    if args.paired_grid and (args.mode != "capacity" or args.config.name != "llama.json" or args.replicas != 1):
++        parser.error("paired GRID requires one bounded LLaMA capacity replica")
++    if args.resume and args.mode != "formal":
++        parser.error("resume only applies to the formal training entry")
++    if os.environ.get("CUDA_VISIBLE_DEVICES") != args.gpu:
++        parser.error("CUDA visibility must contain exactly the requested physical UUID")
++    out = Path(os.environ["GRID_JOB_DIR"]) / "output"
++    extra = ["--authorize-formal"] if args.authorize_formal else []
++    if args.resume:
++        extra.extend(("--resume", str(args.resume)))
++    lock_file = Path("/data/bwwu/experiment-e-prep") / (args.gpu + ".lock")
++    with lock_file.open("a") as lock, ExitStack() as stack:
++        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        initial = snapshot(args.gpu)
++        (out / "preflight_gpu.json").write_text(json.dumps(initial, indent=2) + "\n")
++        if any(app["gpu_uuid"] == args.gpu for app in initial["apps"]):
++            raise RuntimeError("selected GPU already hosts a compute process")
++        if args.mode.endswith("-eval"):
++            lines = [("evaluation", command("evaluate.py", args.config, args.mode.split("-")[0],
++                      out / "evaluation", [*extra, "--checkpoint", str(args.checkpoint)]))]
++        else:
++            lines = [(f"train-{i}", command("train.py", args.config, args.mode,
++                      out / f"train-{i}", extra)) for i in range(args.replicas)]
++        pair_env = None
++        if args.paired_grid:
++            grid_config = args.config.with_name("grid.json")
++            grid_assets = json.loads(args.config.with_name("grid_assets.json").read_text())
++            pair_env = os.environ.copy()
++            for name in ("CUDA_HOME", "LD_LIBRARY_PATH", "DS_ACCELERATOR"):
++                pair_env.pop(name, None)
++            pair_env.update(CUBLAS_WORKSPACE_CONFIG=":4096:8", TF_CPP_MIN_LOG_LEVEL="2")
++            lines.append(("train-grid", command("train.py", grid_config, "capacity", out / "train-grid",
++                                                [], python=grid_assets["python"])))
++        jobs = []
++        if len(lines) == 2:
++            (out / "capacity-sync").mkdir()
++        for name, argv in lines:
++            stdout = stack.enter_context((out / (name + ".log")).open("x"))
++            child_env = dict(pair_env if name == "train-grid" else os.environ)
++            if len(lines) == 2:
++                child_env.update(E_CAPACITY_SYNC=str(out / "capacity-sync"), E_CAPACITY_REPLICA=name)
++            jobs.append(subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=stdout,
++                                         stderr=subprocess.STDOUT, env=child_env))
++        try:
++            monitor(jobs, out / "gpu.jsonl", args.gpu)
++            if args.mode == "probe":
++                reload_stdout = stack.enter_context((out / "reload.log").open("x"))
++                reload_argv = [sys.executable, "-B", str(ROOT / "reload_check.py"),
++                               "--config", str(args.config), "--output", str(out / "reload"),
++                               "--checkpoint", str(out / "train-0" / "last.pt")]
++                jobs.append(subprocess.Popen(reload_argv, stdin=subprocess.DEVNULL,
++                                             stdout=reload_stdout, stderr=subprocess.STDOUT))
++                monitor(jobs[-1:], out / "gpu.jsonl", args.gpu)
++                stdout = stack.enter_context((out / "evaluation.log").open("x"))
++                argv = command("evaluate.py", args.config, "probe", out / "evaluation",
++                               ["--checkpoint", str(out / "train-0" / "best.pt")])
++                jobs.append(subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=stdout,
++                                             stderr=subprocess.STDOUT))
++                monitor(jobs[-1:], out / "gpu.jsonl", args.gpu)
++        finally:
++            for process in jobs:
++                if process.poll() is None:
++                    process.terminate()
++                    try:
++                        process.wait(timeout=8)
++                    except subprocess.TimeoutExpired:
++                        process.kill()
++                        process.wait()
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/experiment_e/runtime.py b/experiments/experiment_e/runtime.py
+new file mode 100644
+index 00000000..a7fdafb0
+--- /dev/null
++++ b/experiments/experiment_e/runtime.py
+@@ -0,0 +1,117 @@
++"""Runtime measurements and atomic training-state persistence."""
++
++import json
++import random
++
++import numpy as np
++import os
++import shutil
++import time
++from contextlib import contextmanager
++from pathlib import Path
++
++import torch
++
++
++def json_file(path, obj):
++    temporary = path.with_suffix(path.suffix + ".tmp")
++    temporary.write_text(json.dumps(obj, indent=2, ensure_ascii=False, allow_nan=False) + "\n")
++    temporary.replace(path)
++
++
++def append_json(path, obj):
++    with path.open("a", encoding="utf-8") as stream:
++        stream.write(json.dumps(obj, ensure_ascii=False, allow_nan=False) + "\n")
++
++
++def proc_read(name, keys):
++    lines = Path(name).read_text().splitlines()
++    return {line.split(":")[0]: line.split(":", 1)[1].strip()
++            for line in lines if line.partition(":")[0] in keys}
++
++
++class Stages:
++    def __init__(self, output, enabled=True):
++        self.out = output
++        self.enabled = enabled
++        self.update = 0
++
++    @contextmanager
++    def stage(self, name):
++        if not self.enabled:
++            yield
++            return
++        torch.cuda.synchronize()
++        torch.cuda.reset_peak_memory_stats()
++        start = time.time()
++        ok = False
++        try:
++            yield
++            torch.cuda.synchronize()
++            ok = True
++        finally:
++            append_json(self.out / "stages.jsonl", {
++                "stage": name, "step": self.update, "pid": os.getpid(),
++                "start_unix": start, "wall_sec": time.time() - start, "ok": ok,
++                "peak_allocated_B": torch.cuda.max_memory_allocated(),
++                "peak_reserved_B": torch.cuda.max_memory_reserved(),
++                "allocated_end_B": torch.cuda.memory_allocated(),
++                "reserved_end_B": torch.cuda.memory_reserved(),
++                "self": proc_read("/proc/self/status", {"VmRSS", "VmHWM", "Threads"}),
++                "io": proc_read("/proc/self/io", {"read_bytes", "write_bytes"}),
++                "host": proc_read("/proc/meminfo", {"MemAvailable", "SwapFree"}),
++            })
++
++
++def require_disk(path, minimum_gib):
++    free = shutil.disk_usage(path).free
++    if free < minimum_gib * 1024**3:
++        raise RuntimeError(f"free output disk {free} B below {minimum_gib} GiB")
++
++
++def save(path, route, params, optimizer, generator, step, config, best):
++    payload = {
++        "format": 1, "mode": config["mode"], "step": step, "config": config,
++        "identity": route.identity, "best": best,
++        "parameters": {name: value.detach().cpu() for name, value in params.items()},
++        "optimizer": optimizer.state_dict(), "cuda_rng": torch.cuda.get_rng_state(),
++        "cpu_rng": torch.get_rng_state(), "candidate_rng": generator.get_state(),
++        "python_rng": random.getstate(), "numpy_rng": np.random.get_state(),
++    }
++    if hasattr(route, "checkpoint_buffers"):
++        payload["buffers"] = route.checkpoint_buffers()
++    temporary = path.with_suffix(".tmp")
++    torch.save(payload, temporary)
++    temporary.replace(path)
++
++
++def restore_parameters(route, params, state, config, strict_identity=True):
++    if state["format"] != 1 or state["mode"] != config["mode"]:
++        raise ValueError("checkpoint format or run mode mismatch")
++    if strict_identity and state["identity"] != route.identity:
++        raise ValueError("checkpoint asset identities differ")
++    saved = state["parameters"]
++    if set(saved) != set(params):
++        raise ValueError(f"trainable parameter keys changed: {set(saved) ^ set(params)}")
++    with torch.no_grad():
++        for name, current in params.items():
++            value = saved[name]
++            if value.shape != current.shape or value.dtype != current.dtype:
++                raise ValueError(f"shape or dtype mismatch on restore: {name}")
++            current.copy_(value)
++    if "buffers" in state:
++        route.restore_buffers(state["buffers"])
++
++
++def restore(path, route, params, optimizer, generator, config):
++    state = torch.load(path, map_location="cpu", weights_only=False)
++    restore_parameters(route, params, state, config)
++    if state["config"] != config:
++        raise ValueError("checkpoint effective configuration changed")
++    optimizer.load_state_dict(state["optimizer"])
++    torch.cuda.set_rng_state(state["cuda_rng"])
++    torch.set_rng_state(state["cpu_rng"])
++    random.setstate(state["python_rng"])
++    np.random.set_state(state["numpy_rng"])
++    generator.set_state(state["candidate_rng"])
++    return state["step"], state["best"]
+diff --git a/experiments/experiment_e/server.py b/experiments/experiment_e/server.py
+new file mode 100644
+index 00000000..eb48be75
+--- /dev/null
++++ b/experiments/experiment_e/server.py
+@@ -0,0 +1,183 @@
++"""Deploy a fixed E Git tree and submit/query it with the existing new-server runner."""
++
++import argparse
++import hashlib
++import json
++import os
++import shlex
++import subprocess
++import tarfile
++import tempfile
++from pathlib import Path
++
++BRANCH_PATH = "experiments/experiment_e"
++ROOT = Path("/data/bwwu/experiment-e-prep")
++RUNNER = "/home/bwwu/grid-audits/sid-extensions-p0/scripts/runner-398768a732bbfebd.py"
++JOB_ROOT = "/home/bwwu/grid-audits/sid-extensions-p0/jobs"
++NAMESPACE = "sid-extensions-p0/new-server"
++DEPLOYMENT_SHA = "e610be95a47894472c3f6b8396af8eb48fb1a998696a3a4914af2d886cc00877"
++RUNNER_SHA = "398768a732bbfebde4308486a0cedd924595157fda6cbff6a88f0bfaa512beff"
++EXTENDED_RUNNER = str(Path(RUNNER).with_name("runner-a0-96h-79bc2e6c86d4410c.py"))
++EXTENDED_RUNNER_SHA = "79bc2e6c86d4410caf91b92aec623dee369992d029a39cfd9693c6e16217b3e7"
++SCP_STAGE = Path("/mnt/c/Users/lenovo/AppData/Local/Temp")
++SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=12"]
++
++
++def sha(path):
++    with path.open("rb") as handle:
++        return hashlib.file_digest(handle, "sha256").hexdigest()
++
++
++def ssh(args):
++    return subprocess.check_output(["ssh.exe", *SSH_OPTS, "new-server", shlex.join(map(str, args))],
++                                   text=True)
++
++
++def scp(path, destination):
++    windows_path = subprocess.check_output(["wslpath", "-w", str(path)], text=True).strip()
++    subprocess.run(["scp.exe", *SSH_OPTS, windows_path, f"new-server:{destination}"], check=True)
++
++
++def repo(*args):
++    worktree = Path(__file__).resolve().parents[2]
++    return subprocess.check_output(["git", "-C", str(worktree), *args])
++
++
++def stage_directory():
++    parent = Path(os.environ.get("E_SCP_STAGE", SCP_STAGE))
++    return tempfile.TemporaryDirectory(dir=parent, prefix="experiment-e-")
++
++
++def deploy(commit, output):
++    release = ROOT / "releases" / commit
++    with stage_directory() as temporary:
++        transfer = Path(temporary) / "experiment-e.tar"
++        transfer.write_bytes(repo("archive", commit, BRANCH_PATH))
++        entries = []
++        with tarfile.open(transfer) as tar:
++            for member in tar.getmembers():
++                if member.isdir():
++                    continue
++                if not member.isfile():
++                    raise ValueError(f"unexpected source member {member.name}")
++                entries.append((member.name, hashlib.sha256(tar.extractfile(member).read()).hexdigest()))
++        manifest = Path(temporary) / "SOURCE.sha256"
++        manifest.write_text("".join(f"{digest}  {name}\n" for name, digest in entries))
++        ssh(["mkdir", "-p", release.parent, ROOT / "requests"])
++        nonce = release.parent / f".{commit}-{Path(temporary).name}"
++        ssh(["mkdir", "-m", "700", nonce])
++        scp(transfer, nonce / "experiment-e.tar")
++        scp(manifest, nonce / "SOURCE.sha256")
++        cmd = (
++            "set -euo pipefail\n"
++            'cd "$1"\n'
++            'tar -xf experiment-e.tar\n'
++            'sha256sum -c SOURCE.sha256\n'
++            'test -z "$(find experiments -type l -print -quit)"\n'
++            'ln -sT "$1" "$2"\n'
++        )
++        remote_output = ssh(["bash", "-c", cmd, "deploy-e", nonce, release])
++        if len(remote_output.splitlines()) != len(entries):
++            raise RuntimeError("server source check did not list all files")
++        payload = {"commit": commit, "server_release": str(release), "transport": "Windows OpenSSH/SCP",
++                   "archive_sha256": sha(transfer), "sources": dict(entries), "readback": remote_output}
++        output.write_text(json.dumps(payload, indent=2) + "\n")
++        print(json.dumps({"release": str(release), "verified_files": len(entries)}))
++
++
++def submit(args):
++    root = ROOT / "releases" / args.commit / BRANCH_PATH
++    route_cfg = Path(__file__).with_name(args.route + ".json")
++    cfg_source = json.loads(repo("show", f"{args.commit}:{BRANCH_PATH}/{route_cfg.name}"))
++    assets = json.loads(repo("show", f"{args.commit}:{BRANCH_PATH}/{cfg_source['asset_file']}"))
++    budget = cfg_source[args.mode.split("-")[0]]
++    timeout = (budget.get("evaluation_timeout_seconds", budget["timeout_seconds"])
++               if args.mode.endswith("-eval") else budget["timeout_seconds"])
++    runner, runner_sha = ((EXTENDED_RUNNER, EXTENDED_RUNNER_SHA) if timeout > 86400
++                          else (RUNNER, RUNNER_SHA))
++    recorded_runner = ssh(["sha256sum", runner, runner + ".deployment.json"]).splitlines()
++    if [line.split()[0] for line in recorded_runner] != [runner_sha, DEPLOYMENT_SHA]:
++        raise RuntimeError("remote runner identity differs")
++    listing = ssh(["bash", "-c", 'cd "$1"; sha256sum --quiet -c SOURCE.sha256; cat SOURCE.sha256',
++                   "e-job-inputs", ROOT / "releases" / args.commit])
++    inputs = []
++    for line in listing.splitlines():
++        digest, relative = line.split("  ", 1)
++        expected = hashlib.sha256(repo("show", f"{args.commit}:{relative}")).hexdigest()
++        if digest != expected:
++            raise RuntimeError(f"server manifest versus Git differs: {relative}")
++        inputs.append({"path": str(ROOT / "releases" / args.commit / relative), "sha256": digest})
++    argv = [assets["python"], "-B", str(root / "run_job.py"), "--config", str(root / route_cfg.name),
++            "--mode", args.mode, "--gpu", args.gpu, "--replicas", str(args.replicas)]
++    if args.paired_grid:
++        argv.append("--paired-grid")
++    if args.mode.startswith("formal"):
++        if not args.authorize_formal:
++            raise ValueError("formal job requires explicit authorization")
++        argv.append("--authorize-formal")
++    for key in ("checkpoint", "resume"):
++        value = getattr(args, key)
++        if value:
++            if not value.startswith(JOB_ROOT + "/") or not value.endswith(".pt"):
++                raise ValueError("checkpoint must be in an existing runner job output")
++            digest = ssh(["sha256sum", value]).split()[0]
++            inputs.append({"path": value, "sha256": digest})
++            argv.extend(("--" + key, value))
++    environment = {"CUDA_VISIBLE_DEVICES": args.gpu, "PYTHONDONTWRITEBYTECODE": "1",
++                   "TOKENIZERS_PARALLELISM": "false", "OMP_NUM_THREADS": "2",
++                   "MKL_NUM_THREADS": "2"}
++    if args.route == "llama":
++        cuda_home = "/data/bwwu/lc-rec/offload-20261108/cuda-12.4"
++        torch_lib = "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/lib"
++        environment.update(CUDA_HOME=cuda_home, LD_LIBRARY_PATH=f"{cuda_home}/lib64:{torch_lib}",
++                           DS_ACCELERATOR="cuda", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
++    else:
++        environment.update(CUBLAS_WORKSPACE_CONFIG=":4096:8", TF_CPP_MIN_LOG_LEVEL="2")
++    request = {
++        "schema": 1, "host": "zwlab-01", "uid": 1005, "user": "bwwu",
++        "namespace": NAMESPACE, "deployment_sha256": DEPLOYMENT_SHA,
++        "capture_version": args.commit, "job_id": args.job, "argv": argv, "cwd": str(root),
++        "inputs": inputs, "env": environment,
++        "timeout_seconds": timeout,
++    }
++    request_path = ROOT / "requests" / (args.job + ".json")
++    with stage_directory() as temporary:
++        local = Path(temporary) / "request.json"
++        local.write_text(json.dumps(request, indent=2) + "\n")
++        scp(local, str(request_path) + "." + Path(temporary).name)
++        receipt = ssh(["/usr/bin/python3", "-I", "-S", "-B", runner, "submit", JOB_ROOT,
++                       str(request_path) + "." + Path(temporary).name])
++    print(receipt, end="")
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    commands = parser.add_subparsers(dest="command", required=True)
++    deployment = commands.add_parser("deploy")
++    deployment.add_argument("commit")
++    deployment.add_argument("output", type=Path)
++    launch = commands.add_parser("submit")
++    launch.add_argument("commit")
++    launch.add_argument("job")
++    launch.add_argument("route", choices=("grid", "llama"))
++    launch.add_argument("mode", choices=("probe", "probe-eval", "capacity", "formal", "formal-eval"))
++    launch.add_argument("gpu")
++    launch.add_argument("--replicas", type=int, choices=(1, 2), default=1)
++    launch.add_argument("--paired-grid", action="store_true")
++    launch.add_argument("--checkpoint")
++    launch.add_argument("--resume")
++    launch.add_argument("--authorize-formal", action="store_true")
++    query = commands.add_parser("query")
++    query.add_argument("job")
++    args = parser.parse_args()
++    if args.command == "deploy":
++        deploy(args.commit, args.output)
++    elif args.command == "submit":
++        submit(args)
++    else:
++        print(ssh(["/usr/bin/python3", "-I", "-S", "-B", RUNNER, "query", Path(JOB_ROOT) / args.job]),
++              end="")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/experiment_e/summarize.py b/experiments/experiment_e/summarize.py
+new file mode 100644
+index 00000000..c6e14145
+--- /dev/null
++++ b/experiments/experiment_e/summarize.py
+@@ -0,0 +1,161 @@
++"""Recompute bounded E reward, resource and per-condition metrics from job artifacts."""
++
++import argparse
++from collections import defaultdict
++import itertools
++import json
++import math
++from pathlib import Path
++from statistics import median
++
++
++def json_lines(path):
++    if not path.exists():
++        return
++    with path.open() as stream:
++        yield from map(json.loads, stream)
++
++
++def aggregate_stages(path):
++    stats = defaultdict(lambda: {"invocations": 0, "total_sec": 0.,
++                                 "max_allocated_B": 0, "max_reserved_B": 0})
++    for entry in json_lines(path):
++        phase = stats[entry["stage"]]
++        phase["invocations"] += 1
++        phase["total_sec"] += entry["wall_sec"]
++        phase["max_allocated_B"] = max(phase["max_allocated_B"], entry["peak_allocated_B"])
++        phase["max_reserved_B"] = max(phase["max_reserved_B"], entry["peak_reserved_B"])
++        phase["max_process_rss_kb"] = max(
++            phase.get("max_process_rss_kb", 0), int(entry["self"]["VmHWM"].split()[0]))
++        phase["min_host_available_kb"] = min(
++            phase.get("min_host_available_kb", float("inf")),
++            int(entry["host"]["MemAvailable"].split()[0]))
++        phase["last_read_bytes"] = int(entry["io"]["read_bytes"])
++        phase["last_write_bytes"] = int(entry["io"]["write_bytes"])
++    return dict(stats)
++
++
++def compare_candidates(folder, steps):
++    records = defaultdict(list)
++    for row in json_lines(folder / "candidates.jsonl"):
++        candidates = row["candidates"]
++        valid = row["valid"]
++        rewards = [int(v and candidate == row["target"]) for v, candidate in zip(valid, candidates)]
++        assert all(len(c) == 4 for c in candidates)
++        assert rewards == row["reward"]
++        baseline = sum(rewards) / len(rewards)
++        assert all(math.isclose(a, r - baseline, abs_tol=5e-8)
++                   for a, r in zip(row["advantages"], rewards))
++        records[row["step"]].append(
++            (sum(rewards), len(candidates), valid.count(False), len(candidates) - len(set(map(tuple, candidates)))))
++    for step in steps:
++        data = records[step["step"]]
++        if len(data) == step["groups"]:
++            assert sum(r[0] for r in data) == step["hit"]
++            assert sum(r[0] > 0 for r in data) == step["any"]
++            assert sum(0 < r[0] < r[1] for r in data) == step["mixed"]
++            assert sum(r[2] for r in data) == step["invalid"]
++            assert sum(r[3] for r in data) == step["duplicates"]
++    return sum(map(len, records.values()))
++
++
++def summarize_train(folder):
++    steps = list(json_lines(folder / "updates.jsonl"))
++    profile = aggregate_stages(folder / "stages.jsonl")
++    if not steps:
++        return {"steps": [], "profile": profile}
++    diagnostic_rows = compare_candidates(folder, steps)
++    counts = {key: sum(step[key] for step in steps)
++              for key in ("groups", "hit", "any", "mixed", "zero", "one", "invalid", "duplicates")}
++    candidates = counts["groups"] * steps[0]["candidates_per_group"]
++    durations = [row["wall_sec"] for row in steps]
++    return {
++        "steps": steps, "complete_updates": len(steps),
++        "pid": steps[0]["pid"], "raw_diagnostic_rows_checked": diagnostic_rows,
++        "profile": profile, "counts": counts, "candidates": candidates,
++        "exact_rate": counts["hit"] / candidates, "any_group_rate": counts["any"] / counts["groups"],
++        "mixed_group_rate": counts["mixed"] / counts["groups"],
++        "duplicate_candidate_rate": counts["duplicates"] / candidates,
++        "invalid_candidate_rate": counts["invalid"] / candidates,
++        "warmup_step_wall_sec": durations[0], "steady_median_wall_sec": median(durations[1:] or durations),
++        "history_range": [min(itertools.chain.from_iterable(s["history_lengths"] for s in steps)),
++                          max(itertools.chain.from_iterable(s["history_lengths"] for s in steps))],
++    }
++
++
++def summarize_eval(folder):
++    summary_path = folder / "summary.json"
++    if not summary_path.exists():
++        return None
++    summary = json.loads(summary_path.read_text())
++    for condition, values in summary.items():
++        file = folder / (condition + ".jsonl")
++        if not file.exists():
++            file = folder / condition / "predictions.jsonl"
++        users = set()
++        measurements = defaultdict(list)
++        for row in json_lines(file):
++            assert row["user_id"] not in users
++            users.add(row["user_id"])
++            for field, metric in row["metrics"].items():
++                measurements[field].append(metric)
++        assert users and len(users) == values["users"]
++        for field, series in measurements.items():
++            assert len(series) == len(users)
++            value = math.fsum(series) / len(users)
++            assert math.isclose(value, values[field], abs_tol=1e-7)
++    return {"conditions": summary, "profile": aggregate_stages(folder / "stages.jsonl"),
++            "per_user_metrics_recomputed": True}
++
++
++def summarize_job(root):
++    output = root / "output"
++    gpu_log = list(json_lines(output / "gpu.jsonl"))
++    preflight_path = output / "preflight_gpu.json"
++    status = json.loads((root / "query.json").read_text())
++    request = json.loads((root / "request.json").read_text())
++    uuid = request["env"]["CUDA_VISIBLE_DEVICES"]
++    preflight = json.loads(preflight_path.read_text()) if preflight_path.exists() else None
++    training = {p.name: summarize_train(p) for p in sorted(output.glob("train-*")) if p.is_dir()}
++    train_pids = {data["pid"] for data in training.values() if "pid" in data}
++    gpu_process_peaks = {}
++    dual_samples = []
++    for row in gpu_log:
++        apps = {int(app["pid"]): int(app["used_memory"])
++                for app in row["apps"] if app["gpu_uuid"] == uuid and app["used_memory"].isdigit()}
++        for pid, memory in apps.items():
++            gpu_process_peaks[pid] = max(gpu_process_peaks.get(pid, 0), memory)
++        if len(train_pids) > 1 and train_pids <= apps.keys():
++            dual_samples.append(row["unix"])
++    overlapping_steps = []
++    for a, b in itertools.combinations(training.values(), 2):
++        for u in a["steps"]:
++            for v in b["steps"]:
++                end = min(u["end_unix"], v["end_unix"])
++                start = max(u["end_unix"] - u["wall_sec"], v["end_unix"] - v["wall_sec"])
++                if end > start:
++                    overlapping_steps.append([u["step"], v["step"], end - start])
++    physical_peak = max((int(device["memory.used"]) for row in gpu_log for device in row["devices"]
++                         if device["uuid"] == uuid), default=None)
++    host = [row["loadavg"].split()[:3] for row in gpu_log]
++    return {
++        "job": status["job_id"], "status": status["status"], "exit_code": status["exit_code"],
++        "commit": request["capture_version"], "physical_gpu": uuid,
++        "sampled_gpu_memory_peak_MiB": physical_peak, "sampled_gpu_process_peak_MiB": gpu_process_peaks,
++        "sampled_wall_sec": gpu_log[-1]["unix"] - gpu_log[0]["unix"] if gpu_log else None,
++        "sampled_both_resident_count": len(dual_samples), "overlapping_training_updates": overlapping_steps,
++        "host_loadavg_start_end": [host[0], host[-1]] if host else None, "preflight": preflight,
++        "training": training, "reload": aggregate_stages(output / "reload" / "stages.jsonl"),
++        "evaluation": summarize_eval(output / "evaluation"),
++    }
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("job_directories", type=Path, nargs="+")
++    args = parser.parse_args()
++    print(json.dumps([summarize_job(path) for path in args.job_directories], indent=2, allow_nan=False))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/experiment_e/train.py b/experiments/experiment_e/train.py
+new file mode 100644
+index 00000000..e4beac67
+--- /dev/null
++++ b/experiments/experiment_e/train.py
+@@ -0,0 +1,339 @@
++"""New optimizer stage from the fixed B0 of either Experiment E route."""
++
++import argparse
++import importlib
++import json
++import os
++import platform
++import numpy as np
++import random
++import sys
++import time
++from pathlib import Path
++
++import torch
++
++from objective import action_indices, candidate_and_reference, log_distributions
++from objective import reward_and_advantage, sample
++from runtime import Stages, append_json, json_file, require_disk, restore, save
++
++
++CONDITIONS = ("Normal", "S2", "S3a", "S3b", "S4")
++
++
++def load_config(path, mode):
++    config = json.loads(path.read_text())
++    config["assets"] = json.loads((path.parent / config.pop("asset_file")).read_text())
++    budgets = {key: config.pop(key) for key in ("probe", "capacity", "formal")}
++    config.update(budgets[mode], mode=mode)
++    return config
++
++
++def route_module(config):
++    package = Path(__file__).resolve().parent
++    sys.path.insert(0, str(package.parent))
++    return importlib.import_module(f"{package.name}.{config['route']}_route")
++
++
++def ranked_probe_indices(rows, route, count, seed):
++    if len(rows) < count:
++        raise ValueError("probe requests more distinct rows than the training split")
++    order = list(range(len(rows)))
++    rng = random.Random(seed)
++    candidates = rng.sample(order, min(4096, len(order)))
++    candidates.sort(key=lambda i: route.history_length(rows[i]))
++    # Spread across the length distribution, including the longest global row.
++    longest = max(order, key=lambda i: route.history_length(rows[i]))
++    candidates = [i for i in candidates if i != longest]
++    selected = [candidates[k * (len(candidates) - 1) // max(1, count - 2)]
++                for k in range(count - 1)]
++    selected.append(longest)
++    rng.shuffle(selected)
++    if len(set(selected)) != count:
++        raise ValueError("duplicate indices in bounded probe selection")
++    return selected
++
++
++def update_indices(rows, route, config):
++    count = config["batch"] * config["updates"]
++    if config["mode"] != "formal":
++        return ranked_probe_indices(rows, route, count, config["seed"])
++    if count > len(rows):
++        raise ValueError("formal budget exceeds one pass over the training examples")
++    order = torch.randperm(len(rows), generator=torch.Generator().manual_seed(config["seed"]))
++    return order[:count].tolist()
++
++
++def probe_parameter(params):
++    name = next((key for key in reversed(params)
++                 if "lora_B" in key and params[key].numel() < 100_000), None)
++    if name is None:
++        name = next(key for key in reversed(params) if params[key].numel() < 100_000)
++    return name, params[name]
++
++
++def parameter_gradient(loss, candidate):
++    gradient, = torch.autograd.grad(loss, candidate, retain_graph=True, allow_unused=True)
++    return None if gradient is None else gradient.detach()
++
++
++def create_optimizer(config, params):
++    return getattr(torch.optim, config["optimizer"])(
++        params.values(), lr=config["lr"], betas=tuple(config["betas"]),
++        eps=config["adam_eps"], weight_decay=config["weight_decay"], foreach=False,
++    )
++
++
++def train_update(route, optimizer, generator, rows, indices, params, config, monitor, output):
++    optimizer.zero_grad(set_to_none=True)
++    start = time.monotonic()
++    gold_weight = sum(route.gold_weight(rows[i]) for i in indices)
++    normalizer = len(indices) * config["group"] * 4
++    totals = {"hit": 0, "any": 0, "mixed": 0, "zero": 0, "one": 0, "invalid": 0,
++              "duplicates": 0, "actor": 0., "kl": 0., "gold": 0., "max_abs_ratio_delta": 0.}
++    diagnose = config["mode"] == "probe"
++    probe_name, parameter = probe_parameter(params)
++    actor_probe = torch.zeros_like(parameter) if diagnose else None
++    ref_probe = torch.zeros_like(parameter) if diagnose else None
++    gold_probe = torch.zeros_like(parameter) if diagnose else None
++    scaler_candidate = 1.0 / normalizer
++    for slot, idx in enumerate(indices):
++        row = rows[idx]
++        with monitor.stage("generation"), route.policy(), torch.no_grad():
++            if hasattr(route, "sample"):
++                sids, old = route.sample(row, config["group"], generator)
++            else:
++                sids, old = sample(route, row, config["group"], generator)
++            target = torch.as_tensor(route.target(row), device=sids.device, dtype=torch.long)
++            if sids.shape != (config["group"], 4) or old.shape != sids.shape or target.shape != (4,):
++                append_json(output / "malformed.jsonl", {
++                    "step": monitor.update, "row": idx, "shape": list(sids.shape),
++                    "old_shape": list(old.shape), "target_shape": list(target.shape),
++                    "returned_ids": sids.cpu().tolist(),
++                })
++                raise ValueError("invalid candidate, target or old score shape")
++            if not bool(torch.isfinite(old).all()) or tuple(target.tolist()) not in route.catalog:
++                raise ValueError(f"invalid old score or training target binding for row {idx}")
++            rewards, advantages, valid = reward_and_advantage(sids, target, route.catalog)
++        hits = int(rewards.sum())
++        totals["hit"] += hits
++        totals["any"] += int(hits > 0)
++        totals["mixed"] += int(0 < hits < config["group"])
++        totals["zero"] += int(hits == 0)
++        totals["one"] += int(hits == config["group"])
++        totals["invalid"] += int((~valid).sum())
++        totals["duplicates"] += len(sids) - len(set(map(tuple, sids.tolist())))
++        row_actor = 0.
++        row_kl = 0.
++        row_ratio = 0.
++        if diagnose or slot < config["diagnostic_rows"]:
++            append_json(output / "candidates.jsonl", {
++                "step": monitor.update, "row": idx, "slot": slot,
++                "history_length": route.history_length(row), "target": target.tolist(),
++                "source_row": route.row_key(row) if hasattr(route, "row_key") else None,
++                "candidates": sids.tolist(), "old_logp": old.tolist(), "valid": valid.tolist(),
++                "reward": rewards.tolist(), "advantages": advantages.tolist(),
++            })
++        portions = list(sids.split(config["candidate_chunk"]))
++        with route.policy():
++            # Reference forwards finish and any shared parameter substitutions
++            # are restored before a differentiable policy graph is constructed.
++            with monitor.stage("reference"), torch.no_grad(), route.reference():
++                references = [log_distributions(route.action_logits(row, ids)) for ids in portions]
++            offset = 0
++            for ids, reference in zip(portions, references):
++                end = offset + len(ids)
++                with monitor.stage("actor_forward"):
++                    current = log_distributions(route.action_logits(row, ids))
++                    actor, kl, ratio = candidate_and_reference(
++                        current, reference, action_indices(ids, route.supports), old[offset:end],
++                        advantages[offset:end], config["epsilon"])
++                    ratio_delta = float((ratio - 1).abs().max())
++                    combined = (actor + config["beta"] * kl) * scaler_candidate
++                    if not bool(torch.isfinite(combined)):
++                        raise FloatingPointError(f"nonfinite actor/KL at row {idx}")
++                if diagnose:
++                    with monitor.stage("branch_gradient_check"):
++                        if hits and hits < config["group"]:
++                            gradient = parameter_gradient(actor * scaler_candidate, parameter)
++                            if gradient is not None:
++                                actor_probe.add_(gradient)
++                        gradient = parameter_gradient(kl * scaler_candidate, parameter)
++                        if gradient is not None:
++                            ref_probe.add_(gradient)
++                with monitor.stage("actor_reference_backward"):
++                    combined.backward()
++                row_actor += float(actor.detach())
++                row_kl += float(kl.detach())
++                row_ratio = max(row_ratio, ratio_delta)
++                offset = end
++                del current, actor, kl, combined
++        with monitor.stage("gold_forward"):
++            gold = route.gold(row)
++            contribution = gold * (route.gold_weight(row) / gold_weight)
++            if not bool(torch.isfinite(contribution)):
++                raise FloatingPointError(f"nonfinite gold NTP at row {idx}")
++        if diagnose:
++            with monitor.stage("branch_gradient_check"):
++                gradient = parameter_gradient(contribution, parameter)
++                if gradient is not None:
++                    gold_probe.add_(gradient)
++        with monitor.stage("gold_backward"):
++            (config["lambda_ntp"] * contribution).backward()
++        totals["actor"] += row_actor * scaler_candidate
++        totals["kl"] += row_kl * scaler_candidate
++        totals["gold"] += float(contribution.detach())
++        totals["max_abs_ratio_delta"] = max(totals["max_abs_ratio_delta"], row_ratio)
++        if diagnose or slot < config["diagnostic_rows"]:
++            append_json(output / "group_losses.jsonl", {
++                "step": monitor.update, "row": idx, "actor_mean": row_actor / (len(sids) * 4),
++                "kl_mean": row_kl / (len(sids) * 4), "gold_ntp": float(gold.detach()),
++                "max_abs_ratio_delta": row_ratio,
++            })
++
++    with monitor.stage("optimizer_step"):
++        grad_count = sum(param.grad is not None for param in params.values())
++        if grad_count != len(params):
++            missing = [name for name, param in params.items() if param.grad is None]
++            raise RuntimeError(f"trainable parameters disconnected from all losses: {missing}")
++        grad_norm = torch.nn.utils.clip_grad_norm_(
++            list(params.values()), config["grad_clip"], error_if_nonfinite=True, foreach=False)
++        before = parameter.detach().clone() if diagnose else None
++        optimizer.step()
++        if diagnose:
++            totals.update({
++                "gradient_probe_parameter": probe_name,
++                "actor_grad_norm_probe": float(actor_probe.float().norm()),
++                "kl_grad_norm_probe_without_beta": float(ref_probe.float().norm()),
++                "gold_grad_norm_probe_without_lambda": float(gold_probe.float().norm()),
++                "parameter_delta_norm": float((parameter.detach() - before).float().norm()),
++            })
++        optimizer_state_B = sum(value.numel() * value.element_size()
++                                for state in optimizer.state.values()
++                                for value in state.values() if torch.is_tensor(value))
++    totals.update({
++        "step": monitor.update, "pid": os.getpid(), "end_unix": time.time(),
++        "wall_sec": time.monotonic() - start, "gradient_norm_preclip": float(grad_norm),
++        "parameter_tensors_with_grad": grad_count, "optimizer_state_B": optimizer_state_B,
++        "groups": len(indices), "candidates_per_group": config["group"], "gold_weight": gold_weight,
++        "history_lengths": [route.history_length(rows[i]) for i in indices],
++        "learning_rate": optimizer.param_groups[0]["lr"],
++    })
++    append_json(output / "updates.jsonl", totals)
++    print(json.dumps(totals, ensure_ascii=False), flush=True)
++
++
++def evaluate_training(route, config, monitor, output):
++    with monitor.stage("validation"):
++        metrics = route.evaluate("validation", ("Normal",), config["validation_rows"], output)
++    json_file(output / "metrics.json", metrics)
++    return metrics["Normal"][config["select_metric"]]
++
++
++def synchronize_capacity(phase, timeout=300):
++    folder = os.environ.get("E_CAPACITY_SYNC")
++    label = os.environ.get("E_CAPACITY_REPLICA")
++    if folder is None:
++        return
++    folder = Path(folder)
++    with (folder / f"{phase}-{label}.json").open("x") as stream:
++        json.dump({"unix": time.time(), "pid": os.getpid(), "phase": phase}, stream)
++    deadline = time.monotonic() + timeout
++    while len(list(folder.glob(f"{phase}-*.json"))) < 2:
++        if time.monotonic() >= deadline:
++            raise TimeoutError(f"capacity peer did not reach {phase}")
++        time.sleep(.1)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--config", type=Path, required=True)
++    parser.add_argument("--mode", choices=("probe", "capacity", "formal"), required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument("--resume", type=Path)
++    parser.add_argument("--authorize-formal", action="store_true")
++    args = parser.parse_args()
++    if args.mode == "formal" and not args.authorize_formal:
++        parser.error("formal training requires an explicitly authorized launch")
++    config = load_config(args.config, args.mode)
++    output = args.output.resolve()
++    output.mkdir(parents=True, exist_ok=False)
++    require_disk(output, config["disk_floor_gib"])
++    json_file(output / "effective.json", config)
++    monitor = Stages(output, config["profile_phases"])
++    torch.manual_seed(config["seed"])
++    torch.cuda.manual_seed_all(config["seed"])
++    random.seed(config["seed"])
++    np.random.seed(config["seed"])
++    generator = torch.Generator(device="cuda").manual_seed(config["candidate_seed"])
++    with monitor.stage("load_b0_and_reference"):
++        route = route_module(config).Route(config)
++    if hasattr(route, "configure_output"):
++        route.configure_output(output)
++    route.model.train()
++    params = {name: param for name, param in route.model.named_parameters() if param.requires_grad}
++    optimizer = create_optimizer(config, params)
++    rows = route.train_rows()
++    indices = update_indices(rows, route, config)
++    json_file(output / "identity.json", {
++        "assets": route.identity, "argv": sys.argv, "python": sys.executable,
++        "torch": torch.__version__, "cuda": torch.version.cuda, "host": platform.node(),
++        "cwd": os.getcwd(), "cuda_visible": os.environ.get("CUDA_VISIBLE_DEVICES"),
++        "device": torch.cuda.get_device_name(), "train_rows": len(rows), "schedule": indices,
++        "trainable": {name: {"shape": list(p.shape), "dtype": str(p.dtype),
++                             "elements": p.numel()} for name, p in params.items()},
++    })
++    completed, best = 0, None
++    if args.resume:
++        completed, best = restore(args.resume, route, params, optimizer, generator, config)
++        if args.mode == "formal" and best is not None and not Path(best["checkpoint"]).is_file():
++            raise FileNotFoundError(f"prior selected checkpoint is unavailable: {best['checkpoint']}")
++    for update in range(completed + 1, config["updates"] + 1):
++        if args.mode == "capacity":
++            synchronize_capacity(f"step-{update:06d}-ready", config["timeout_seconds"])
++        require_disk(output, config["disk_floor_gib"])
++        monitor.update = update
++        warmup = config["warmup"]
++        multiplier = min(1., update / max(1, warmup))
++        for group in optimizer.param_groups:
++            group["lr"] = config["lr"] * multiplier
++        start = (update - 1) * config["batch"]
++        selected = indices[start:start + config["batch"]]
++        train_update(route, optimizer, generator, rows, selected, params, config, monitor, output)
++        if args.mode == "capacity":
++            continue
++        if update % config["validate_every"] == 0 or update == config["updates"]:
++            optimizer.zero_grad(set_to_none=True)
++            val_out = output / f"validation-{update:06d}"
++            val_out.mkdir()
++            result = evaluate_training(route, config, monitor, val_out)
++            improved = best is None or (
++                result > best["score"] if config["maximize"] else result < best["score"])
++            if improved:
++                best = {"step": update, "score": result}
++                if args.mode == "formal":
++                    best["checkpoint"] = str(output / f"best-{update:06d}.pt")
++            with monitor.stage("save"):
++                # Write the new immutable winner before publishing a last.pt that
++                # points at it. An interruption leaves the prior last.pt usable.
++                if improved and args.mode == "formal":
++                    save(Path(best["checkpoint"]), route, params, optimizer, generator, update, config, best)
++                save(output / "last.pt", route, params, optimizer, generator, update, config, best)
++                if improved and args.mode == "probe":
++                    save(output / "best.pt", route, params, optimizer, generator, update, config, best)
++            if args.mode == "probe":
++                with monitor.stage("strict_reload"):
++                    check_step, check_best = restore(
++                        output / "last.pt", route, params, optimizer, generator, config)
++                    if check_step != update or check_best != best:
++                        raise ValueError("checkpoint training state failed round-trip")
++    if args.mode == "capacity":
++        synchronize_capacity("updated", config["timeout_seconds"])
++    if hasattr(route, "audit"):
++        json_file(output / "route_audit.json", route.audit())
++    json_file(output / "completed.json", {"updates": config["updates"], "best": best,
++                                         "strict_reload": args.mode == "probe"})
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/experiment_e/verify_grid.py b/experiments/experiment_e/verify_grid.py
+new file mode 100644
+index 00000000..af3f760d
+--- /dev/null
++++ b/experiments/experiment_e/verify_grid.py
+@@ -0,0 +1,77 @@
++"""Fixed CPU preflight for the exact Beauty B0, native loss and five-condition chain."""
++import argparse
++from dataclasses import replace
++import json
++from pathlib import Path
++
++import torch
++
++from grid_route import CONDITIONS, Route, native_windows
++
++
++def verify_native_window_selection():
++    source = [(19, tuple(range(33))), (4, (55, 58, 59)), (30, (60,))]
++    enumerated = [(uid, sequence[max(start, end - 30):end - 1], sequence[end - 1])
++                  for uid, sequence in source
++                  for end in range(2, len(sequence) + 1)
++                  for start in range(end - 1)]
++    generator = torch.Generator().manual_seed(42)
++    selected = sorted(set(torch.randint(len(enumerated), (128,), generator=generator).tolist()))
++    generator = torch.Generator().manual_seed(42)
++    observed = [(row.uid, row.history, row.item) for row in native_windows(source, generator)]
++    if observed != [enumerated[index] for index in selected]:
++        raise AssertionError("Optimized window membership or trim differs from native loop")
++
++
++def verify_paths(route, row):
++    target = torch.tensor(route.target(row))
++    alternate = replace(row, item=(row.item + 1) % len(route.catalog))
++    with route.policy(), torch.no_grad():
++        candidate_logits = route.action_logits(row, target[None])
++        for observed, unaffected in zip(candidate_logits, route.action_logits(alternate, target[None])):
++            torch.testing.assert_close(observed, unaffected, atol=0, rtol=0)
++        with route.reference():
++            for live, reference in zip(candidate_logits, route.action_logits(row, target[None])):
++                torch.testing.assert_close(live, reference, atol=0, rtol=0)
++        _, labels = route._gold_batch([row])
++        torch.testing.assert_close(target, labels.labels["sequence_data"], atol=0, rtol=0)
++        original_gold = route.gold(row)
++        candidate_gold = sum(torch.nn.functional.cross_entropy(logits, target[j:j + 1])
++                             for j, logits in enumerate(candidate_logits))
++        torch.testing.assert_close(original_gold, candidate_gold, atol=3e-5, rtol=3e-6)
++        groups, old = route.sample(row, 10, torch.Generator().manual_seed(412))
++        replay = route.action_logits(row, groups)
++        for j, logit in enumerate(replay):
++            lp = logit.log_softmax(dim=-1).gather(1, groups[:, j:j + 1]).squeeze(1)
++            torch.testing.assert_close(lp, old[:, j], atol=3e-5, rtol=3e-6)
++        return {"history_length": len(row.history), "old_shape": list(old.shape),
++                "target_sid": target.tolist(), "gold_native": float(original_gold),
++                "gold_recomputed": float(candidate_gold), "row": route.row_key(row)}
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    args.output.mkdir(parents=True, exist_ok=False)
++    torch.set_num_threads(2)
++    torch.manual_seed(42)
++    assets = json.loads(Path(__file__).with_name("grid_assets.json").read_text())
++    verify_native_window_selection()
++    route = Route({"assets": assets, "seed": 42, "shuffle_seed": 2026, "device": "cpu"})
++    rows = route.train_rows()
++    report = {
++        "scope": "read-only CPU; no update, no GPU, no testing split",
++        "identity": route.identity,
++        "optimized_window_membership_matches_native": True,
++        "samples": [verify_paths(route, min(rows, key=route.history_length)),
++                    verify_paths(route, max(rows, key=route.history_length))],
++        "five_conditions": route.evaluate("validation", tuple(CONDITIONS), 8, args.output / "eval"),
++    }
++    (args.output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
++    print(json.dumps({"samples": report["samples"], "five_conditions": report["five_conditions"],
++                      "train_population": route.identity["train_population"]}, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/experiment_e/verify_llama.py b/experiments/experiment_e/verify_llama.py
+new file mode 100644
+index 00000000..8c599ffc
+--- /dev/null
++++ b/experiments/experiment_e/verify_llama.py
+@@ -0,0 +1,110 @@
++"""Read-only CPU check of the frozen LETTER Instruments A0 data and collator."""
++
++import argparse
++import inspect
++import json
++import os
++from pathlib import Path
++import struct
++import sys
++
++import numpy as np
++import torch
++import transformers
++from transformers import LlamaTokenizer
++
++from llama_native import formal_evaluate as strict
++
++HERE = Path(__file__).resolve().parent
++
++
++def cpu_check(assets_path, frozen_path):
++    if os.environ.get("CUDA_VISIBLE_DEVICES") != "":
++        raise RuntimeError("Use CUDA_VISIBLE_DEVICES='' for the CPU-only data check")
++    from types import SimpleNamespace
++
++    assets = json.loads(assets_path.read_text())
++    data_root = Path(assets["data_root"])
++    base = Path(assets["base_model"])
++    adapter = Path(assets["adapter"])
++    indices, catalog, users, data_identity = strict.catalog_and_users(data_root)
++    if strict.sha(adapter / "adapter_model.bin") != assets["adapter_model_sha256"]:
++        raise RuntimeError("A0 best adapter SHA-256 differs")
++    tok = LlamaTokenizer.from_pretrained(adapter, model_max_length=2048, padding_side="right", local_files_only=True)
++    tok.pad_token_id = 0
++    base_tok = LlamaTokenizer.from_pretrained(base, local_files_only=True)
++    symbols = {part for sid in indices.values() for part in sid}
++    base_tok.add_tokens(sorted(symbols))
++    if len(tok) != 32918 or tok.get_vocab() != base_tok.get_vocab():
++        raise RuntimeError("A0 tokenizer and newly bound SID orders differ")
++    if any(tok.encode(symbol, add_special_tokens=False) != [tok.convert_tokens_to_ids(symbol)] for symbol in symbols):
++        raise RuntimeError("A0 SID vocabulary is not token-atomic")
++
++    sys.path.insert(0, str(frozen_path / "letter"))
++    # The frozen collator imports these classes without using them. Suppress
++    # their CUDA-dependent DeepSpeed imports only during this CPU-only import.
++    unused = ("LlamaForCausalLM", "T5ForConditionalGeneration")
++    for name in unused:
++        setattr(transformers, name, None)
++    try:
++        from collator import Collator
++        from data import SeqRecDataset
++    finally:
++        for name in unused:
++            delattr(transformers, name)
++    if any(name in inspect.getsource(Collator) for name in unused):
++        raise RuntimeError("Frozen Collator started using an omitted CPU-only import")
++
++    args = SimpleNamespace(dataset="Instruments", data_path=str(data_root), max_his_len=20,
++                           his_sep=", ", index_file=".index.json", add_prefix=False,
++                           sample_valid=True, valid_prompt_id=0, only_train_response=True)
++    np.random.seed(42)
++    train = SeqRecDataset(args, "train")
++    valid = SeqRecDataset(args, "valid", prompt_sample_num=2)
++    test = SeqRecDataset(args, "test", prompt_id=0, sample_num=-1)
++    if (len(train), len(valid), len(test)) != (131837, 49544, 24772):
++        raise RuntimeError("Fixed native training, validation, or test coverage differs")
++    if list(test.inters) != [row["user_id"] for row in users]:
++        raise RuntimeError("A0 evaluation canonical user axis differs")
++    allowed = test.get_prefix_allowed_tokens_fn(tok)
++    sizes = [len(test.allowed_tokens[i]) for i in range(5)]
++    if sizes != [150, 256, 256, 256, 1]:
++        raise RuntimeError(f"A0 native SID/EOS support differs: {sizes}")
++
++    collate = Collator(args, tok)
++    chosen = [train.inter_data[0], next(row for row in train.inter_data if row["inters"].count(", ") == 19)]
++    examples = []
++    for row in chosen:
++        for template in train.prompts:
++            if "{item" in template["instruction"] or template["response"] != "{item}":
++                raise RuntimeError("Native candidate prompt boundary differs")
++            observation, target_text = train._get_text_data(row, template)
++            encoded = collate([{"input_ids": observation, "labels": target_text}])
++            prompt = tok.encode(observation)
++            suffix = tok.encode(row["item"], add_special_tokens=False) + [tok.eos_token_id]
++            if (encoded.input_ids[0].tolist() != prompt + suffix or prompt[0] != tok.bos_token_id
++                    or encoded.labels[0].tolist() != [-100] * len(prompt) + suffix
++                    or not encoded.attention_mask.all()):
++                raise RuntimeError("Original collator does not give four SID labels and one EOS following masked prompt")
++            for j, token in enumerate(suffix):
++                if token not in allowed(0, torch.tensor(prompt + suffix[:j], dtype=torch.long)):
++                    raise RuntimeError("Original A0 native evaluator does not permit its canonical SID target")
++        examples.append({"history_length": row["inters"].count(", ") + 1, "templates_checked": len(train.prompts)})
++    with (base / "model-00001-of-00002.safetensors").open("rb") as f:
++        header = json.loads(f.read(struct.unpack("<Q", f.read(8))[0]))
++    metadata = {name: strict.sha(adapter / name) for name in
++                ("adapter_model.bin", "adapter_config.json", "added_tokens.json", "tokenizer.model")}
++    return {"status": "PASS_CPU_DATA_AND_COLLATOR", "data_identity": data_identity,
++            "counts": {"train": len(train), "validation": len(valid), "test": len(test),
++                       "catalog_items": len(indices), "unique_catalog_sids": len(catalog), "added_sid_tokens": len(symbols)},
++            "native_allowed_sid_and_eos_sizes": sizes, "prompt_examples": examples,
++            "first_shard_header_dtypes": sorted({v["dtype"] for v in header.values() if "dtype" in v}),
++            "adapter_sha256": metadata}
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--assets", type=Path, default=HERE / "llama_assets.json")
++    parser.add_argument("--frozen", type=Path, default=HERE / "llama_native")
++    opts = parser.parse_args()
++    print(json.dumps(cpu_check(opts.assets, opts.frozen), indent=2, allow_nan=False))

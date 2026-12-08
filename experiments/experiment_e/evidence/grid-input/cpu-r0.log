@@ -1,0 +1,18 @@
+2026-12-08 19:14:04.638275: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+Traceback (most recent call last):
+  File "/data/bwwu/experiment-e-prep/grid-cpu-r0/verify_grid.py", line 77, in <module>
+    main()
+  File "/data/bwwu/experiment-e-prep/grid-cpu-r0/verify_grid.py", line 61, in main
+    route = Route({"assets": assets, "seed": 42, "shuffle_seed": 2026, "device": "cpu"})
+  File "/data/bwwu/experiment-e-prep/grid-cpu-r0/grid_route.py", line 204, in __init__
+    "environment": {name: version(name) for name in (
+  File "/data/bwwu/experiment-e-prep/grid-cpu-r0/grid_route.py", line 204, in <dictcomp>
+    "environment": {name: version(name) for name in (
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/importlib/metadata/__init__.py", line 996, in version
+    return distribution(distribution_name).version
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/importlib/metadata/__init__.py", line 969, in distribution
+    return Distribution.from_name(distribution_name)
+  File "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/importlib/metadata/__init__.py", line 548, in from_name
+    raise PackageNotFoundError(name)
+importlib.metadata.PackageNotFoundError: No package metadata was found for tensorflow

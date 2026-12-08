@@ -1,0 +1,299 @@
+[
+  {
+    "job": "experiment-e-llama-probe-20261208-r0",
+    "status": "FAILED",
+    "exit_code": 1,
+    "commit": "595f2b34e93a6f6f24b7ebb9c2405cc3814455a4",
+    "physical_gpu": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae",
+    "sampled_gpu_memory_peak_MiB": 396,
+    "sampled_gpu_process_peak_MiB": {
+      "3790497": 386
+    },
+    "sampled_wall_sec": 10.022893190383911,
+    "sampled_both_resident_count": 0,
+    "overlapping_training_updates": [],
+    "host_loadavg_start_end": [
+      [
+        "1.57",
+        "1.23",
+        "1.14"
+      ],
+      [
+        "1.79",
+        "1.29",
+        "1.16"
+      ]
+    ],
+    "preflight": {
+      "unix": 1796757031.8422606,
+      "devices": [
+        {
+          "index": "0",
+          "uuid": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae",
+          "name": "NVIDIA GeForce RTX 4090",
+          "memory.total": "24564",
+          "memory.used": "1",
+          "utilization.gpu": "0",
+          "utilization.memory": "0",
+          "temperature.gpu": "28"
+        },
+        {
+          "index": "1",
+          "uuid": "GPU-59cac3bd-3645-668b-79c8-839e0d878893",
+          "name": "NVIDIA GeForce RTX 4090",
+          "memory.total": "24564",
+          "memory.used": "17900",
+          "utilization.gpu": "90",
+          "utilization.memory": "91",
+          "temperature.gpu": "57"
+        }
+      ],
+      "apps": [
+        {
+          "gpu_uuid": "GPU-59cac3bd-3645-668b-79c8-839e0d878893",
+          "pid": "3779252",
+          "used_memory": "17890"
+        }
+      ],
+      "loadavg": "1.57 1.23 1.14 3/1126 3790496"
+    },
+    "training": {
+      "train-0": {
+        "steps": [],
+        "profile": {
+          "load_b0_and_reference": {
+            "invocations": 1,
+            "total_sec": 6.0517494678497314,
+            "max_allocated_B": 0,
+            "max_reserved_B": 0,
+            "max_process_rss_kb": 1158688,
+            "min_host_available_kb": 247583576,
+            "last_read_bytes": 8192,
+            "last_write_bytes": 8192
+          }
+        }
+      }
+    },
+    "reload": {},
+    "evaluation": null
+  },
+  {
+    "job": "experiment-e-llama-probe-20261208-r1",
+    "status": "INTERRUPTED",
+    "exit_code": -15,
+    "commit": "036e344fb5da74de20d646837b3d80567b7b58c6",
+    "physical_gpu": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae",
+    "sampled_gpu_memory_peak_MiB": 19240,
+    "sampled_gpu_process_peak_MiB": {
+      "3791119": 19230
+    },
+    "sampled_wall_sec": 246.08746242523193,
+    "sampled_both_resident_count": 0,
+    "overlapping_training_updates": [],
+    "host_loadavg_start_end": [
+      [
+        "1.56",
+        "1.31",
+        "1.18"
+      ],
+      [
+        "3.70",
+        "2.39",
+        "1.65"
+      ]
+    ],
+    "preflight": {
+      "unix": 1796757110.4553287,
+      "devices": [
+        {
+          "index": "0",
+          "uuid": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae",
+          "name": "NVIDIA GeForce RTX 4090",
+          "memory.total": "24564",
+          "memory.used": "1",
+          "utilization.gpu": "0",
+          "utilization.memory": "0",
+          "temperature.gpu": "28"
+        },
+        {
+          "index": "1",
+          "uuid": "GPU-59cac3bd-3645-668b-79c8-839e0d878893",
+          "name": "NVIDIA GeForce RTX 4090",
+          "memory.total": "24564",
+          "memory.used": "17900",
+          "utilization.gpu": "45",
+          "utilization.memory": "36",
+          "temperature.gpu": "51"
+        }
+      ],
+      "apps": [
+        {
+          "gpu_uuid": "GPU-59cac3bd-3645-668b-79c8-839e0d878893",
+          "pid": "3779252",
+          "used_memory": "17890"
+        }
+      ],
+      "loadavg": "1.56 1.31 1.18 2/1130 3791118"
+    },
+    "training": {
+      "train-0": {
+        "steps": [
+          {
+            "hit": 0,
+            "any": 0,
+            "mixed": 0,
+            "zero": 4,
+            "one": 0,
+            "invalid": 6,
+            "duplicates": 0,
+            "actor": 0.0,
+            "kl": 0.0,
+            "gold": 1.5954278409481049,
+            "max_abs_ratio_delta": 0.0,
+            "gradient_probe_parameter": "base_model.model.model.layers.31.mlp.down_proj.lora_B.default.weight",
+            "actor_grad_norm_probe": 0.0,
+            "kl_grad_norm_probe_without_beta": 1.1035419689164883e-08,
+            "gold_grad_norm_probe_without_lambda": 0.1358490139245987,
+            "parameter_delta_norm": 0.0018082638271152973,
+            "step": 1,
+            "pid": 3791119,
+            "end_unix": 1796757287.1363492,
+            "wall_sec": 88.96574988681823,
+            "gradient_norm_preclip": 0.8294438123703003,
+            "parameter_tensors_with_grad": 450,
+            "optimizer_state_B": 2317223688,
+            "groups": 4,
+            "candidates_per_group": 20,
+            "gold_weight": 20,
+            "history_lengths": [
+              6,
+              3,
+              1,
+              20
+            ],
+            "learning_rate": 1e-05
+          }
+        ],
+        "complete_updates": 1,
+        "pid": 3791119,
+        "raw_diagnostic_rows_checked": 7,
+        "profile": {
+          "load_b0_and_reference": {
+            "invocations": 1,
+            "total_sec": 85.79867911338806,
+            "max_allocated_B": 10525900288,
+            "max_reserved_B": 11389632512,
+            "max_process_rss_kb": 11001856,
+            "min_host_available_kb": 247111452,
+            "last_read_bytes": 0,
+            "last_write_bytes": 8192
+          },
+          "generation": {
+            "invocations": 7,
+            "total_sec": 21.213913679122925,
+            "max_allocated_B": 14553570816,
+            "max_reserved_B": 18381537280,
+            "max_process_rss_kb": 11001856,
+            "min_host_available_kb": 245472116,
+            "last_read_bytes": 37789696,
+            "last_write_bytes": 278528
+          },
+          "reference": {
+            "invocations": 7,
+            "total_sec": 26.50855803489685,
+            "max_allocated_B": 14470952960,
+            "max_reserved_B": 18381537280,
+            "max_process_rss_kb": 11001856,
+            "min_host_available_kb": 245343964,
+            "last_read_bytes": 37789696,
+            "last_write_bytes": 282624
+          },
+          "actor_forward": {
+            "invocations": 28,
+            "total_sec": 31.225757122039795,
+            "max_allocated_B": 15239418368,
+            "max_reserved_B": 19658702848,
+            "max_process_rss_kb": 11001856,
+            "min_host_available_kb": 245390540,
+            "last_read_bytes": 37789696,
+            "last_write_bytes": 290816
+          },
+          "branch_gradient_check": {
+            "invocations": 35,
+            "total_sec": 26.398286819458008,
+            "max_allocated_B": 17130607616,
+            "max_reserved_B": 19658702848,
+            "max_process_rss_kb": 11001856,
+            "min_host_available_kb": 245371332,
+            "last_read_bytes": 37789696,
+            "last_write_bytes": 290816
+          },
+          "actor_reference_backward": {
+            "invocations": 28,
+            "total_sec": 43.54532027244568,
+            "max_allocated_B": 18350995968,
+            "max_reserved_B": 19658702848,
+            "max_process_rss_kb": 11001856,
+            "min_host_available_kb": 245298772,
+            "last_read_bytes": 37789696,
+            "last_write_bytes": 290816
+          },
+          "gold_forward": {
+            "invocations": 7,
+            "total_sec": 2.5452957153320312,
+            "max_allocated_B": 14290234880,
+            "max_reserved_B": 19658702848,
+            "max_process_rss_kb": 11001856,
+            "min_host_available_kb": 245420584,
+            "last_read_bytes": 37789696,
+            "last_write_bytes": 290816
+          },
+          "gold_backward": {
+            "invocations": 7,
+            "total_sec": 3.851670980453491,
+            "max_allocated_B": 14656299520,
+            "max_reserved_B": 19658702848,
+            "max_process_rss_kb": 11001856,
+            "min_host_available_kb": 245425916,
+            "last_read_bytes": 37789696,
+            "last_write_bytes": 290816
+          },
+          "optimizer_step": {
+            "invocations": 1,
+            "total_sec": 0.17952799797058105,
+            "max_allocated_B": 14860531200,
+            "max_reserved_B": 17691574272,
+            "max_process_rss_kb": 11001856,
+            "min_host_available_kb": 246486888,
+            "last_read_bytes": 37789696,
+            "last_write_bytes": 229376
+          }
+        },
+        "counts": {
+          "groups": 4,
+          "hit": 0,
+          "any": 0,
+          "mixed": 0,
+          "zero": 4,
+          "one": 0,
+          "invalid": 6,
+          "duplicates": 0
+        },
+        "candidates": 80,
+        "exact_rate": 0.0,
+        "any_group_rate": 0.0,
+        "mixed_group_rate": 0.0,
+        "duplicate_candidate_rate": 0.0,
+        "invalid_candidate_rate": 0.075,
+        "warmup_step_wall_sec": 88.96574988681823,
+        "steady_median_wall_sec": 88.96574988681823,
+        "history_range": [
+          1,
+          20
+        ]
+      }
+    },
+    "reload": {},
+    "evaluation": null
+  }
+]

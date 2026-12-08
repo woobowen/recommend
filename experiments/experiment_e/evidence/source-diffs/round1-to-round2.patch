@@ -1,0 +1,1034 @@
+diff --git a/experiments/experiment_e/README.md b/experiments/experiment_e/README.md
+index ab6f9f15..d86b92df 100644
+--- a/experiments/experiment_e/README.md
++++ b/experiments/experiment_e/README.md
+@@ -12,7 +12,7 @@ E 在 Beauty GRID 普通 encoder–decoder seed 42 的 B0 best 6500、Instrument
+ 
+ [GRID](grid.json) 使用 FP32、Adam 5e-5、weight decay 1e-4，有效 batch 16 个窗口，每个窗口分别算 gold 和 G=10 候选。保持原训练范围。600 步、30 步线性 warmup 后常数 LR。每 100 步在同一固定 512 行 Normal 验证样本上按 native Recall@5 选最高值。
+ 
+-[LLaMA](llama.json) 使用现有 Int8 冻结基座、BF16 计算、FP32 启用训练的 LoRA 及 untied 全 embedding 和 head master 参数。AdamW 1e-5，weight decay 0，有效 batch 4，单 prompt gold，G=20 以 5 候选为一个可微分块。384 步、24 步 warmup 后常数 LR。每 64 步用同一固定 512 行 native Normal 验证样本的 gold NTP 选最低值。最终 beam 采用原 BF16 非量化 LLaMA evaluator 和完整词表的 beam 打分。
++[LLaMA](llama.json) 使用现有 Int8 冻结基座、BF16 计算、FP32 启用训练的 LoRA 及 untied 全 embedding 和 head master 参数。AdamW 1e-5，weight decay 0，有效 batch 4，单 prompt gold，G=20 以 5 候选为一个 loss 分块。Int8 候选解码逐唯一前缀独立执行，重复前缀在同一输入内共享计算并按出现次数还原。384 步、24 步 warmup 后常数 LR。每 64 步用同一固定 512 行 native Normal 验证样本的 gold NTP 选最低值。最终 beam 采用原 BF16 非量化基座、FP32 LoRA、BF16 embedding/head 和完整词表的 beam 打分。
+ 
+ 两个优化器的 betas 都为 (0.9, 0.999)，eps 1e-8，合并梯度 global norm clip 为 1。较原起点保守的 LR 用于训练完成模型的小步额外阶段。epsilon 0.2 定义 surrogate，新样本单次使用时 ratio 约为 1，稳定性还须看独立梯度、实际步长和 reference。beta 两路 0.04，按每 SID token 的平均 KL 加权。lambda NTP GRID 0.025、LLaMA 0.1，考虑 GRID 四个 slot CE 之和与 LLaMA 五 token 均值之间的归约尺度差异。这些数值是最终审核前的技术配置，不依据测试指标选取。验证分数相同保留早一步，写 best 和 last，额度用尽停止。非有限损失或梯度、参数路径缺失、存储降到配置保留量、GPU 预检被占用或 runner 超时均停止，保存真实终态。
+ 
+@@ -20,7 +20,7 @@ E 在 Beauty GRID 普通 encoder–decoder seed 42 的 B0 best 6500、Instrument
+ 
+ `probe` 固定从各自训练集选 48 或 12 个长度分层、不重复样本，包含扫描所得最长样本。三次完整 optimizer update 后保存并在新进程重新加载最后一个 checkpoint 的模型、优化器和 RNG；使用选定 checkpoint 做验证集上的五条件小样本生成，GRID 每条件 8 行、LLaMA 每条件 4 行。Normal 选模链路另有 16 行验证。预跑保留所有候选、reward/advantage 和完整更新记录。单参数分支梯度只代表该测量参数。诊断额外反向与同步单独计时。最多占用 GRID 30 GPU 分钟、LLaMA 45 GPU 分钟，包含保存、重载和评价。超时按原 ID 读终态。
+ 
+-`capacity` 以同规格短 GRID 更新检验同卡共存，单副本 3 次更新；双副本必须同驻且同时间窗完成更新。跳过选模和最终评价，测得的更新容量不涵盖并发评估，也不包含 PU。上限 20 分钟，不等待 GPU 变为空闲。
++`capacity` 用三次同规格更新测量单副本吞吐，或以 `--replicas 2` 测同卡双 GRID，并用 `--paired-grid` 测同卡 LLaMA + GRID。双进程同步开始更新并保留驻留至双方更新完成，使用各自的解释器和输出目录。跳过选模与最终评价。GRID 和混合容量的上限分别为 20 与 30 分钟，按占用检查即时执行。它仅提供 E 短训练负载的容量证据。
+ 
+ `check_objective.py` 是 CPU 回归，包含全 0、全 1、混合、重复、无效 SID、old/reference detach、ratio clipping、完整支持 KL、零 actor 标量下非零梯度及候选自己的前缀条件。它只验证目标函数及采样，不提供真实训练信号。
+ 
+diff --git a/experiments/experiment_e/acquire_grid_b0.py b/experiments/experiment_e/acquire_grid_b0.py
+index e6d3efc9..e42b0345 100644
+--- a/experiments/experiment_e/acquire_grid_b0.py
++++ b/experiments/experiment_e/acquire_grid_b0.py
+@@ -1,93 +1,22 @@
+-"""Fetch only the byte range needed for the pinned Beauty B0 ZIP member."""
++"""Extract the pinned Beauty B0 checkpoint from its published ZIP member."""
+ import argparse
+-from concurrent.futures import ThreadPoolExecutor
+ import hashlib
+-import io
+ import os
+ from pathlib import Path
++import subprocess
+ import tempfile
+-import time
+-import urllib.request
+-import zipfile
++import zlib
+ 
+ URL = ("https://github.com/woobowen/recommend/releases/download/"
+        "justin-research-delivery-20261121/order-checkpoints-beauty.zip")
+-SIZE = 1_323_991_237
++ARCHIVE_SIZE = 1_323_991_237
++ARCHIVE_SHA256 = "a9fcf1f8d8cd80dadd4bc666ea17770afd5a15c29478385b6e360bb58c852f4e"
+ MEMBER = "beauty/shuffle/seed_42/checkpoint_epoch=000_step=006500.ckpt"
++COMPRESSED_OFFSET = 676_360_977
++COMPRESSED_SIZE = 127_692_142
++CRC32 = 1_150_142_759
+ EXPECTED_SIZE = 159_331_630
+ EXPECTED_SHA256 = "177e56c9cb45cf7cbd6afa98ad3db7c64a99ac9505cd002fad4d68a57879478c"
+-CHUNK = 4 * 1024 ** 2
+-
+-
+-class RangeFile(io.RawIOBase):
+-    def __init__(self):
+-        self.offset = 0
+-        self.transferred = 0
+-        self.cache_start = 0
+-        self.cache = b""
+-
+-    def seekable(self):
+-        return True
+-
+-    def seek(self, offset, whence=os.SEEK_SET):
+-        self.offset = {os.SEEK_SET: 0, os.SEEK_CUR: self.offset, os.SEEK_END: SIZE}[whence] + offset
+-        return self.offset
+-
+-    def tell(self):
+-        return self.offset
+-
+-    def read(self, length=-1):
+-        if self.offset >= SIZE or length == 0:
+-            return b""
+-        end = SIZE - 1 if length < 0 else min(SIZE - 1, self.offset + length - 1)
+-        if self.cache_start <= self.offset and end < self.cache_start + len(self.cache):
+-            data = self.cache[self.offset - self.cache_start:end - self.cache_start + 1]
+-        else:
+-            data = self._fetch(self.offset, end)
+-            self.transferred += len(data)
+-        self.offset = end + 1
+-        return data
+-
+-    def _fetch(self, start, end):
+-        expected = end - start + 1
+-        if expected > 16 * 1024 ** 2:
+-            raise ValueError(f"Unexpectedly large range: {expected}")
+-        request = urllib.request.Request(
+-            URL, headers={"Range": f"bytes={start}-{end}", "User-Agent": "grid-b0-asset"}
+-        )
+-        wanted = f"bytes {start}-{end}/{SIZE}"
+-        for attempt in range(3):
+-            try:
+-                with urllib.request.urlopen(request, timeout=35) as response:
+-                    if response.status != 206 or response.headers.get("Content-Range") != wanted:
+-                        raise IOError(f"Expected {wanted}, got {response.headers.get('Content-Range')}")
+-                    data = response.read()
+-                if len(data) != expected:
+-                    raise IOError("Truncated HTTP range")
+-                return data
+-            except (OSError, IOError) as error:
+-                print(f"range={wanted} attempt={attempt + 1} error={error}", flush=True)
+-                if attempt == 2:
+-                    raise
+-                time.sleep(1 + attempt)
+-
+-    def cache_member(self, member):
+-        # Include the local ZIP header. The central directory stays separately
+-        # validated by zipfile, which also checks the uncompressed member CRC.
+-        start = member.header_offset
+-        self.seek(start)
+-        header = self.read(30)
+-        if header[:4] != b"PK\x03\x04":
+-            raise ValueError("Malformed checkpoint local ZIP header")
+-        names = int.from_bytes(header[26:28], "little")
+-        extras = int.from_bytes(header[28:30], "little")
+-        stop = start + 30 + names + extras + member.compress_size
+-        with ThreadPoolExecutor(max_workers=8) as pool:
+-            parts = pool.map(lambda offset: self._fetch(offset, min(stop, offset + CHUNK) - 1),
+-                             range(start, stop, CHUNK))
+-            self.cache = b"".join(parts)
+-        self.cache_start = start
+-        self.transferred += len(self.cache)
+ 
+ 
+ def fetch_checkpoint(output):
+@@ -96,30 +25,37 @@ def fetch_checkpoint(output):
+         raise FileExistsError(output)
+     digest = hashlib.sha256()
+     size = 0
+-    source = RangeFile()
+-    temporary = None
+-    try:
+-        with zipfile.ZipFile(source) as archive:
+-            member = archive.getinfo(MEMBER)
+-            if member.file_size != EXPECTED_SIZE:
+-                raise ValueError("Unexpected checkpoint byte size")
+-            source.cache_member(member)
+-            with archive.open(member) as loaded, tempfile.NamedTemporaryFile(
+-                dir=output.parent, prefix=".grid-b0-", delete=False
+-            ) as target:
+-                temporary = Path(target.name)
+-                for chunk in iter(lambda: loaded.read(8 * 1024 ** 2), b""):
+-                    digest.update(chunk)
+-                    size += len(chunk)
+-                    target.write(chunk)
+-        if size != EXPECTED_SIZE or digest.hexdigest() != EXPECTED_SHA256:
+-            raise ValueError("Pinned checkpoint identity differs")
+-        os.link(temporary, output)
+-        print(f"member={MEMBER} bytes={size} sha256={digest.hexdigest()}")
+-        print(f"archive_bytes={SIZE} transferred_bytes={source.transferred}")
+-    finally:
+-        if temporary is not None:
+-            temporary.unlink(missing_ok=True)
++    crc = 0
++    decoder = zlib.decompressobj(-zlib.MAX_WBITS)
++    start = COMPRESSED_OFFSET
++    end = start + COMPRESSED_SIZE - 1
++    with tempfile.TemporaryDirectory(dir=output.parent, prefix=".grid-b0-") as spool:
++        deflated = Path(spool) / "deflated"
++        checkpoint = Path(spool) / "checkpoint"
++        receipt = subprocess.check_output([
++            "curl", "--fail", "--silent", "--show-error", "--location",
++            "--connect-timeout", "15", "--max-time", "240",
++            "--range", f"{start}-{end}", "--output", str(deflated),
++            "--write-out", "%{http_code} %{size_download} %{time_total}", URL,
++        ], text=True)
++        status, downloaded, seconds = receipt.split()
++        print(f"member={MEMBER} range={start}-{end}/{ARCHIVE_SIZE} "
++              f"status={status} downloaded_bytes={downloaded} seconds={seconds}", flush=True)
++        if status != "206" or int(downloaded) != COMPRESSED_SIZE:
++            raise IOError("The release asset did not return the expected member byte range")
++        with deflated.open("rb") as compressed, checkpoint.open("xb") as target:
++            for block in iter(lambda: compressed.read(1024 ** 2), b""):
++                payload = decoder.decompress(block)
++                digest.update(payload)
++                size += len(payload)
++                crc = zlib.crc32(payload, crc)
++                target.write(payload)
++            if not decoder.eof or decoder.unused_data or decoder.flush():
++                raise IOError("Deflated ZIP member did not finish at the recorded extent")
++        if size != EXPECTED_SIZE or digest.hexdigest() != EXPECTED_SHA256 or crc != CRC32:
++            raise ValueError("Published member size, SHA-256 or ZIP member CRC differs")
++        os.link(checkpoint, output)
++        print(f"member_bytes={size} member_sha256={digest.hexdigest()} crc32={crc}")
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/experiments/experiment_e/collect.py b/experiments/experiment_e/collect.py
+new file mode 100644
+index 00000000..cf3d935e
+--- /dev/null
++++ b/experiments/experiment_e/collect.py
+@@ -0,0 +1,64 @@
++"""Retrieve the runner's exact small artifacts, logs and checkpoint digests."""
++
++import argparse
++import hashlib
++import json
++import re
++import shutil
++import subprocess
++import tarfile
++from pathlib import Path
++
++from server import JOB_ROOT, RUNNER, SSH_OPTS, ssh
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("job")
++    parser.add_argument("output", type=Path)
++    args = parser.parse_args()
++    if not re.fullmatch(r"experiment-e-[a-z0-9-]+", args.job):
++        parser.error("expected a task-local Experiment E job ID")
++    remote = Path(JOB_ROOT) / args.job
++    query = ssh(["/usr/bin/python3", "-I", "-S", "-B", RUNNER, "query", remote])
++    status = json.loads(query)
++    if status["supervisor_alive"] or status["workgroup_live"]:
++        raise RuntimeError("job still active, export its terminal snapshot after completion")
++    args.output.mkdir(parents=True, exist_ok=False)
++    (args.output / "query.json").write_text(query)
++    archive = args.output / "transfer.tar.gz"
++    # Tar writes only our small immutable job artifacts. Large checkpoint bytes stay on the
++    # server, with their exact member identities in the runner's terminal artifact manifest.
++    cmd = f"tar -C {remote} --exclude='*.pt' --exclude='*.tmp' --exclude='./.*' -czf - ."
++    with archive.open("xb") as target:
++        subprocess.run(["ssh.exe", *SSH_OPTS, "new-server", cmd], stdout=target, check=True)
++    expected = {record["path"]: record for record in status.get("artifacts", [])
++                if not record["path"].endswith((".pt", ".tmp"))}
++    collected = set()
++    with tarfile.open(archive, "r:gz") as source:
++        for member in source:
++            path = Path(member.name)
++            if member.isdir():
++                continue
++            if not member.isfile() or path.is_absolute() or ".." in path.parts or str(path) in collected:
++                raise ValueError(f"unexpected member {member.name}")
++            collected.add(str(path))
++            contents = source.extractfile(member)
++            output = args.output / path
++            output.parent.mkdir(parents=True, exist_ok=True)
++            with output.open("xb") as target:
++                shutil.copyfileobj(contents, target)
++            if str(path) in expected:
++                with output.open("rb") as handle:
++                    digest = hashlib.file_digest(handle, "sha256").hexdigest()
++                record = expected[str(path)]
++                if output.stat().st_size != record["bytes"] or digest != record["sha256"]:
++                    raise ValueError(f"runner artifact mismatch {path}")
++    if expected.keys() - collected:
++        raise ValueError(f"missing runner artifacts {expected.keys() - collected}")
++    archive.unlink()  # The archive was an expendable transfer of verified originals.
++    print(json.dumps({"status": status["status"], "retrieved_members": len(collected)}))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/experiment_e/grid_route.py b/experiments/experiment_e/grid_route.py
+index 05414776..173f4935 100644
+--- a/experiments/experiment_e/grid_route.py
++++ b/experiments/experiment_e/grid_route.py
+@@ -65,6 +65,16 @@ def verify(path, expected):
+     return actual
+ 
+ 
++def state_digest(model):
++    """Hash each named state tensor in the same order and raw dtype."""
++    digest = hashlib.sha256()
++    for name, tensor in model.state_dict().items():
++        digest.update(json.dumps([name, list(tensor.shape), str(tensor.dtype)]).encode())
++        data = tensor.detach().contiguous().reshape(-1).view(torch.uint8).cpu().numpy()
++        digest.update(data)
++    return digest.hexdigest()
++
++
+ def ids_for_asset(root):
+     provenance = json.loads((NATIVE / "b0_input_provenance.json").read_text())
+     dataset_hashes = {}
+@@ -171,6 +181,7 @@ class Route:
+         self._active = self.model
+         self._b0 = instantiate(native_config)
+         self._b0.load_state_dict(state, strict=True)
++        self._b0_digest = state_digest(self._b0)
+         self._b0.requires_grad_(False).to(self.device).eval()
+         count = sum(parameter.numel() for parameter in self.model.parameters()
+                     if parameter.requires_grad)
+@@ -201,8 +212,12 @@ class Route:
+                                  for name, parameter in self.model.named_parameters()
+                                  if parameter.requires_grad},
+             "reference_trainable_parameters": 0,
+-            "environment": {name: version(name) for name in (
+-                "torch", "transformers", "tensorflow", "lightning", "hydra-core")},
++            "reference_state_sha256": self._b0_digest,
++            "environment": {
++                "tensorflow": tf.__version__,
++                **{name: version(name) for name in (
++                    "torch", "transformers", "lightning", "hydra-core")},
++            },
+             "shuffle_seed": self.shuffle_seed,
+         }
+ 
+@@ -337,6 +352,21 @@ class Route:
+         inputs, labels = self._gold_batch([row])
+         return self.model.model_step(inputs, labels)[1]
+ 
++    def audit(self):
++        digest = state_digest(self._b0)
++        trainable = sum(parameter.numel() for parameter in self._b0.parameters()
++                        if parameter.requires_grad)
++        grad_tensors = sum(parameter.grad is not None for parameter in self._b0.parameters())
++        if digest != self._b0_digest or trainable or grad_tensors or self._b0.training:
++            raise RuntimeError("GRID B0 reference changed or left frozen evaluation mode")
++        return {
++            "reference_start_sha256": self._b0_digest,
++            "reference_end_sha256": digest,
++            "reference_trainable_parameters": trainable,
++            "reference_grad_tensors": grad_tensors,
++            "reference_eval_mode": True,
++        }
++
+     @torch.no_grad()
+     def evaluate(self, split, conditions, limit, output):
+         if split == "val":
+diff --git a/experiments/experiment_e/llama.json b/experiments/experiment_e/llama.json
+index 8c901c7c..e3bac6a2 100644
+--- a/experiments/experiment_e/llama.json
++++ b/experiments/experiment_e/llama.json
+@@ -22,5 +22,5 @@
+   "diagnostic_rows": 2,
+   "probe": {"updates": 3, "warmup": 1, "validate_every": 3, "validation_rows": 16, "evaluation_rows": 4, "profile_phases": true, "timeout_seconds": 2700},
+   "capacity": {"updates": 3, "warmup": 1, "validate_every": 3, "validation_rows": 0, "evaluation_rows": 0, "profile_phases": true, "timeout_seconds": 1800},
+-  "formal": {"updates": 384, "warmup": 24, "validate_every": 64, "validation_rows": 512, "evaluation_rows": null, "profile_phases": false, "timeout_seconds": 86400}
++  "formal": {"updates": 384, "warmup": 24, "validate_every": 64, "validation_rows": 512, "evaluation_rows": null, "profile_phases": false, "timeout_seconds": 172800, "evaluation_timeout_seconds": 172800}
+ }
+diff --git a/experiments/experiment_e/llama_native/SOURCES.json b/experiments/experiment_e/llama_native/SOURCES.json
+new file mode 100644
+index 00000000..4cb680fe
+--- /dev/null
++++ b/experiments/experiment_e/llama_native/SOURCES.json
+@@ -0,0 +1,68 @@
++{
++  "compat.py": {
++    "commit": "4c6a83d9ba42dc2fe737792759e410ef1874da76",
++    "path": "lc_rec/letter/scripts/compat.py",
++    "bytes": 17631,
++    "sha256": "c8135e5eeda3c1f528065cbe717a31582cbb4b5043ea13bfa76f01b370604a20"
++  },
++  "formal_attention.py": {
++    "commit": "4c6a83d9ba42dc2fe737792759e410ef1874da76",
++    "path": "lc_rec/letter/scripts/formal_attention.py",
++    "bytes": 4073,
++    "sha256": "d7a845b87728dce620cb51af2ea02b4f867fc2396e026851daa3839d3b0d2987"
++  },
++  "formal_evaluate.py": {
++    "commit": "4c6a83d9ba42dc2fe737792759e410ef1874da76",
++    "path": "lc_rec/letter/scripts/formal_evaluate.py",
++    "bytes": 33438,
++    "sha256": "47aa87e2d4b1073e076a3d76ef8af07682cb45fc9dd8c3fb09113e1bb4d000d7"
++  },
++  "lc_rec/shuffle/core.py": {
++    "commit": "e2f54ebd2d7709821de1071693f91644f5ed9a30",
++    "path": "lc_rec/shuffle/core.py",
++    "bytes": 4993,
++    "sha256": "1faf505bde5a7bc68fb9cf7ff45e0bc0c8d3ca2a1cf2bd7dc35618849e71ea2f"
++  },
++  "lc_rec/shuffle_v2/core.py": {
++    "commit": "e2f54ebd2d7709821de1071693f91644f5ed9a30",
++    "path": "lc_rec/shuffle_v2/core.py",
++    "bytes": 3161,
++    "sha256": "32fe7d0ad53414e62bd2f7dddb4c2b2d7000484125c240e1113d13b63ec4549f"
++  },
++  "letter/collator.py": {
++    "commit": "4c6a83d9ba42dc2fe737792759e410ef1874da76",
++    "path": "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/collator.py",
++    "bytes": 2283,
++    "sha256": "e1ec6dec9aadf3c123ea45656fe2c58dc102ac075ca78bf9dff7df47cb5c29b8"
++  },
++  "letter/data.py": {
++    "commit": "4c6a83d9ba42dc2fe737792759e410ef1874da76",
++    "path": "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/data.py",
++    "bytes": 28009,
++    "sha256": "cfd7733325670792c0da32393752c49116cd2b0ce097ffd629cda1c224bddecc"
++  },
++  "letter/evaluate.py": {
++    "commit": "4c6a83d9ba42dc2fe737792759e410ef1874da76",
++    "path": "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/evaluate.py",
++    "bytes": 1768,
++    "sha256": "6bcbf22965b59edebe2b37ff57c374cb6d3127d9c6254e0eba2b873459c6b357"
++  },
++  "letter/modeling_letter.py": {
++    "commit": "4c6a83d9ba42dc2fe737792759e410ef1874da76",
++    "path": "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/modeling_letter.py",
++    "bytes": 5331,
++    "sha256": "c4798e82bfd0c5a16acebb551e08d0e421765d028981288ee6680cdc7f49c9fc"
++  },
++  "letter/prompt.py": {
++    "commit": "4c6a83d9ba42dc2fe737792759e410ef1874da76",
++    "path": "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/prompt.py",
++    "bytes": 23722,
++    "sha256": "2415f1a2bece1fd27f961efd5beb3a52e0e997ba39c1f3825fec1292bf84f7d7"
++  },
++  "official_cce.py": {
++    "commit": "47eb914f3e03cb727cb8d88a3a648faaa5eb7254",
++    "path": "lc_rec/letter/review/final_audit_20261113/external/official_cce.py",
++    "bytes": 4544,
++    "sha256": "173c257a8711a885e8f6d5abcdb0ad2510ad4fab01c1700631b5ec261f50cd2d"
++  }
++}
+diff --git a/experiments/experiment_e/llama_route.py b/experiments/experiment_e/llama_route.py
+index fe99661e..261d5c7b 100644
+--- a/experiments/experiment_e/llama_route.py
++++ b/experiments/experiment_e/llama_route.py
+@@ -190,7 +190,10 @@ def build_model(assets, training, state=None):
+         source = state[name].detach()
+         if tuple(source.shape) != shapes[key] or source.shape != parameter.shape:
+             raise RuntimeError(f"Strict A0 shape mismatch: {key}")
+-        parameter.data = parameter.data.to(torch.float32 if training else torch.bfloat16)
++        # PEFT 0.5 used FP32 LoRA tensors and BF16 active embedding/head
++        # for the published evaluator, despite the frozen decoder being BF16.
++        dtype = torch.float32 if training or ".lora_" in name else torch.bfloat16
++        parameter.data = parameter.data.to(dtype)
+         for start in range(0, source.shape[0], 1024):
+             part = source[start:start + 1024]
+             if not torch.isfinite(part).all():
+@@ -217,6 +220,9 @@ def build_model(assets, training, state=None):
+                                untied_active_embedding_head=True, strict_load_value_check=True,
+                                peft_out_of_place=compat["target_count"])
+     else:
++        inventory = Counter(str(named[name].dtype) for name in expected)
++        if inventory != {"torch.float32": 448, "torch.bfloat16": 2}:
++            raise RuntimeError(f"Native BF16/FP32 active tensor dtype split differs: {inventory}")
+         model.config.use_cache = True
+     return model, decoder, head
+ 
+@@ -254,7 +260,10 @@ class Route:
+         self._reference = tuple(p.detach().clone() for p in self.parameters)
+         self._reference_digest = self._digest_reference()
+         self._reference_calls = 0
++
+         self.identity["reference_initial_trainables_sha256"] = self._reference_digest
++        self.identity["policy_continuation_width"] = 1
++        self.identity["policy_prefix_reuse"] = "exact identical prefixes, restoring candidate multiplicity"
+ 
+         collator, data, _, prompt = author_modules()
+         args = data_args(self.assets.root)
+@@ -344,11 +353,22 @@ class Route:
+         current = self._digest_reference()
+         if current != self._reference_digest:
+             raise RuntimeError("Frozen B0 adapter, embedding or head was modified")
++        with torch.no_grad(), self.policy():
++            longest = next(row for row in self._rows if self.history_length(row) == 20)
++            example = torch.stack(tuple(level[:2] for level in self.supports[:3]), dim=1)
++            solo = self.action_logits(longest, example[:1])
++            joined = self.action_logits(longest, torch.cat((example, example[:1]), dim=0))
++            equal = all(torch.equal(x[0], y[0]) and torch.equal(y[0], y[2])
++                        for x, y in zip(solo, joined, strict=True))
++        if not equal:
++            raise RuntimeError("Identical policy prefix produces different distributions with other candidates present")
+         calls = dict(self.fa2_report["calls"])
+         if calls["native_dense"] != calls["extension_dense"] or calls["native_varlen"] != calls["extension_varlen"]:
+             raise RuntimeError("A0 deterministic FA2 backward boundary counts differ")
+         return {"reference_calls": self._reference_calls, "reference_initial_sha256": self._reference_digest,
+-                "reference_final_sha256": current, "a0_fa2_calls": calls}
++                "reference_final_sha256": current, "a0_fa2_calls": calls,
++                "candidate_companion_check": {"history_items": 20, "positions": 4,
++                                              "singleton_and_joint_duplicates_equal": equal}}
+ 
+     @contextmanager
+     def reference(self):
+@@ -368,6 +388,8 @@ class Route:
+                 parameter.data = value
+ 
+     def _decode(self, ids, past=None):
++        if ids.ndim != 2 or ids.shape[0] != 1:
++            raise RuntimeError("Int8 policy decode must isolate each complete prefix at batch width one")
+         mask = torch.ones_like(ids)
+         with torch.autocast("cuda", dtype=torch.bfloat16):
+             result = self.decoder(input_ids=ids, attention_mask=mask, past_key_values=past,
+@@ -392,43 +414,48 @@ class Route:
+             raise RuntimeError("Complete SID exceeds the native prompt length budget")
+         return self._actor_decode(input_ids)
+ 
+-    @staticmethod
+-    def _expand_past(past, count):
+-        return tuple(tuple(value.expand(count, -1, -1, -1) for value in layer) for layer in past)
++    def _next_actions(self, prefixes, parents, pos):
++        # BitsAndBytes Int8 unions outlier columns across activations within
++        # its batch. Width one keeps candidate siblings independent. Identical
++        # prefixes may share their computed state and retain every occurrence.
++        next_states, scores = {}, {}
++        for prefix in prefixes:
++            if prefix not in next_states:
++                token = torch.tensor([[prefix[-1]]], dtype=torch.long, device=self.device)
++                hidden, next_states[prefix] = self._actor_decode(token, parents[prefix[:-1]])
++                scores[prefix] = self._logits(hidden, pos)
++        return torch.cat([scores[prefix] for prefix in prefixes]), next_states
+ 
+     def action_logits(self, row, ids):
+         if ids.ndim != 2 or not 0 <= ids.shape[1] <= 4 or not ids.shape[0]:
+             raise ValueError("LLaMA candidate prefix must have shape [candidates, 0..4]")
+         hidden, past = self._prefill(row)
+         out = [self._logits(hidden, 0).expand(ids.shape[0], -1)]
+-        past = self._expand_past(past, ids.shape[0])
++        states = {(): past}
++        sequences = ids[:, :3].tolist()
+         for pos in range(1, min(4, ids.shape[1] + 1)):
+-            hidden, past = self._actor_decode(ids[:, pos - 1:pos], past)
+-            out.append(self._logits(hidden, pos))
++            prefixes = [tuple(t[:pos]) for t in sequences]
++            logits, states = self._next_actions(prefixes, states, pos)
++            out.append(logits)
+         return out
+ 
+     @torch.no_grad()
+     def sample(self, row, G, generator):
+-        hidden, common = self._prefill(row)
+-        first = self._logits(hidden, 0)
+-        outputs, logps = [], []
+-        for start in range(0, G, self.chunk):
+-            count = min(self.chunk, G - start)
+-            past = self._expand_past(common, count)
+-            logits = first.expand(count, -1)
+-            tokens, selected = [], []
+-            for pos in range(4):
+-                logp = logits.log_softmax(-1)
+-                sampled = torch.multinomial(logp.exp(), 1, replacement=True, generator=generator)
+-                token = self.supports[pos][sampled]
+-                tokens.append(token)
+-                selected.append(logp.gather(1, sampled))
+-                if pos < 3:
+-                    hidden, past = self._decode(token, past)
+-                    logits = self._logits(hidden, pos + 1)
+-            outputs.append(torch.cat(tokens, dim=1))
+-            logps.append(torch.cat(selected, dim=1))
+-        return torch.cat(outputs), torch.cat(logps)
++        hidden, past = self._prefill(row)
++        logits = self._logits(hidden, 0).expand(G, -1)
++        prefixes = [()] * G
++        states = {(): past}
++        tokens, logps = [], []
++        for pos in range(4):
++            if pos:
++                logits, states = self._next_actions(prefixes, states, pos)
++            logp = logits.log_softmax(-1)
++            sampled = torch.multinomial(logp.exp(), 1, replacement=True, generator=generator)
++            token = self.supports[pos][sampled]
++            tokens.append(token)
++            logps.append(logp.gather(1, sampled))
++            prefixes = [prefix + (value,) for prefix, (value,) in zip(prefixes, token.tolist(), strict=True)]
++        return torch.cat(tokens, dim=1), torch.cat(logps, dim=1)
+ 
+     def gold_weight(self, row):
+         self.target(row)
+@@ -508,6 +535,7 @@ def evaluate_checkpoint(config, state, split, conditions, limit, output):
+     config_receipt = {
+         "split": split, "requested_limit": limit, "dtype": "bfloat16",
+         "quantized": False, "attention": "native eager", "adapter": "strict named E checkpoint",
++        "adapter_dtypes": {"lora": "448 torch.float32", "embed_tokens_and_lm_head": "2 torch.bfloat16"},
+         "num_beams": 20, "num_return_sequences": 20, "max_new_tokens": 10, "early_stopping": True,
+         "prompt_id": 0, "max_history_items": 20, "filter_items": False, "shuffle_seed": 42,
+         "load_seconds": load_seconds, "data_identity": assets.identity,
+diff --git a/experiments/experiment_e/run_job.py b/experiments/experiment_e/run_job.py
+index 6d223a16..97765c22 100644
+--- a/experiments/experiment_e/run_job.py
++++ b/experiments/experiment_e/run_job.py
+@@ -39,7 +39,7 @@ def monitor(processes, output, device):
+             active = [p.pid for p in processes if p.poll() is None]
+             stream.write(json.dumps(dict(snapshot(device), worker_pids=active)) + "\n")
+             stream.flush()
+-            if not active:
++            if not active or any(p.returncode not in (None, 0) for p in processes):
+                 break
+             time.sleep(1)
+     failures = [p.returncode for p in processes if p.returncode]
+@@ -56,7 +56,7 @@ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--config", type=Path, required=True)
+     parser.add_argument("--gpu", required=True)
+-    parser.add_argument("--mode", choices=("probe", "capacity", "formal", "formal-eval"), required=True)
++    parser.add_argument("--mode", choices=("probe", "probe-eval", "capacity", "formal", "formal-eval"), required=True)
+     parser.add_argument("--replicas", type=int, choices=(1, 2), default=1)
+     parser.add_argument("--paired-grid", action="store_true")
+     parser.add_argument("--checkpoint", type=Path)
+@@ -65,8 +65,8 @@ def main():
+     args = parser.parse_args()
+     if args.mode.startswith("formal") and not args.authorize_formal:
+         parser.error("formal launch requires explicit authorization")
+-    if args.mode == "formal-eval" and args.checkpoint is None:
+-        parser.error("formal-eval requires a selected checkpoint")
++    if args.mode.endswith("-eval") and args.checkpoint is None:
++        parser.error("evaluation requires a selected checkpoint")
+     if args.replicas == 2 and (args.mode != "capacity" or args.config.name != "grid.json"):
+         parser.error("two replicas are available for isolated GRID capacity probes only")
+     if args.paired_grid and (args.mode != "capacity" or args.config.name != "llama.json" or args.replicas != 1):
+@@ -86,8 +86,8 @@ def main():
+         (out / "preflight_gpu.json").write_text(json.dumps(initial, indent=2) + "\n")
+         if any(app["gpu_uuid"] == args.gpu for app in initial["apps"]):
+             raise RuntimeError("selected GPU already hosts a compute process")
+-        if args.mode == "formal-eval":
+-            lines = [("evaluation", command("evaluate.py", args.config, "formal",
++        if args.mode.endswith("-eval"):
++            lines = [("evaluation", command("evaluate.py", args.config, args.mode.split("-")[0],
+                       out / "evaluation", [*extra, "--checkpoint", str(args.checkpoint)]))]
+         else:
+             lines = [(f"train-{i}", command("train.py", args.config, args.mode,
+@@ -103,9 +103,13 @@ def main():
+             lines.append(("train-grid", command("train.py", grid_config, "capacity", out / "train-grid",
+                                                 [], python=grid_assets["python"])))
+         jobs = []
++        if len(lines) == 2:
++            (out / "capacity-sync").mkdir()
+         for name, argv in lines:
+             stdout = stack.enter_context((out / (name + ".log")).open("x"))
+-            child_env = pair_env if name == "train-grid" else None
++            child_env = dict(pair_env if name == "train-grid" else os.environ)
++            if len(lines) == 2:
++                child_env.update(E_CAPACITY_SYNC=str(out / "capacity-sync"), E_CAPACITY_REPLICA=name)
+             jobs.append(subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=stdout,
+                                          stderr=subprocess.STDOUT, env=child_env))
+         try:
+diff --git a/experiments/experiment_e/server.py b/experiments/experiment_e/server.py
+index d2c2a8a0..eb48be75 100644
+--- a/experiments/experiment_e/server.py
++++ b/experiments/experiment_e/server.py
+@@ -17,6 +17,8 @@ JOB_ROOT = "/home/bwwu/grid-audits/sid-extensions-p0/jobs"
+ NAMESPACE = "sid-extensions-p0/new-server"
+ DEPLOYMENT_SHA = "e610be95a47894472c3f6b8396af8eb48fb1a998696a3a4914af2d886cc00877"
+ RUNNER_SHA = "398768a732bbfebde4308486a0cedd924595157fda6cbff6a88f0bfaa512beff"
++EXTENDED_RUNNER = str(Path(RUNNER).with_name("runner-a0-96h-79bc2e6c86d4410c.py"))
++EXTENDED_RUNNER_SHA = "79bc2e6c86d4410caf91b92aec623dee369992d029a39cfd9693c6e16217b3e7"
+ SCP_STAGE = Path("/mnt/c/Users/lenovo/AppData/Local/Temp")
+ SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=12"]
+ 
+@@ -88,8 +90,13 @@ def submit(args):
+     route_cfg = Path(__file__).with_name(args.route + ".json")
+     cfg_source = json.loads(repo("show", f"{args.commit}:{BRANCH_PATH}/{route_cfg.name}"))
+     assets = json.loads(repo("show", f"{args.commit}:{BRANCH_PATH}/{cfg_source['asset_file']}"))
+-    recorded_runner = ssh(["sha256sum", RUNNER, RUNNER + ".deployment.json"]).splitlines()
+-    if [line.split()[0] for line in recorded_runner] != [RUNNER_SHA, DEPLOYMENT_SHA]:
++    budget = cfg_source[args.mode.split("-")[0]]
++    timeout = (budget.get("evaluation_timeout_seconds", budget["timeout_seconds"])
++               if args.mode.endswith("-eval") else budget["timeout_seconds"])
++    runner, runner_sha = ((EXTENDED_RUNNER, EXTENDED_RUNNER_SHA) if timeout > 86400
++                          else (RUNNER, RUNNER_SHA))
++    recorded_runner = ssh(["sha256sum", runner, runner + ".deployment.json"]).splitlines()
++    if [line.split()[0] for line in recorded_runner] != [runner_sha, DEPLOYMENT_SHA]:
+         raise RuntimeError("remote runner identity differs")
+     listing = ssh(["bash", "-c", 'cd "$1"; sha256sum --quiet -c SOURCE.sha256; cat SOURCE.sha256',
+                    "e-job-inputs", ROOT / "releases" / args.commit])
+@@ -111,6 +118,10 @@ def submit(args):
+     for key in ("checkpoint", "resume"):
+         value = getattr(args, key)
+         if value:
++            if not value.startswith(JOB_ROOT + "/") or not value.endswith(".pt"):
++                raise ValueError("checkpoint must be in an existing runner job output")
++            digest = ssh(["sha256sum", value]).split()[0]
++            inputs.append({"path": value, "sha256": digest})
+             argv.extend(("--" + key, value))
+     environment = {"CUDA_VISIBLE_DEVICES": args.gpu, "PYTHONDONTWRITEBYTECODE": "1",
+                    "TOKENIZERS_PARALLELISM": "false", "OMP_NUM_THREADS": "2",
+@@ -127,14 +138,14 @@ def submit(args):
+         "namespace": NAMESPACE, "deployment_sha256": DEPLOYMENT_SHA,
+         "capture_version": args.commit, "job_id": args.job, "argv": argv, "cwd": str(root),
+         "inputs": inputs, "env": environment,
+-        "timeout_seconds": cfg_source["formal" if args.mode == "formal-eval" else args.mode]["timeout_seconds"],
++        "timeout_seconds": timeout,
+     }
+     request_path = ROOT / "requests" / (args.job + ".json")
+     with stage_directory() as temporary:
+         local = Path(temporary) / "request.json"
+         local.write_text(json.dumps(request, indent=2) + "\n")
+         scp(local, str(request_path) + "." + Path(temporary).name)
+-        receipt = ssh(["/usr/bin/python3", "-I", "-S", "-B", RUNNER, "submit", JOB_ROOT,
++        receipt = ssh(["/usr/bin/python3", "-I", "-S", "-B", runner, "submit", JOB_ROOT,
+                        str(request_path) + "." + Path(temporary).name])
+     print(receipt, end="")
+ 
+@@ -149,7 +160,7 @@ def main():
+     launch.add_argument("commit")
+     launch.add_argument("job")
+     launch.add_argument("route", choices=("grid", "llama"))
+-    launch.add_argument("mode", choices=("probe", "capacity", "formal", "formal-eval"))
++    launch.add_argument("mode", choices=("probe", "probe-eval", "capacity", "formal", "formal-eval"))
+     launch.add_argument("gpu")
+     launch.add_argument("--replicas", type=int, choices=(1, 2), default=1)
+     launch.add_argument("--paired-grid", action="store_true")
+diff --git a/experiments/experiment_e/summarize.py b/experiments/experiment_e/summarize.py
+new file mode 100644
+index 00000000..16ec33e8
+--- /dev/null
++++ b/experiments/experiment_e/summarize.py
+@@ -0,0 +1,155 @@
++"""Recompute bounded E reward, resource and per-condition metrics from job artifacts."""
++
++import argparse
++from collections import defaultdict
++import itertools
++import json
++import math
++from pathlib import Path
++from statistics import median
++
++
++def json_lines(path):
++    if not path.exists():
++        return
++    with path.open() as stream:
++        yield from map(json.loads, stream)
++
++
++def aggregate_stages(path):
++    stats = defaultdict(lambda: {"invocations": 0, "total_sec": 0.,
++                                 "max_allocated_B": 0, "max_reserved_B": 0})
++    for entry in json_lines(path):
++        phase = stats[entry["stage"]]
++        phase["invocations"] += 1
++        phase["total_sec"] += entry["wall_sec"]
++        phase["max_allocated_B"] = max(phase["max_allocated_B"], entry["peak_allocated_B"])
++        phase["max_reserved_B"] = max(phase["max_reserved_B"], entry["peak_reserved_B"])
++        phase["max_process_rss_kb"] = max(
++            phase.get("max_process_rss_kb", 0), int(entry["self"]["VmHWM"].split()[0]))
++        phase["min_host_available_kb"] = min(
++            phase.get("min_host_available_kb", float("inf")),
++            int(entry["host"]["MemAvailable"].split()[0]))
++        phase["last_read_bytes"] = int(entry["io"]["read_bytes"])
++        phase["last_write_bytes"] = int(entry["io"]["write_bytes"])
++    return dict(stats)
++
++
++def compare_candidates(folder, steps):
++    records = defaultdict(list)
++    for row in json_lines(folder / "candidates.jsonl"):
++        candidates = row["candidates"]
++        valid = row["valid"]
++        rewards = [int(v and candidate == row["target"]) for v, candidate in zip(valid, candidates)]
++        assert all(len(c) == 4 for c in candidates)
++        assert rewards == row["reward"]
++        baseline = sum(rewards) / len(rewards)
++        assert all(math.isclose(a, r - baseline, abs_tol=5e-8)
++                   for a, r in zip(row["advantages"], rewards))
++        records[row["step"]].append(
++            (sum(rewards), len(candidates), valid.count(False), len(candidates) - len(set(map(tuple, candidates)))))
++    for step in steps:
++        data = records[step["step"]]
++        if len(data) == step["groups"]:
++            assert sum(r[0] for r in data) == step["hit"]
++            assert sum(r[0] > 0 for r in data) == step["any"]
++            assert sum(0 < r[0] < r[1] for r in data) == step["mixed"]
++            assert sum(r[2] for r in data) == step["invalid"]
++            assert sum(r[3] for r in data) == step["duplicates"]
++    return sum(map(len, records.values()))
++
++
++def summarize_train(folder):
++    steps = list(json_lines(folder / "updates.jsonl"))
++    profile = aggregate_stages(folder / "stages.jsonl")
++    if not steps:
++        return {"steps": [], "profile": profile}
++    diagnostic_rows = compare_candidates(folder, steps)
++    counts = {key: sum(step[key] for step in steps)
++              for key in ("groups", "hit", "any", "mixed", "zero", "one", "invalid", "duplicates")}
++    candidates = counts["groups"] * steps[0]["candidates_per_group"]
++    durations = [row["wall_sec"] for row in steps]
++    return {
++        "steps": steps, "complete_updates": len(steps),
++        "pid": steps[0]["pid"], "raw_diagnostic_rows_checked": diagnostic_rows,
++        "profile": profile, "counts": counts, "candidates": candidates,
++        "exact_rate": counts["hit"] / candidates, "any_group_rate": counts["any"] / counts["groups"],
++        "mixed_group_rate": counts["mixed"] / counts["groups"],
++        "duplicate_candidate_rate": counts["duplicates"] / candidates,
++        "invalid_candidate_rate": counts["invalid"] / candidates,
++        "warmup_step_wall_sec": durations[0], "steady_median_wall_sec": median(durations[1:] or durations),
++        "history_range": [min(itertools.chain.from_iterable(s["history_lengths"] for s in steps)),
++                          max(itertools.chain.from_iterable(s["history_lengths"] for s in steps))],
++    }
++
++
++def summarize_eval(folder):
++    summary_path = folder / "summary.json"
++    if not summary_path.exists():
++        return None
++    summary = json.loads(summary_path.read_text())
++    for condition, values in summary.items():
++        file = folder / (condition + ".jsonl")
++        if not file.exists():
++            file = folder / condition / "predictions.jsonl"
++        rows = list(json_lines(file))
++        assert len(rows) == values["users"] and rows
++        assert len({row["user_id"] for row in rows}) == len(rows)
++        for field in rows[0]["metrics"]:
++            value = math.fsum(row["metrics"][field] for row in rows) / len(rows)
++            assert math.isclose(value, values[field], abs_tol=1e-7)
++    return {"conditions": summary, "profile": aggregate_stages(folder / "stages.jsonl"),
++            "per_user_metrics_recomputed": True}
++
++
++def summarize_job(root):
++    output = root / "output"
++    gpu_log = list(json_lines(output / "gpu.jsonl"))
++    preflight_path = output / "preflight_gpu.json"
++    status = json.loads((root / "query.json").read_text())
++    request = json.loads((root / "request.json").read_text())
++    uuid = request["env"]["CUDA_VISIBLE_DEVICES"]
++    preflight = json.loads(preflight_path.read_text()) if preflight_path.exists() else None
++    training = {p.name: summarize_train(p) for p in sorted(output.glob("train-*")) if p.is_dir()}
++    train_pids = {data["pid"] for data in training.values() if "pid" in data}
++    gpu_process_peaks = {}
++    dual_samples = []
++    for row in gpu_log:
++        apps = {int(app["pid"]): int(app["used_memory"])
++                for app in row["apps"] if app["gpu_uuid"] == uuid and app["used_memory"].isdigit()}
++        for pid, memory in apps.items():
++            gpu_process_peaks[pid] = max(gpu_process_peaks.get(pid, 0), memory)
++        if len(train_pids) > 1 and train_pids <= apps.keys():
++            dual_samples.append(row["unix"])
++    overlapping_steps = []
++    for a, b in itertools.combinations(training.values(), 2):
++        for u in a["steps"]:
++            for v in b["steps"]:
++                end = min(u["end_unix"], v["end_unix"])
++                start = max(u["end_unix"] - u["wall_sec"], v["end_unix"] - v["wall_sec"])
++                if end > start:
++                    overlapping_steps.append([u["step"], v["step"], end - start])
++    physical_peak = max((int(device["memory.used"]) for row in gpu_log for device in row["devices"]
++                         if device["uuid"] == uuid), default=None)
++    host = [row["loadavg"].split()[:3] for row in gpu_log]
++    return {
++        "job": status["job_id"], "status": status["status"], "exit_code": status["exit_code"],
++        "commit": request["capture_version"], "physical_gpu": uuid,
++        "sampled_gpu_memory_peak_MiB": physical_peak, "sampled_gpu_process_peak_MiB": gpu_process_peaks,
++        "sampled_wall_sec": gpu_log[-1]["unix"] - gpu_log[0]["unix"] if gpu_log else None,
++        "sampled_both_resident_count": len(dual_samples), "overlapping_training_updates": overlapping_steps,
++        "host_loadavg_start_end": [host[0], host[-1]] if host else None, "preflight": preflight,
++        "training": training, "reload": aggregate_stages(output / "reload" / "stages.jsonl"),
++        "evaluation": summarize_eval(output / "evaluation"),
++    }
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("job_directories", type=Path, nargs="+")
++    args = parser.parse_args()
++    print(json.dumps([summarize_job(path) for path in args.job_directories], indent=2, allow_nan=False))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/experiment_e/train.py b/experiments/experiment_e/train.py
+index 2892edc3..73f229a7 100644
+--- a/experiments/experiment_e/train.py
++++ b/experiments/experiment_e/train.py
+@@ -230,6 +230,21 @@ def evaluate_training(route, config, monitor, output):
+     return metrics["Normal"][config["select_metric"]]
+ 
+ 
++def synchronize_capacity(phase):
++    folder = os.environ.get("E_CAPACITY_SYNC")
++    label = os.environ.get("E_CAPACITY_REPLICA")
++    if folder is None:
++        return
++    folder = Path(folder)
++    with (folder / f"{phase}-{label}.json").open("x") as stream:
++        json.dump({"unix": time.time(), "pid": os.getpid(), "phase": phase}, stream)
++    deadline = time.monotonic() + 300
++    while len(list(folder.glob(f"{phase}-*.json"))) < 2:
++        if time.monotonic() >= deadline:
++            raise TimeoutError(f"capacity peer did not reach {phase}")
++        time.sleep(.1)
++
++
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--config", type=Path, required=True)
+@@ -271,6 +286,8 @@ def main():
+     completed, best = 0, None
+     if args.resume:
+         completed, best = restore(args.resume, route, params, optimizer, generator, config)
++    if args.mode == "capacity":
++        synchronize_capacity("ready")
+     for update in range(completed + 1, config["updates"] + 1):
+         require_disk(output, config["disk_floor_gib"])
+         monitor.update = update
+@@ -281,15 +298,15 @@ def main():
+         start = (update - 1) * config["batch"]
+         selected = indices[start:start + config["batch"]]
+         train_update(route, optimizer, generator, rows, selected, params, config, monitor, output)
++        if args.mode == "capacity":
++            continue
+         if update % config["validate_every"] == 0 or update == config["updates"]:
+-            result = None
+-            if args.mode != "capacity":
+-                optimizer.zero_grad(set_to_none=True)
+-                val_out = output / f"validation-{update:06d}"
+-                val_out.mkdir()
+-                result = evaluate_training(route, config, monitor, val_out)
+-            improved = result is not None and (best is None or
+-                        (result > best["score"] if config["maximize"] else result < best["score"]))
++            optimizer.zero_grad(set_to_none=True)
++            val_out = output / f"validation-{update:06d}"
++            val_out.mkdir()
++            result = evaluate_training(route, config, monitor, val_out)
++            improved = best is None or (
++                result > best["score"] if config["maximize"] else result < best["score"])
+             if improved:
+                 best = {"step": update, "score": result}
+             with monitor.stage("save"):
+@@ -302,6 +319,8 @@ def main():
+                         output / "last.pt", route, params, optimizer, generator, config)
+                     if check_step != update or check_best != best:
+                         raise ValueError("checkpoint training state failed round-trip")
++    if args.mode == "capacity":
++        synchronize_capacity("updated")
+     if hasattr(route, "audit"):
+         json_file(output / "route_audit.json", route.audit())
+     json_file(output / "completed.json", {"updates": config["updates"], "best": best,
+diff --git a/experiments/experiment_e/verify_llama.py b/experiments/experiment_e/verify_llama.py
+new file mode 100644
+index 00000000..8c599ffc
+--- /dev/null
++++ b/experiments/experiment_e/verify_llama.py
+@@ -0,0 +1,110 @@
++"""Read-only CPU check of the frozen LETTER Instruments A0 data and collator."""
++
++import argparse
++import inspect
++import json
++import os
++from pathlib import Path
++import struct
++import sys
++
++import numpy as np
++import torch
++import transformers
++from transformers import LlamaTokenizer
++
++from llama_native import formal_evaluate as strict
++
++HERE = Path(__file__).resolve().parent
++
++
++def cpu_check(assets_path, frozen_path):
++    if os.environ.get("CUDA_VISIBLE_DEVICES") != "":
++        raise RuntimeError("Use CUDA_VISIBLE_DEVICES='' for the CPU-only data check")
++    from types import SimpleNamespace
++
++    assets = json.loads(assets_path.read_text())
++    data_root = Path(assets["data_root"])
++    base = Path(assets["base_model"])
++    adapter = Path(assets["adapter"])
++    indices, catalog, users, data_identity = strict.catalog_and_users(data_root)
++    if strict.sha(adapter / "adapter_model.bin") != assets["adapter_model_sha256"]:
++        raise RuntimeError("A0 best adapter SHA-256 differs")
++    tok = LlamaTokenizer.from_pretrained(adapter, model_max_length=2048, padding_side="right", local_files_only=True)
++    tok.pad_token_id = 0
++    base_tok = LlamaTokenizer.from_pretrained(base, local_files_only=True)
++    symbols = {part for sid in indices.values() for part in sid}
++    base_tok.add_tokens(sorted(symbols))
++    if len(tok) != 32918 or tok.get_vocab() != base_tok.get_vocab():
++        raise RuntimeError("A0 tokenizer and newly bound SID orders differ")
++    if any(tok.encode(symbol, add_special_tokens=False) != [tok.convert_tokens_to_ids(symbol)] for symbol in symbols):
++        raise RuntimeError("A0 SID vocabulary is not token-atomic")
++
++    sys.path.insert(0, str(frozen_path / "letter"))
++    # The frozen collator imports these classes without using them. Suppress
++    # their CUDA-dependent DeepSpeed imports only during this CPU-only import.
++    unused = ("LlamaForCausalLM", "T5ForConditionalGeneration")
++    for name in unused:
++        setattr(transformers, name, None)
++    try:
++        from collator import Collator
++        from data import SeqRecDataset
++    finally:
++        for name in unused:
++            delattr(transformers, name)
++    if any(name in inspect.getsource(Collator) for name in unused):
++        raise RuntimeError("Frozen Collator started using an omitted CPU-only import")
++
++    args = SimpleNamespace(dataset="Instruments", data_path=str(data_root), max_his_len=20,
++                           his_sep=", ", index_file=".index.json", add_prefix=False,
++                           sample_valid=True, valid_prompt_id=0, only_train_response=True)
++    np.random.seed(42)
++    train = SeqRecDataset(args, "train")
++    valid = SeqRecDataset(args, "valid", prompt_sample_num=2)
++    test = SeqRecDataset(args, "test", prompt_id=0, sample_num=-1)
++    if (len(train), len(valid), len(test)) != (131837, 49544, 24772):
++        raise RuntimeError("Fixed native training, validation, or test coverage differs")
++    if list(test.inters) != [row["user_id"] for row in users]:
++        raise RuntimeError("A0 evaluation canonical user axis differs")
++    allowed = test.get_prefix_allowed_tokens_fn(tok)
++    sizes = [len(test.allowed_tokens[i]) for i in range(5)]
++    if sizes != [150, 256, 256, 256, 1]:
++        raise RuntimeError(f"A0 native SID/EOS support differs: {sizes}")
++
++    collate = Collator(args, tok)
++    chosen = [train.inter_data[0], next(row for row in train.inter_data if row["inters"].count(", ") == 19)]
++    examples = []
++    for row in chosen:
++        for template in train.prompts:
++            if "{item" in template["instruction"] or template["response"] != "{item}":
++                raise RuntimeError("Native candidate prompt boundary differs")
++            observation, target_text = train._get_text_data(row, template)
++            encoded = collate([{"input_ids": observation, "labels": target_text}])
++            prompt = tok.encode(observation)
++            suffix = tok.encode(row["item"], add_special_tokens=False) + [tok.eos_token_id]
++            if (encoded.input_ids[0].tolist() != prompt + suffix or prompt[0] != tok.bos_token_id
++                    or encoded.labels[0].tolist() != [-100] * len(prompt) + suffix
++                    or not encoded.attention_mask.all()):
++                raise RuntimeError("Original collator does not give four SID labels and one EOS following masked prompt")
++            for j, token in enumerate(suffix):
++                if token not in allowed(0, torch.tensor(prompt + suffix[:j], dtype=torch.long)):
++                    raise RuntimeError("Original A0 native evaluator does not permit its canonical SID target")
++        examples.append({"history_length": row["inters"].count(", ") + 1, "templates_checked": len(train.prompts)})
++    with (base / "model-00001-of-00002.safetensors").open("rb") as f:
++        header = json.loads(f.read(struct.unpack("<Q", f.read(8))[0]))
++    metadata = {name: strict.sha(adapter / name) for name in
++                ("adapter_model.bin", "adapter_config.json", "added_tokens.json", "tokenizer.model")}
++    return {"status": "PASS_CPU_DATA_AND_COLLATOR", "data_identity": data_identity,
++            "counts": {"train": len(train), "validation": len(valid), "test": len(test),
++                       "catalog_items": len(indices), "unique_catalog_sids": len(catalog), "added_sid_tokens": len(symbols)},
++            "native_allowed_sid_and_eos_sizes": sizes, "prompt_examples": examples,
++            "first_shard_header_dtypes": sorted({v["dtype"] for v in header.values() if "dtype" in v}),
++            "adapter_sha256": metadata}
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--assets", type=Path, default=HERE / "llama_assets.json")
++    parser.add_argument("--frozen", type=Path, default=HERE / "llama_native")
++    opts = parser.parse_args()
++    print(json.dumps(cpu_check(opts.assets, opts.frozen), indent=2, allow_nan=False))

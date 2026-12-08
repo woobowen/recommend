@@ -1,0 +1,135 @@
+diff --git a/experiments/experiment_e/GRID_ROUTE.md b/experiments/experiment_e/GRID_ROUTE.md
+new file mode 100644
+index 00000000..9fde0703
+--- /dev/null
++++ b/experiments/experiment_e/GRID_ROUTE.md
+@@ -0,0 +1,20 @@
++# GRID E, Beauty
++
++The adapter uses the five-seed ordinary GRID encoder–decoder's exact seed-42 source and best-step-6500 model. The package carries the original file manifest, effective model configuration, input provenance, stage result and model check. The adapter checks the native source files, the exact checkpoint SHA-256, all 549 attributed data files and the SID tensor before strict restore. The release member is `beauty/shuffle/seed_42/checkpoint_epoch=000_step=006500.ckpt`. The extraction script reads just its compressed member and verifies the ZIP CRC, uncompressed size and published SHA-256. The G3 table is `[4, 12101]` and original item indices directly address its columns. [Frozen GRID B0](https://github.com/woobowen/recommend/tree/a614d9f13871a90c7f4629bf1bf1f7cecfecdee2/5seed%20Results/delivery) · [Asset release](https://github.com/woobowen/recommend/releases/tag/justin-research-delivery-20261121)
++
++## Input population and gradients
++
++The development loader uses the original train, validation and test TFRecord partitions. In training it replays the source-batch size of 16, drop-last behavior, contiguous subsequences of at least two items and the per-source-batch cap of 128 random integer draws. It retains the original cap's membership semantics when a draw repeats. Every resulting row uses the latest 30 items of its window, including the final held-out item, so the longest encoder history is 29 items. A synchronous decoder reads the same TFRecord framing and Example fields. It materializes a single reproducible window population for the new E budget with an explicit seed for the original 128-row shuffle buffer and collator draw. The prior data iterator's unseeded TensorFlow shuffle is historical and does not supply the new optimizer stage's order.
++
++The gold branch calls the frozen collator, `NextKTokenMasking` and `model_step`. Its four original 256-class cross-entropies sum per input. Candidates use the encoder's masked history and native learned BOS/SEP, shared SID embeddings, causal decoder and four separate 256-action heads. The fourth head retains the full native 256-code action space. Catalog membership is measured after generation. The actor uses each candidate's first three codes to compute all four conditional distributions. The encoder is evaluated once per input per call and its differentiable state is expanded across the candidates, so the encoder, SID embedding, SEP, BOS, decoder and all heads retain their original gradients. Generation uses eval mode, full position support and a separately seeded generator. The actor uses the same dropout state. Gold NTP uses the original training-mode dropout. Reference is a separate, strictly loaded B0 copy, frozen and in eval mode.
++
++The evaluation branch calls the frozen beam implementation, including its original beam width 10, per-step probability products, native sorting, no catalog-prefix pruning and four-step termination. Candidate order, exact FP32 score bytes, catalog flags and top-k indices are exported alongside both native per-user metrics. Multiple matches count as multiple relevant slots under the native metric. `recall@5` on Normal validation is the selected metric. Normal, S3a and S4 use the B0 hash key and original embedding-then-gather path. S2 and S3b use the archived suffix protocol keys `keep2_shuffle_suffix` and `keep1_shuffle_suffix`, each preserving the identity permutation and evaluation seed 2026. The suffix adapter supplies only the native gather's permutation indices. [Frozen GRID suffix implementation](https://github.com/woobowen/recommend/blob/cdd8d1b63da95978cfee26d6f52cc251b91adc1c/Baseline%20Results/GRID%20SID%20Order/eval_suffix.py)
++
++## CPU preflight
++
++Use the existing GRID interpreter with CUDA hidden and a new output directory. The script strictly loads the pinned assets, tests the algebraic window index mapping against explicit candidate-agnostic window enumeration, checks no target leakage and gold/candidate prefix alignment for minimum and maximum real histories, checks the B0/current forward identity and sampled old-logp replay, and evaluates all five native conditions on eight fixed validation rows. The shared runner handles GPU checks and resource measurements.
++
++```bash
++CUDA_VISIBLE_DEVICES="" /data/bwwu/envs/grid-20261009-e61baf3/bin/python -B \
++  experiments/experiment_e/verify_grid.py --output <new-output-directory>
++```
+diff --git a/experiments/experiment_e/grid_assets.json b/experiments/experiment_e/grid_assets.json
+index 6cf9021d..9f743abc 100644
+--- a/experiments/experiment_e/grid_assets.json
++++ b/experiments/experiment_e/grid_assets.json
+@@ -1,5 +1,6 @@
+ {
+   "checkpoint": "/data/bwwu/experiment-e-prep/assets/grid/grid-best-6500.ckpt",
+   "sid": "/data/bwwu/sid-extensions-assets/563dc50b1c7e/experiments/beauty_rkmeans_qwen_20261010_012253/semantic_ids.pt",
+-  "data": "/data/bwwu/sid-extensions-assets/563dc50b1c7e/original_assets/data/amazon_data/beauty"
++  "data": "/data/bwwu/sid-extensions-assets/563dc50b1c7e/original_assets/data/amazon_data/beauty",
++  "python": "/data/bwwu/envs/grid-20261009-e61baf3/bin/python"
+ }
+diff --git a/experiments/experiment_e/llama_assets.json b/experiments/experiment_e/llama_assets.json
+index ac47a186..4facd8b3 100644
+--- a/experiments/experiment_e/llama_assets.json
++++ b/experiments/experiment_e/llama_assets.json
+@@ -1,5 +1,5 @@
+ {
+-  "data_root": "/data/bwwu/lc-rec/assets/data",
++  "data_root": "/home/bwwu/lc-rec/letter-a0-normal-det-20261112/releases/4c6a83d9ba42dc2fe737792759e410ef1874da76/lc_rec/letter/vendor/LETTER/data",
+   "base_model": "/data/bwwu/lc-rec/assets/llama-7b/4782ad278652c7c71b72204d462d6d01eaaf7549",
+   "base_model_revision": "4782ad278652c7c71b72204d462d6d01eaaf7549",
+   "base_shards": {
+diff --git a/experiments/experiment_e/run_job.py b/experiments/experiment_e/run_job.py
+index 692a379c..6d223a16 100644
+--- a/experiments/experiment_e/run_job.py
++++ b/experiments/experiment_e/run_job.py
+@@ -47,8 +47,8 @@ def monitor(processes, output, device):
+         raise subprocess.CalledProcessError(failures[0], processes[0].args)
+ 
+ 
+-def command(entry, config, mode, output, extra):
+-    return [sys.executable, "-B", str(ROOT / entry), "--config", str(config),
++def command(entry, config, mode, output, extra, python=sys.executable):
++    return [python, "-B", str(ROOT / entry), "--config", str(config),
+             "--mode", mode, "--output", str(output), *extra]
+ 
+ 
+@@ -58,6 +58,7 @@ def main():
+     parser.add_argument("--gpu", required=True)
+     parser.add_argument("--mode", choices=("probe", "capacity", "formal", "formal-eval"), required=True)
+     parser.add_argument("--replicas", type=int, choices=(1, 2), default=1)
++    parser.add_argument("--paired-grid", action="store_true")
+     parser.add_argument("--checkpoint", type=Path)
+     parser.add_argument("--resume", type=Path)
+     parser.add_argument("--authorize-formal", action="store_true")
+@@ -68,6 +69,8 @@ def main():
+         parser.error("formal-eval requires a selected checkpoint")
+     if args.replicas == 2 and (args.mode != "capacity" or args.config.name != "grid.json"):
+         parser.error("two replicas are available for isolated GRID capacity probes only")
++    if args.paired_grid and (args.mode != "capacity" or args.config.name != "llama.json" or args.replicas != 1):
++        parser.error("paired GRID requires one bounded LLaMA capacity replica")
+     if args.resume and args.mode != "formal":
+         parser.error("resume only applies to the formal training entry")
+     if os.environ.get("CUDA_VISIBLE_DEVICES") != args.gpu:
+@@ -89,11 +92,22 @@ def main():
+         else:
+             lines = [(f"train-{i}", command("train.py", args.config, args.mode,
+                       out / f"train-{i}", extra)) for i in range(args.replicas)]
++        pair_env = None
++        if args.paired_grid:
++            grid_config = args.config.with_name("grid.json")
++            grid_assets = json.loads(args.config.with_name("grid_assets.json").read_text())
++            pair_env = os.environ.copy()
++            for name in ("CUDA_HOME", "LD_LIBRARY_PATH", "DS_ACCELERATOR"):
++                pair_env.pop(name, None)
++            pair_env.update(CUBLAS_WORKSPACE_CONFIG=":4096:8", TF_CPP_MIN_LOG_LEVEL="2")
++            lines.append(("train-grid", command("train.py", grid_config, "capacity", out / "train-grid",
++                                                [], python=grid_assets["python"])))
+         jobs = []
+         for name, argv in lines:
+             stdout = stack.enter_context((out / (name + ".log")).open("x"))
++            child_env = pair_env if name == "train-grid" else None
+             jobs.append(subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=stdout,
+-                                         stderr=subprocess.STDOUT))
++                                         stderr=subprocess.STDOUT, env=child_env))
+         try:
+             monitor(jobs, out / "gpu.jsonl", args.gpu)
+             if args.mode == "probe":
+diff --git a/experiments/experiment_e/server.py b/experiments/experiment_e/server.py
+index edb3590b..d2c2a8a0 100644
+--- a/experiments/experiment_e/server.py
++++ b/experiments/experiment_e/server.py
+@@ -91,7 +91,7 @@ def submit(args):
+     recorded_runner = ssh(["sha256sum", RUNNER, RUNNER + ".deployment.json"]).splitlines()
+     if [line.split()[0] for line in recorded_runner] != [RUNNER_SHA, DEPLOYMENT_SHA]:
+         raise RuntimeError("remote runner identity differs")
+-    listing = ssh(["bash", "-c", 'cd "$1"; sha256sum -c SOURCE.sha256 >&2; cat SOURCE.sha256',
++    listing = ssh(["bash", "-c", 'cd "$1"; sha256sum --quiet -c SOURCE.sha256; cat SOURCE.sha256',
+                    "e-job-inputs", ROOT / "releases" / args.commit])
+     inputs = []
+     for line in listing.splitlines():
+@@ -102,6 +102,8 @@ def submit(args):
+         inputs.append({"path": str(ROOT / "releases" / args.commit / relative), "sha256": digest})
+     argv = [assets["python"], "-B", str(root / "run_job.py"), "--config", str(root / route_cfg.name),
+             "--mode", args.mode, "--gpu", args.gpu, "--replicas", str(args.replicas)]
++    if args.paired_grid:
++        argv.append("--paired-grid")
+     if args.mode.startswith("formal"):
+         if not args.authorize_formal:
+             raise ValueError("formal job requires explicit authorization")
+@@ -150,6 +152,7 @@ def main():
+     launch.add_argument("mode", choices=("probe", "capacity", "formal", "formal-eval"))
+     launch.add_argument("gpu")
+     launch.add_argument("--replicas", type=int, choices=(1, 2), default=1)
++    launch.add_argument("--paired-grid", action="store_true")
+     launch.add_argument("--checkpoint")
+     launch.add_argument("--resume")
+     launch.add_argument("--authorize-formal", action="store_true")

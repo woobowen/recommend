@@ -1,0 +1,39 @@
+{
+  "route": "grid",
+  "group": 10,
+  "candidate_chunk": 10,
+  "batch": 16,
+  "seed": 42,
+  "candidate_seed": 42,
+  "shuffle_seed": 2026,
+  "optimizer": "Adam",
+  "lr": 5e-05,
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "adam_eps": 1e-08,
+  "weight_decay": 0.0001,
+  "grad_clip": 1.0,
+  "lambda_ntp": 0.025,
+  "beta": 0.04,
+  "epsilon": 0.2,
+  "disk_floor_gib": 4,
+  "select_metric": "recall@5",
+  "maximize": true,
+  "diagnostic_rows": 2,
+  "assets": {
+    "checkpoint": "/data/bwwu/experiment-e-prep/assets/grid/grid-best-6500.ckpt",
+    "sid": "/data/bwwu/sid-extensions-assets/563dc50b1c7e/experiments/beauty_rkmeans_qwen_20261010_012253/semantic_ids.pt",
+    "data": "/data/bwwu/sid-extensions-assets/563dc50b1c7e/original_assets/data/amazon_data/beauty",
+    "python": "/data/bwwu/envs/grid-20261009-e61baf3/bin/python"
+  },
+  "updates": 3,
+  "warmup": 1,
+  "validate_every": 3,
+  "validation_rows": 16,
+  "evaluation_rows": 8,
+  "profile_phases": true,
+  "timeout_seconds": 1800,
+  "mode": "probe"
+}

@@ -1,0 +1,65 @@
+{
+  "route": "llama",
+  "group": 20,
+  "candidate_chunk": 5,
+  "batch": 4,
+  "seed": 42,
+  "candidate_seed": 42,
+  "shuffle_seed": 42,
+  "optimizer": "AdamW",
+  "lr": 1e-05,
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "adam_eps": 1e-08,
+  "weight_decay": 0.0,
+  "grad_clip": 1.0,
+  "lambda_ntp": 0.1,
+  "beta": 0.04,
+  "epsilon": 0.2,
+  "disk_floor_gib": 12,
+  "select_metric": "gold_ntp",
+  "maximize": false,
+  "diagnostic_rows": 2,
+  "assets": {
+    "data_root": "/data/bwwu/lc-rec/assets/data",
+    "base_model": "/data/bwwu/lc-rec/assets/llama-7b/4782ad278652c7c71b72204d462d6d01eaaf7549",
+    "base_model_revision": "4782ad278652c7c71b72204d462d6d01eaaf7549",
+    "base_shards": {
+      "model-00001-of-00002.safetensors": {
+        "bytes": 9976579217,
+        "sha256": "d43476fdd2fca0c44d55ee930039dd5dafb6331764dc0b5e5f89c60b551fcc12"
+      },
+      "model-00002-of-00002.safetensors": {
+        "bytes": 3500297444,
+        "sha256": "94712c4b457815e0f8aaa4f78170aebba2b9ee3339ff2b40fceb983338fbafee"
+      }
+    },
+    "base_config_sha256": "e4c3dea29aefc16c0e63825f9ae097dbf5cb5d7c320843a84257e11be3b452c8",
+    "base_shard_hash_receipt": "/data/bwwu/lc-rec/assets/llama-7b/4782ad278652c7c71b72204d462d6d01eaaf7549/download-validation-stable-20261109.json",
+    "adapter": "/data/bwwu/lc-rec/a0-normal-20261111/formal_seed42/training/best_adapter",
+    "adapter_model_sha256": "f4651c5c6e6ed841cd3384c0c8ebfab30880e94597e515ffa21916b876001ed5",
+    "baseline_step": 8240,
+    "baseline_source": "4c6a83d9ba42dc2fe737792759e410ef1874da76",
+    "shuffle_source": "e2f54ebd2d7709821de1071693f91644f5ed9a30",
+    "cce_source": "47eb914f3e03cb727cb8d88a3a648faaa5eb7254",
+    "python": "/data/bwwu/envs/letter-20261110/bin/python",
+    "runtime_versions": {
+      "torch": "2.6.0",
+      "transformers": "4.31.0",
+      "peft": "0.5.0",
+      "bitsandbytes": "0.45.5",
+      "accelerate": "0.21.0",
+      "flash-attn": "2.7.4.post1"
+    }
+  },
+  "updates": 3,
+  "warmup": 1,
+  "validate_every": 3,
+  "validation_rows": 16,
+  "evaluation_rows": 4,
+  "profile_phases": true,
+  "timeout_seconds": 2700,
+  "mode": "probe"
+}

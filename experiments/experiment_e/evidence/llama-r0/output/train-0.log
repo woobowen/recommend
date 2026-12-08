@@ -1,0 +1,15 @@
+[2026-12-08 19:10:35,349] [INFO] [real_accelerator.py:254:get_accelerator] Setting ds_accelerator to cuda (override)
+2026-12-08 19:10:37.196046: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+Traceback (most recent call last):
+  File "/data/bwwu/experiment-e-prep/releases/.595f2b34e93a6f6f24b7ebb9c2405cc3814455a4-experiment-e-31924nuc/experiments/experiment_e/train.py", line 312, in <module>
+    main()
+  File "/data/bwwu/experiment-e-prep/releases/.595f2b34e93a6f6f24b7ebb9c2405cc3814455a4-experiment-e-31924nuc/experiments/experiment_e/train.py", line 255, in main
+    route = route_module(config).Route(config)
+  File "/data/bwwu/experiment-e-prep/releases/.595f2b34e93a6f6f24b7ebb9c2405cc3814455a4-experiment-e-31924nuc/experiments/experiment_e/llama_route.py", line 235, in __init__
+    self.assets = fixed_assets(config)
+  File "/data/bwwu/experiment-e-prep/releases/.595f2b34e93a6f6f24b7ebb9c2405cc3814455a4-experiment-e-31924nuc/experiments/experiment_e/llama_route.py", line 65, in fixed_assets
+    indices, catalog, users, data_identity = native_eval.catalog_and_users(data_root)
+  File "/data/bwwu/experiment-e-prep/releases/.595f2b34e93a6f6f24b7ebb9c2405cc3814455a4-experiment-e-31924nuc/experiments/experiment_e/llama_native/formal_evaluate.py", line 99, in catalog_and_users
+    raise AssertionError(f"Fixed author {kind} identity mismatch: {path}")
+AssertionError: Fixed author index identity mismatch: /data/bwwu/lc-rec/assets/data/Instruments/Instruments.index.json
