@@ -8,6 +8,10 @@
 
 用上级 [资产清单](../assets.json) 与 [复现说明](../reproduction.md) 装配上游和数据，再按每组 input_provenance.json 核配 SID、映射和划分。实际 argv 见各组 formal/command.json。重评用本页 Release checkpoint。历史证据保存正式汇总指标、训练日志和退出状态，本次核对正式结果与原权重内容身份。
 
+## 共用基线资产
+
+两个 seed 共用 [原 Instruments GRID 基线资产](https://github.com/woobowen/recommend/releases/tag/instruments-grid-baseline-20261125) 中的 `instruments-grid-original-assets.zip`。包内 `upstream/semantic_ids.pt` 的 SHA-256 与本次输入记录一致。两组各自的权重见本页。
+
 ## 原始载荷
 
 - [instruments-grid-seed43.ckpt](https://github.com/woobowen/recommend/releases/download/instruments-grid-seeds43-44-20261208/instruments-grid-seed43.ckpt)
