@@ -133,19 +133,20 @@ def inspect_candidates(path, sequences, codes, expected_sha):
             tied += len(set(scores)) < len(scores)
             out += sum(sid not in catalog for sid in candidates)
             matches = [sid == target for sid in candidates]
-            relevant = sum(matches)
+            total_relevant = sum(matches)
+            highest_scores = sorted(scores, reverse=True)
             for key in for_key:
                 k = int(key.split("@")[1])
                 order = row["native_topk"][key]
-                assert len(order) == len(set(order)) == k and set(order) <= set(range(10))
-                assert all(scores[left] >= scores[right] for left, right in zip(order, order[1:]))
-                if relevant:
-                    if key.startswith("recall"):
-                        metrics[key] += sum(matches[j] for j in order) / relevant
-                    else:
-                        dcg = sum(matches[j] / math.log2(rank + 2) for rank, j in enumerate(order))
-                        ideal = sum(1 / math.log2(rank + 2) for rank in range(min(k, relevant)))
-                        metrics[key] += dcg / ideal
+                assert len(order) == len(set(order)) == k and set(order) <= set(range(len(scores))), (i, key)
+                # Preserve the saved tie order for metric calculation, including ties at the cutoff.
+                assert [scores[j] for j in order] == highest_scores[:k], (i, key)
+                if key.startswith("recall"):
+                    metrics[key] += sum(matches[j] for j in order) / max(1, min(k, total_relevant))
+                elif total_relevant:
+                    dcg = sum(matches[j] / math.log2(rank + 2) for rank, j in enumerate(order))
+                    ideal = sum(1 / math.log2(rank + 2) for rank in range(min(k, total_relevant)))
+                    metrics[key] += dcg / ideal
             rows += 1
     assert rows == len(sequences)
     assert digest.hexdigest() == expected_sha

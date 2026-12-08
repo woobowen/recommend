@@ -28,3 +28,9 @@
 - `python3 -B check_saved_grid.py INPUT_DIR SPLIT_DIR --refit-candidates` 复算已保存 GRID 输出。数据别名及来源见 [输入清单](grid-inputs.tsv)，SPLIT_DIR 包含原训练/验证/测试三个子目录。本轮具体覆盖 74,316 行 TFRecord、99,088 个用户条件、990,880 个最终候选、四个原生指标每条件。完整原始 5700 候选与 per-user 文件见本轮单个用户补充 ZIP。程序核压缩容器、原字节 SHA、用户目标和历史、评分浮点与原生 top-k。它复算 native 指标，既有统一 SID/CCE 的全量重放见两套正式结果目录的历史回执。
 
 本轮没有拿到新学弟账号视角或代为执行，公开匿名下载入口实测只代表该取得条件。未重验的大资产包含历史 checkpoint 全件（我方两项精确交付例外）、向量全件和模型基座分片。公开 LFS 原 Beauty SID 已实际取得并核真实载荷。公开 Release 资源一般按 API/HEAD 和既有成员 SHA 重用，B Release 另用 Range 读组织和清单，两类都未批量下载与加载模型。任何后续新前向、训练和采集均按各实验有效输入单独验证。
+
+## 网页二审后的定向复核
+
+修正 GRID 非作者报告的语义层级提交链接。审核脚本按冻结 GRID evaluator 的 `max(1, min(K, total_relevant))` 复算 Recall，并逐位核对每份保存 Top-k 的分数与全候选最高 K 个分数一致。同分候选继续用原保存索引计算指标。 [冻结 GRID evaluator](https://github.com/woobowen/recommend/blob/390df9f508b7dc11eaa57b79a5a91fb5a7f99385/experiments/letter_instruments_grid_normal/native/src/components/eval_metrics.py#L137)
+
+`python3 -B test_check_saved_grid.py` 的五个回归用例通过，覆盖目标重复数大于或小于 K、零命中、截断处同分，以及有序但漏掉更高分的错误 Top-k。从原保存候选重放 best 5200 的 N、best 5700 的 N/S3a/S4，四组共 99,088 条用户条件，所有保存排名检查通过，复算 JSON 与 [原发布验证输出](saved-grid-check.json) 逐字节一致。
