@@ -7,6 +7,10 @@
 
 预测 ZIP 保存原始分块。重评使用 runner/test_recommendation.py 和 testing 日志记录的设置。重新训练使用 runner/train.py 和冻结配置。按资产清单恢复历史 LETTER 源文件、官方 SID 和基础权重，并映射原服务器路径。补传核验覆盖三个原条件结果与总表、实际 runner 文件和正式权重。
 
+## 共用输入与源码
+
+[LETTER-LC-Rec 上游源码](https://github.com/woobowen/recommend/tree/6ee1896a65af360478b5d7a0b82cd046b2f7d6c3/lc_rec/letter/vendor/LETTER/LETTER-LC-Rec) 与 [Instruments 上游 SID 和交互](https://github.com/woobowen/recommend/tree/6ee1896a65af360478b5d7a0b82cd046b2f7d6c3/lc_rec/letter/vendor/LETTER/data/Instruments) 内共 19 个文件已逐个核对 SHA-256，见 [复用清单](upstream_reuse.json)。本次结果沿用 [原运行的冻结执行器](https://github.com/woobowen/recommend/tree/74911e3ce668e265a8c3e7bc9a3929ae9247f11a/LETTER%20Llama%20Recommendation/observations/letter_lc_rec_formal_20261121_123952/runner) 的执行器，路径与哈希见冻结清单。
+
 ## 原始载荷
 
 - [letter-Instruments.part00](https://github.com/woobowen/recommend/releases/download/letter-toys-and-instruments-20261208/letter-Instruments.part00)
