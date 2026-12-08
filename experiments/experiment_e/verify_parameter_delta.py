@@ -56,6 +56,7 @@ def main():
     else:
         path = Path(config["assets"]["checkpoint"])
         expected = state["identity"]["checkpoint"]["sha256"]
+        route_module(config)  # Resolves native classes in the verified Lightning container.
         assert sha(path) == expected
         b0 = torch.load(path, map_location="cpu", mmap=True, weights_only=False)["state_dict"]
         assert set(active) <= set(b0)
