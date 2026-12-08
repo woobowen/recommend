@@ -1,0 +1,67 @@
+diff --git a/codex/shuffle_seed42_supplement_20261208/v2/original/shuffle.py b/codex/shuffle_seed42_supplement_20261208/v2/implementation/shuffle.py
+index 253bdc4..4fe2780 100644
+--- a/codex/shuffle_seed42_supplement_20261208/v2/original/shuffle.py
++++ b/codex/shuffle_seed42_supplement_20261208/v2/implementation/shuffle.py
+@@ -8,15 +8,21 @@ from shuffle_reference import relative as reference_draw, remap as reference_rem
+ 
+ PROTOCOL = "GRID-LETTER-SHUFFLE-V2"
+ SHUFFLE_SEED = 42
+-LEVELS = {"Normal": (), "Shuffle3a": (0, 1, 2), "Shuffle4": (0, 1, 2, 3)}
++LEVELS = {
++    "Normal": (),
++    "Shuffle2": (2, 3),
++    "Shuffle3a": (0, 1, 2),
++    "Shuffle3b": (1, 2, 3),
++    "Shuffle4": (0, 1, 2, 3),
++}
+ IDENTITY = (0, 1, 2, 3)
+ WIDTH = 120
+ SLOTS = 256
+ 
+ 
+-@lru_cache(maxsize=2)
++@lru_cache(maxsize=3)
+ def catalog(m):
+-    if m not in (3, 4):
++    if m not in (2, 3, 4):
+         raise ValueError(f"Invalid active width {m}")
+     return tuple(permutations(range(m)))
+ 
+@@ -143,20 +149,23 @@ def fixtures():
+         def hexdigest(self):
+             return self.digest().hex()
+ 
+-    for mode in ("Shuffle3a", "Shuffle4"):
+-        active = LEVELS[mode]
++    for mode, active in LEVELS.items():
++        if not active:
++            continue
+         m = len(active)
+         tokens = [5, 261, 517, 773]
+-        for i, p in enumerate(itertools.permutations(active)):
++        for i, p in enumerate(itertools.permutations(range(m))):
+             def mock_hash(payload):
+-                return SyntheticHash((1 << 256) - 1 if payload.endswith(b",0]") else i)
++                return SyntheticHash((1 << 256) - 1 if m > 2 and payload.endswith(b",0]") else i)
+             index, sampled, rejected = draw(m, 0, 0, mock_hash)
+-            assert (index, sampled, rejected) == (i, p, 1)
++            assert (index, sampled, rejected) == (i, p, int(m > 2))
+             ri, rp, rr = reference_draw(m, 0, 0, mock_hash)
+             assert (index, list(sampled), rejected) == (ri, rp, rr)
+-            expected = [tokens[k] for k in (*p, *range(m, 4))]
++            expected = tokens.copy()
++            for dst, src in zip(active, p, strict=True):
++                expected[dst] = tokens[active[src]]
+             assert reference_remap(tokens, active, p) == expected
+-    for args in ((2, 0, 0), (3, -1, 0), (4, 3, -1), (3, True, 0)):
++    for args in ((1, 0, 0), (3, -1, 0), (4, 3, -1), (3, True, 0)):
+         try:
+             draw(*args)
+         except ValueError:
+@@ -174,5 +183,5 @@ def fixtures():
+             pass
+         else:
+             raise AssertionError("partial or misaligned item passed")
+-    return {"all_permutation_ids": [6, 24], "forced_rejection": True,
++    return {"all_permutation_ids": [2, 6, 24], "forced_rejection_for_widths_3_4": True,
+             "equal_bare_codes_distinct_levels": True, "invalid_boundaries_rejected": True}
