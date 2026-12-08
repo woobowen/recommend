@@ -20,7 +20,7 @@ E 在 Beauty GRID 普通 encoder–decoder seed 42 的 B0 best 6500、Instrument
 
 `probe` 固定从各自训练集选 48 或 12 个长度分层、不重复样本，包含扫描所得最长样本。三次完整 optimizer update 后保存并在新进程重新加载最后一个 checkpoint 的模型、优化器和 RNG；使用选定 checkpoint 做验证集上的五条件小样本生成，GRID 每条件 8 行、LLaMA 每条件 4 行。Normal 选模链路另有 16 行验证。预跑保留所有候选、reward/advantage 和完整更新记录。单参数分支梯度只代表该测量参数。诊断额外反向与同步单独计时。最多占用 GRID 30 GPU 分钟、LLaMA 45 GPU 分钟，包含保存、重载和评价。超时按原 ID 读终态。
 
-`capacity` 用三次同规格更新测量单副本吞吐，或以 `--replicas 2` 测同卡双 GRID，并用 `--paired-grid` 测同卡 LLaMA + GRID。双进程同步开始更新并保留驻留至双方更新完成，使用各自的解释器和输出目录。跳过选模与最终评价。GRID 和混合容量的上限分别为 20 与 30 分钟，按占用检查即时执行。它仅提供 E 短训练负载的容量证据。
+`capacity` 用三次同规格更新测量单副本吞吐，或以 `--replicas 2` 测同卡双 GRID，并用 `--paired-grid` 测同卡 LLaMA + GRID。双进程逐步同步开始，并保留驻留至双方更新完成，使用各自的解释器和输出目录。跳过选模与最终评价。GRID 和混合容量的上限分别为 20 与 30 分钟，按占用检查即时执行。它仅提供 E 短训练负载的容量证据。
 
 `check_objective.py` 是 CPU 回归，包含全 0、全 1、混合、重复、无效 SID、old/reference detach、ratio clipping、完整支持 KL、零 actor 标量下非零梯度及候选自己的前缀条件。它只验证目标函数及采样，不提供真实训练信号。
 

@@ -286,9 +286,9 @@ def main():
     completed, best = 0, None
     if args.resume:
         completed, best = restore(args.resume, route, params, optimizer, generator, config)
-    if args.mode == "capacity":
-        synchronize_capacity("ready")
     for update in range(completed + 1, config["updates"] + 1):
+        if args.mode == "capacity":
+            synchronize_capacity(f"step-{update:06d}-ready", config["timeout_seconds"])
         require_disk(output, config["disk_floor_gib"])
         monitor.update = update
         warmup = config["warmup"]
