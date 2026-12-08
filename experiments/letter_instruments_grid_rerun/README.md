@@ -42,3 +42,7 @@ shuffle.py 对 ["GRID-LETTER-SHUFFLE-V2",42,m,global_row_idx,visible_item_idx,re
 - pipeline.py execute 仅在 runner 的独立作业根运行。量化、SID、SID 准入、数据重建、Normal 训练、三项同 best 评测和离线汇总按依赖顺序执行。关卡捕获源码版本、资产、状态和产物 SHA-256。
 - 先查询原 job ID。需要新 attempt 时，--reuse-job 仅接续同模式、同源快照和同输入、真实终态且阶段产物按哈希核验成功的已完成阶段。失败训练不自动重跑。P0 runner 的单请求墙钟限额为 86,400 秒，和 trainer 上限分别计。断线时服务器 runner 继续独立管理原作业。
 - 单包含审核原件、只读证据和独立审核。源码入口见本目录，历史配方及评价原件见同仓库的 [C 实验目录](../letter_instruments_grid_normal/)，历史大资产保留其原 Release 身份。审核包内提供本轮实际使用的可直接审读副本。
+
+## 2026-12-08 原件交付
+
+接续 seed 42 缺失 Shuffle 评价的权重、SID、原绑定和共享数据取得见 [G5／G6 原件交付](../grid_g5_g6_handoff_20261208/README.md)。私有原件由用户私下转交。

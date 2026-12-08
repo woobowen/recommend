@@ -39,3 +39,7 @@
 
 - `evidence/` 含本轮结果、独立审核、正式 dry-run、资源估计、版本和 runner 终态。[成功预跑](evidence/success/)包含真实候选和复算。完整审核 ZIP 另附数据、实际 best checkpoint、请求与日志。
 - 在审核 ZIP 根目录运行 `python3 -B verify_delivery.py .` 可复算离线数据、候选和评价。服务器 GPU 预跑和正式启动使用已部署的 P0 runner。正式模板作为准备阶段历史保留。实际请求和现场验证见 [正式阶段证据](evidence/formal-launch-30min/)。
+
+## 2026-12-08 原件交付
+
+接续 seed 42 缺失 Shuffle 评价的权重、SID、原绑定和共享数据取得见 [G5／G6 原件交付](../grid_g5_g6_handoff_20261208/README.md)。私有原件由用户私下转交。
