@@ -8,6 +8,10 @@
 
 类目重算入口是 run/source/category_sid.py --run，使用独立输出副本。几何重算按 run/geometry_job/command.json 恢复环境，配套数组见本页 Release。既有 LLM2Vec Beauty 向量取自 sid-title-categories-20261127 Release，再按 historical_reuse.json 核对。Qwen 重编码入口为 run/source/qwen_encode.py，原权重和输入身份见运行记录。
 
+## 共用 LLM2Vec 向量
+
+配套的 [已发布 Beauty LLM2Vec 向量 ZIP](https://github.com/woobowen/recommend/releases/download/sid-title-categories-20261127/fusion-beauty-vectors.zip) 按 [历史复用清单](run/historical_reuse.json) 核配矩阵文件和商品映射。
+
 ## 原始载荷
 
 - [beauty-geometry-arrays.zip](https://github.com/woobowen/recommend/releases/download/beauty-encoder-categories-20261208/beauty-geometry-arrays.zip)
