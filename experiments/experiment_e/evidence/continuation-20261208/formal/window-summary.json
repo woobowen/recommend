@@ -1,0 +1,359 @@
+{
+  "window_anchor": "2026-12-08T16:38:55.308-05:00",
+  "cutoff": "2026-12-08T17:08:59.215-05:00",
+  "observed_seconds": 1803.9074795246124,
+  "routes": {
+    "grid": {
+      "attempt": {
+        "claimed_at": "2026-12-08T21:34:02.420414+00:00",
+        "request_sha256": "80d8fc8d03e12b51daea139007ef20ebe7819ef78397041bfdbaa986d3840142"
+      },
+      "accepted": "2026-12-08T21:34:02.297548+00:00",
+      "received": "2026-12-08T21:34:02.300708+00:00",
+      "pid": 3821664,
+      "status": {
+        "label": "train",
+        "stage_step": 600,
+        "argv": [
+          "/data/bwwu/envs/grid-20261009-e61baf3/bin/python",
+          "-B",
+          "/data/bwwu/experiment-e-prep/releases/.7fee441bcebc86be64caefa5a2699420b30611c7-experiment-e-iue_w5e4/experiments/experiment_e/train.py",
+          "--config",
+          "/data/bwwu/experiment-e-prep/releases/.7fee441bcebc86be64caefa5a2699420b30611c7-experiment-e-iue_w5e4/experiments/experiment_e/grid.json",
+          "--mode",
+          "formal",
+          "--output",
+          "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/grid/train",
+          "--authorize-formal"
+        ],
+        "effective_env": {
+          "CUDA_VISIBLE_DEVICES": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae",
+          "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+          "OMP_NUM_THREADS": "2",
+          "MKL_NUM_THREADS": "2",
+          "HF_HUB_OFFLINE": "1",
+          "TRANSFORMERS_OFFLINE": "1"
+        },
+        "job_id": "e-formal-20261208-01",
+        "route": "grid",
+        "device": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae",
+        "mode": "formal",
+        "unix": 1796765642.8297284,
+        "event": "stage_started",
+        "exit_code": null,
+        "step_at_boundary": 0,
+        "target_steps": 600,
+        "phase": "train",
+        "stage_path": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/grid/train",
+        "pid": 3821664,
+        "best": null,
+        "last": null,
+        "stage_wall_seconds": {},
+        "queue_seconds": {
+          "train": 0.17531054466962814
+        }
+      },
+      "worker_phase": {
+        "phase": "training",
+        "step": 400,
+        "unix": 1796767382.3341625,
+        "pid": 3821664
+      },
+      "first_loop_entry": "2026-12-08T16:34:17.964-05:00",
+      "first_update": "2026-12-08T16:34:22.912-05:00",
+      "updates_at_10_20_30": [
+        203,
+        344,
+        484
+      ],
+      "latest_update": {
+        "hit": 3,
+        "any": 2,
+        "mixed": 2,
+        "zero": 14,
+        "one": 0,
+        "invalid": 13,
+        "duplicates": 19,
+        "actor": 9.424984455108643e-08,
+        "kl": 0.013341654324904086,
+        "gold": 6.611515328288078,
+        "max_abs_ratio_delta": 0.0010471343994140625,
+        "step": 484,
+        "pid": 3821664,
+        "end_unix": 1796767738.18031,
+        "cuda_allocated_B": 330540544,
+        "cuda_reserved_B": 532676608,
+        "cuda_peak_allocated_B": 473431040,
+        "cuda_peak_reserved_B": 532676608,
+        "training_row_indices": [
+          17800,
+          92214,
+          24713,
+          50085,
+          86400,
+          52628,
+          44783,
+          128160,
+          52709,
+          112931,
+          135049,
+          863,
+          1684,
+          110620,
+          11029,
+          141257
+        ],
+        "warmup_steps": 30,
+        "total_loss": 0.16582164363004268,
+        "wall_sec": 4.238812426105142,
+        "gradient_norm_preclip": 0.313263863325119,
+        "parameter_tensors_with_grad": 127,
+        "optimizer_state_B": 105025020,
+        "groups": 16,
+        "candidates_per_group": 10,
+        "gold_weight": 16,
+        "history_lengths": [
+          21,
+          21,
+          12,
+          1,
+          2,
+          8,
+          3,
+          12,
+          9,
+          19,
+          2,
+          3,
+          5,
+          9,
+          4,
+          3
+        ],
+        "learning_rate": 5e-05
+      },
+      "counts": {
+        "groups": 7744,
+        "hit": 1611,
+        "any": 849,
+        "mixed": 843,
+        "zero": 6895,
+        "one": 6,
+        "invalid": 5004,
+        "duplicates": 5276
+      },
+      "validation_results": [
+        {
+          "stage": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/grid/train/validation-000100",
+          "metrics": {
+            "Normal": {
+              "ndcg@5": 0.08025747904321179,
+              "ndcg@10": 0.0970830864389427,
+              "recall@5": 0.1171875,
+              "recall@10": 0.169921875,
+              "loss": 7.5627342239022255,
+              "users": 512
+            }
+          }
+        },
+        {
+          "stage": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/grid/train/validation-000200",
+          "metrics": {
+            "Normal": {
+              "ndcg@5": 0.0819086070987396,
+              "ndcg@10": 0.0977071748347953,
+              "recall@5": 0.125,
+              "recall@10": 0.173828125,
+              "loss": 7.553728353232145,
+              "users": 512
+            }
+          }
+        },
+        {
+          "stage": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/grid/train/validation-000300",
+          "metrics": {
+            "Normal": {
+              "ndcg@5": 0.07895578193711117,
+              "ndcg@10": 0.09475228621158749,
+              "recall@5": 0.12109375,
+              "recall@10": 0.169921875,
+              "loss": 7.5554091185331345,
+              "users": 512
+            }
+          }
+        },
+        {
+          "stage": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/grid/train/validation-000400",
+          "metrics": {
+            "Normal": {
+              "ndcg@5": 0.07698299858020619,
+              "ndcg@10": 0.09657223307294771,
+              "recall@5": 0.115234375,
+              "recall@10": 0.17578125,
+              "loss": 7.554204698652029,
+              "users": 512
+            }
+          }
+        }
+      ],
+      "finite": true,
+      "optimizer_seconds_per_update_median_in_window": 4.236696099862456,
+      "windows_per_second_median_in_updates": 3.776527658077585,
+      "device_peak_used_MiB": 1034,
+      "device_min_free_MiB": 23050,
+      "device_total_MiB": [
+        24564
+      ],
+      "device_reserved_MiB": [
+        482
+      ],
+      "training_process_peak_MiB": 1024,
+      "allocator_peak_B": {
+        "cuda_peak_allocated_B": 473431040,
+        "cuda_peak_reserved_B": 532676608
+      }
+    },
+    "llama": {
+      "attempt": {
+        "claimed_at": "2026-12-08T21:34:02.420414+00:00",
+        "request_sha256": "80d8fc8d03e12b51daea139007ef20ebe7819ef78397041bfdbaa986d3840142"
+      },
+      "accepted": "2026-12-08T21:34:02.297548+00:00",
+      "received": "2026-12-08T21:34:02.300708+00:00",
+      "pid": 3821663,
+      "status": {
+        "label": "train-000064",
+        "stage_step": 64,
+        "argv": [
+          "/data/bwwu/envs/letter-20261110/bin/python",
+          "-B",
+          "/data/bwwu/experiment-e-prep/releases/.7fee441bcebc86be64caefa5a2699420b30611c7-experiment-e-iue_w5e4/experiments/experiment_e/train.py",
+          "--config",
+          "/data/bwwu/experiment-e-prep/releases/.7fee441bcebc86be64caefa5a2699420b30611c7-experiment-e-iue_w5e4/experiments/experiment_e/llama.json",
+          "--mode",
+          "formal",
+          "--output",
+          "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/llama/train-000064",
+          "--stop-after",
+          "64",
+          "--previous-step",
+          "0",
+          "--authorize-formal"
+        ],
+        "effective_env": {
+          "CUDA_VISIBLE_DEVICES": "GPU-59cac3bd-3645-668b-79c8-839e0d878893",
+          "CUDA_HOME": "/data/bwwu/lc-rec/offload-20261108/cuda-12.4",
+          "LD_LIBRARY_PATH": "/data/bwwu/lc-rec/offload-20261108/cuda-12.4/lib64:/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/lib",
+          "DS_ACCELERATOR": "cuda",
+          "OMP_NUM_THREADS": "2",
+          "MKL_NUM_THREADS": "2",
+          "HF_HUB_OFFLINE": "1",
+          "TRANSFORMERS_OFFLINE": "1"
+        },
+        "job_id": "e-formal-20261208-01",
+        "route": "llama",
+        "device": "GPU-59cac3bd-3645-668b-79c8-839e0d878893",
+        "mode": "formal",
+        "unix": 1796765642.821918,
+        "event": "stage_started",
+        "exit_code": null,
+        "step_at_boundary": 0,
+        "target_steps": 384,
+        "phase": "train",
+        "stage_path": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/llama/train-000064",
+        "pid": 3821663,
+        "best": null,
+        "last": null,
+        "stage_wall_seconds": {},
+        "queue_seconds": {
+          "train": 0.15744595415890217
+        }
+      },
+      "worker_phase": {
+        "phase": "training",
+        "step": 0,
+        "unix": 1796765728.6709983,
+        "pid": 3821663
+      },
+      "first_loop_entry": "2026-12-08T16:35:28.670-05:00",
+      "first_update": "2026-12-08T16:38:55.308-05:00",
+      "updates_at_10_20_30": [
+        3,
+        6,
+        9
+      ],
+      "latest_update": {
+        "hit": 1,
+        "any": 1,
+        "mixed": 1,
+        "zero": 3,
+        "one": 0,
+        "invalid": 7,
+        "duplicates": 4,
+        "actor": 7.450580596923829e-10,
+        "kl": 0.012790078879334034,
+        "gold": 1.2471658512949944,
+        "max_abs_ratio_delta": 0.0,
+        "step": 9,
+        "pid": 3821663,
+        "end_unix": 1796767623.4887974,
+        "cuda_allocated_B": 13611731456,
+        "cuda_reserved_B": 19929235456,
+        "cuda_peak_allocated_B": 16936288256,
+        "cuda_peak_reserved_B": 19929235456,
+        "training_row_indices": [
+          127542,
+          44838,
+          112270,
+          35139
+        ],
+        "warmup_steps": 24,
+        "total_loss": 0.12522818902973087,
+        "wall_sec": 204.8027902469039,
+        "gradient_norm_preclip": 0.944083034992218,
+        "parameter_tensors_with_grad": 450,
+        "optimizer_state_B": 2317223688,
+        "groups": 4,
+        "candidates_per_group": 20,
+        "gold_weight": 20,
+        "history_lengths": [
+          4,
+          1,
+          2,
+          2
+        ],
+        "learning_rate": 3.7500000000000005e-06
+      },
+      "counts": {
+        "groups": 36,
+        "hit": 7,
+        "any": 2,
+        "mixed": 2,
+        "zero": 34,
+        "one": 0,
+        "invalid": 59,
+        "duplicates": 11
+      },
+      "validation_results": [],
+      "finite": true,
+      "optimizer_seconds_per_update_median_in_window": 209.31381103768945,
+      "windows_per_second_median_in_updates": 0.019110062447239815,
+      "device_peak_used_MiB": 19498,
+      "device_min_free_MiB": 4586,
+      "device_total_MiB": [
+        24564
+      ],
+      "device_reserved_MiB": [
+        482
+      ],
+      "training_process_peak_MiB": 19488,
+      "allocator_peak_B": {
+        "cuda_peak_allocated_B": 16936288256,
+        "cuda_peak_reserved_B": 19929235456
+      }
+    }
+  },
+  "minimum_output_disk_free_B": 525904125952,
+  "minimum_host_available_kB": 246234116,
+  "output_disk_path": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output"
+}
