@@ -1,7 +1,6 @@
 """Read live E stage state and export bounded evidence from the runner job directory."""
 
 import argparse
-from datetime import datetime, timezone
 import hashlib
 import io
 import json
