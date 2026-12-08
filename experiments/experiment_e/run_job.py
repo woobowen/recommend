@@ -1,0 +1,125 @@
+"""Run bounded E jobs and sample the selected device while the worker is live."""
+
+import argparse
+import csv
+import fcntl
+import json
+import os
+import subprocess
+import sys
+import time
+from contextlib import ExitStack
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parent
+
+
+def smi(kind, fields):
+    query = f"--query-{kind}={','.join(fields)}"
+    stdout = subprocess.check_output(
+        ["nvidia-smi", query, "--format=csv,noheader,nounits"], text=True, timeout=15)
+    return [dict(zip(fields, (v.strip() for v in row))) for row in csv.reader(stdout.splitlines())]
+
+
+def snapshot(device):
+    fields = ["index", "uuid", "name", "memory.total", "memory.used", "utilization.gpu",
+              "utilization.memory", "temperature.gpu"]
+    devices = smi("gpu", fields)
+    if device not in {gpu["uuid"] for gpu in devices}:
+        raise RuntimeError(f"requested physical GPU {device} not visible to nvidia-smi")
+    apps = smi("compute-apps", ["gpu_uuid", "pid", "used_memory"])
+    load = Path("/proc/loadavg").read_text().strip()
+    return {"unix": time.time(), "devices": devices, "apps": apps, "loadavg": load}
+
+
+def monitor(processes, output, device):
+    with output.open("a", encoding="utf-8") as stream:
+        while True:
+            active = [p.pid for p in processes if p.poll() is None]
+            stream.write(json.dumps(dict(snapshot(device), worker_pids=active)) + "\n")
+            stream.flush()
+            if not active:
+                break
+            time.sleep(1)
+    failures = [p.returncode for p in processes if p.returncode]
+    if failures:
+        raise subprocess.CalledProcessError(failures[0], processes[0].args)
+
+
+def command(entry, config, mode, output, extra):
+    return [sys.executable, "-B", str(ROOT / entry), "--config", str(config),
+            "--mode", mode, "--output", str(output), *extra]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--gpu", required=True)
+    parser.add_argument("--mode", choices=("probe", "capacity", "formal", "formal-eval"), required=True)
+    parser.add_argument("--replicas", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--resume", type=Path)
+    parser.add_argument("--authorize-formal", action="store_true")
+    args = parser.parse_args()
+    if args.mode.startswith("formal") and not args.authorize_formal:
+        parser.error("formal launch requires explicit authorization")
+    if args.mode == "formal-eval" and args.checkpoint is None:
+        parser.error("formal-eval requires a selected checkpoint")
+    if args.replicas == 2 and (args.mode != "capacity" or args.config.name != "grid.json"):
+        parser.error("two replicas are available for isolated GRID capacity probes only")
+    if args.resume and args.mode != "formal":
+        parser.error("resume only applies to the formal training entry")
+    if os.environ.get("CUDA_VISIBLE_DEVICES") != args.gpu:
+        parser.error("CUDA visibility must contain exactly the requested physical UUID")
+    out = Path(os.environ["GRID_JOB_DIR"]) / "output"
+    extra = ["--authorize-formal"] if args.authorize_formal else []
+    if args.resume:
+        extra.extend(("--resume", str(args.resume)))
+    lock_file = Path("/data/bwwu/experiment-e-prep") / (args.gpu + ".lock")
+    with lock_file.open("a") as lock, ExitStack() as stack:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        initial = snapshot(args.gpu)
+        (out / "preflight_gpu.json").write_text(json.dumps(initial, indent=2) + "\n")
+        if any(app["gpu_uuid"] == args.gpu for app in initial["apps"]):
+            raise RuntimeError("selected GPU already hosts a compute process")
+        if args.mode == "formal-eval":
+            lines = [("evaluation", command("evaluate.py", args.config, "formal",
+                      out / "evaluation", [*extra, "--checkpoint", str(args.checkpoint)]))]
+        else:
+            lines = [(f"train-{i}", command("train.py", args.config, args.mode,
+                      out / f"train-{i}", extra)) for i in range(args.replicas)]
+        jobs = []
+        for name, argv in lines:
+            stdout = stack.enter_context((out / (name + ".log")).open("x"))
+            jobs.append(subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=stdout,
+                                         stderr=subprocess.STDOUT))
+        try:
+            monitor(jobs, out / "gpu.jsonl", args.gpu)
+            if args.mode == "probe":
+                reload_stdout = stack.enter_context((out / "reload.log").open("x"))
+                reload_argv = [sys.executable, "-B", str(ROOT / "reload_check.py"),
+                               "--config", str(args.config), "--output", str(out / "reload"),
+                               "--checkpoint", str(out / "train-0" / "last.pt")]
+                jobs.append(subprocess.Popen(reload_argv, stdin=subprocess.DEVNULL,
+                                             stdout=reload_stdout, stderr=subprocess.STDOUT))
+                monitor(jobs[-1:], out / "gpu.jsonl", args.gpu)
+                stdout = stack.enter_context((out / "evaluation.log").open("x"))
+                argv = command("evaluate.py", args.config, "probe", out / "evaluation",
+                               ["--checkpoint", str(out / "train-0" / "best.pt")])
+                jobs.append(subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=stdout,
+                                             stderr=subprocess.STDOUT))
+                monitor(jobs[-1:], out / "gpu.jsonl", args.gpu)
+        finally:
+            for process in jobs:
+                if process.poll() is None:
+                    process.terminate()
+                    try:
+                        process.wait(timeout=8)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait()
+
+
+if __name__ == "__main__":
+    main()
