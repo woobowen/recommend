@@ -312,10 +312,14 @@ def main():
             if improved:
                 best = {"step": update, "score": result}
                 if args.mode == "formal":
-                    best["checkpoint"] = str(output / "best.pt")
+                    best["checkpoint"] = str(output / f"best-{update:06d}.pt")
             with monitor.stage("save"):
+                # Write the new immutable winner before publishing a last.pt that
+                # points at it. An interruption leaves the prior last.pt usable.
+                if improved and args.mode == "formal":
+                    save(Path(best["checkpoint"]), route, params, optimizer, generator, update, config, best)
                 save(output / "last.pt", route, params, optimizer, generator, update, config, best)
-                if improved:
+                if improved and args.mode == "probe":
                     save(output / "best.pt", route, params, optimizer, generator, update, config, best)
             if args.mode == "probe":
                 with monitor.stage("strict_reload"):

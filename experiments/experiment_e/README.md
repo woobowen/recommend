@@ -14,7 +14,7 @@ E 在 Beauty GRID 普通 encoder–decoder seed 42 的 B0 best 6500、Instrument
 
 [LLaMA](llama.json) 使用现有 Int8 冻结基座、BF16 计算、FP32 启用训练的 LoRA 及 untied 全 embedding 和 head master 参数。AdamW 1e-5，weight decay 0，有效 batch 4，单 prompt gold，G=20 以 5 候选为一个 loss 分块。Int8 候选解码逐唯一前缀独立执行，重复前缀在同一输入内共享计算并按出现次数还原。384 步、24 步 warmup 后常数 LR。每 64 步用同一固定 512 行 native Normal 验证样本的 gold NTP 选最低值。最终 beam 采用原 BF16 非量化基座、FP32 LoRA、BF16 embedding/head 和完整词表的 beam 打分。
 
-两个优化器的 betas 都为 (0.9, 0.999)，eps 1e-8，合并梯度 global norm clip 为 1。较原起点保守的 LR 用于训练完成模型的小步额外阶段。epsilon 0.2 定义 surrogate，新样本单次使用时 ratio 约为 1，稳定性还须看独立梯度、实际步长和 reference。beta 两路 0.04，按每 SID token 的平均 KL 加权。lambda NTP GRID 0.025、LLaMA 0.1，考虑 GRID 四个 slot CE 之和与 LLaMA 五 token 均值之间的归约尺度差异。这些数值是最终审核前的技术配置，不依据测试指标选取。验证分数相同保留早一步，写 best 和 last，额度用尽停止。非有限损失或梯度、参数路径缺失、存储降到配置保留量、GPU 预检被占用或 runner 超时均停止，保存真实终态。
+两个优化器的 betas 都为 (0.9, 0.999)，eps 1e-8，合并梯度 global norm clip 为 1。较原起点保守的 LR 用于训练完成模型的小步额外阶段。epsilon 0.2 定义 surrogate，新样本单次使用时 ratio 约为 1，稳定性还须看独立梯度、实际步长和 reference。beta 两路 0.04，按每 SID token 的平均 KL 加权。lambda NTP GRID 0.025、LLaMA 0.1，考虑 GRID 四个 slot CE 之和与 LLaMA 五 token 均值之间的归约尺度差异。这些数值是最终审核前的技术配置，不依据测试指标选取。验证分数相同保留早一步，滚动写 last 并以独立文件保留每次严格改善的 best（两路各最多 6 次），额度用尽停止。非有限损失或梯度、参数路径缺失、存储降到配置保留量、GPU 预检被占用或 runner 超时均停止，保存真实终态。
 
 ## 有界验证
 
@@ -28,4 +28,4 @@ E 在 Beauty GRID 普通 encoder–decoder seed 42 的 B0 best 6500、Instrument
 
 `server.py deploy <完整 Git SHA> <deployment.json>` 取 Git 对象中该实验的源文件，经 Windows SCP 部署，服务器逐文件 SHA-256 验证。每个提交使用不同 release 路径。既有独立 runner 负责防重、进程组清理、超时、状态和错误传播。设备输入写物理 GPU UUID，作业启动时现场重检，在子进程映射为 CUDA 0。GPU 锁只协调本实验作业；有任一已存在的 CUDA 进程即停止本次启动。通过 `server.py query <原 job ID>` 重查同一作业，以及查看作业内 `work.log`、`output/gpu.jsonl` 和子进程日志。未来正式启动后前 30 分钟按启动确认、+10、+20、+30 分钟观察资源和更新。停止本地监控不影响服务器运行。
 
-正式入口有两个独立提交，按计划授权后分别调用 `server.py submit <SHA> <job> <grid|llama> formal <GPU UUID> --authorize-formal`，以及对选定文件调用 `server.py submit <SHA> <eval-job> <grid|llama> formal-eval <GPU UUID> --checkpoint <best.pt> --authorize-formal`。训练恢复仅使用同一生效正式配置的 `--resume <last.pt>` 与新 job ID，严格恢复候选 RNG、CPU/CUDA/Python/NumPy RNG、参数和优化器。正式续接时，若原 best 仍领先，新尝试的终态 JSON 保留原 best.pt 的绝对路径。选中权重路径以终态的 best.checkpoint 为准。正式首次提交无需历史优化器。预跑和正式状态在 checkpoint 内标记不同 mode，正式入口拒绝加载预跑态。正式 E 的测试只发生在选模后。验证用作业 ID、版本、配置和原始输出另有本轮记录。
+正式入口有两个独立提交，按计划授权后分别调用 `server.py submit <SHA> <job> <grid|llama> formal <GPU UUID> --authorize-formal`，以及对选定文件调用 `server.py submit <SHA> <eval-job> <grid|llama> formal-eval <GPU UUID> --checkpoint <best.checkpoint 中的绝对路径> --authorize-formal`。训练恢复仅使用同一生效正式配置的 `--resume <last.pt>` 与新 job ID，严格恢复候选 RNG、CPU/CUDA/Python/NumPy RNG、参数和优化器。正式续接时，若原 best 仍领先，新尝试的终态 JSON 保留原选中 checkpoint 的绝对路径。选中权重路径以终态的 best.checkpoint 为准。正式首次提交无需历史优化器。预跑和正式状态在 checkpoint 内标记不同 mode，正式入口拒绝加载预跑态。正式 E 的测试只发生在选模后。验证用作业 ID、版本、配置和原始输出另有本轮记录。
