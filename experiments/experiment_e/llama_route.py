@@ -503,6 +503,52 @@ class Route:
                                 "seconds": time.monotonic() - started}}
 
 
+def beam_inputs(assets, split):
+    collator, data_module, _, _ = author_modules()
+    args = data_args(assets.root)
+    data = data_module.SeqRecDataset(args, mode="test", prompt_id=0, sample_num=-1)
+    offset = 1 if split == "test" else 2
+    if offset == 2:
+        args.sample_valid = False
+        validation = data_module.SeqRecDataset(args, mode="valid", prompt_sample_num=1)
+        data.inter_data = validation.inter_data
+    if len(data) != 24772 or list(data.inters) != [row["user_id"] for row in assets.users]:
+        raise RuntimeError("Native beam evaluator user axis differs")
+    return data, offset, collator.TestCollator(args, assets.tokenizer)
+
+
+def beam_row(assets, data, offset, index):
+    user = assets.users[index]["user_id"]
+    seq = data.inters[user]
+    target_item = str(seq[-offset])
+    return {"row_idx": index, "user_id": user, "target_item_id": target_item,
+            "history_item_ids": list(map(str, seq[-offset - 20:-offset])),
+            "target": "".join(data.indices[target_item])}
+
+
+def beam_indices(data, limit):
+    count = len(data) if limit is None else min(limit, len(data))
+    if count <= 0:
+        raise ValueError("Evaluation must have at least one input")
+    return [i * len(data) // count for i in range(count)]
+
+
+def freeze_validation_axis(config):
+    assets = fixed_assets(config)
+    data, offset, collator = beam_inputs(assets, "validation")
+    rows = []
+    for index in beam_indices(data, config["validation_rows"]):
+        item = beam_row(assets, data, offset, index)
+        inputs, targets = collator([data[index]])
+        if targets != [item["target"]]:
+            raise ValueError("Native validation prompt target differs from canonical target")
+        item["input_token_ids"] = inputs.input_ids[0].tolist()
+        rows.append(item)
+    return {"unit": "one native validation user, history and target at offset -2",
+            "prompt_id": 0, "available_users": len(data),
+            "data": assets.identity["data"], "rows": rows}
+
+
 def evaluate_checkpoint(config, state, split, conditions, limit, output):
     """Run immutable A0's 20-beam BF16 protocol after the train process exits."""
     from transformers.models.llama.modeling_llama import LlamaAttention
@@ -545,28 +591,17 @@ def evaluate_checkpoint(config, state, split, conditions, limit, output):
     with (output / "effective_eval.json").open("x") as stream:
         json.dump(config_receipt, stream, allow_nan=False, indent=2)
 
-    collator, data_module, _, _ = author_modules()
-    args = data_args(assets.root)
-    data = data_module.SeqRecDataset(args, mode="test", prompt_id=0, sample_num=-1)
-    offset = 1 if split == "test" else 2
-    if split != "test":
-        args.sample_valid = False
-        validation = data_module.SeqRecDataset(args, mode="valid", prompt_sample_num=1)
-        data.inter_data = validation.inter_data
-        del validation
-    if len(data) != 24772 or list(data.inters) != [row["user_id"] for row in assets.users]:
-        raise RuntimeError("Native beam evaluator user axis differs")
+    data, offset, test_collator = beam_inputs(assets, split)
     tokenizer = assets.tokenizer
-    test_collator = collator.TestCollator(args, tokenizer)
     allowed = data.get_prefix_allowed_tokens_fn(tokenizer)
     author = native_eval.load_evaluator(NATIVE / "letter")
     groupsizes = official_cce.build_sid_to_group_size(data.indices)
     unresolved = set(assets.token_ids.values())
-    count = len(data) if not limit else min(limit, len(data))
-    if count <= 0:
-        raise ValueError("Evaluation must have at least one input")
-    # Consistent complete user ordering; a bounded run spreads across this axis.
-    indexes = [i * len(data) // count for i in range(count)]
+    indexes = beam_indices(data, limit)
+    count = len(indexes)
+    axis = config.get("validation_axis", []) if offset == 2 and tuple(conditions) == ("Normal",) else []
+    if axis and [row["row_idx"] for row in axis] != indexes:
+        raise ValueError("LLaMA Normal validation indices differ from frozen axis")
     results = {}
     with torch.no_grad():
         for condition in conditions:
@@ -580,17 +615,17 @@ def evaluate_checkpoint(config, state, split, conditions, limit, output):
             anomalies = Counter()
             started = time.monotonic()
             with (scope / "predictions.jsonl").open("x") as stream:
-                for index in indexes:
-                    user = assets.users[index]["user_id"]
-                    seq = data.inters[user]
-                    target_item = str(seq[-offset])
-                    groups = [[assets.token_ids[token] for token in data.indices[str(item)]]
-                              for item in seq[-offset - 20:-offset]]
+                for position, index in enumerate(indexes):
+                    item = beam_row(assets, data, offset, index)
+                    target = item["target"]
+                    groups = [[assets.token_ids[token] for token in data.indices[history_item]]
+                              for history_item in item["history_item_ids"]]
                     inputs, targets = test_collator([data[index]])
-                    target = targets[0]
-                    if target != "".join(data.indices[target_item]):
+                    if targets != [target]:
                         raise RuntimeError("Beam gold item, SID, and canonical user index differ")
                     original = inputs.input_ids[0].tolist()
+                    if axis and {**item, "input_token_ids": original} != axis[position]:
+                        raise ValueError(f"LLaMA validation sample differs from frozen row {index}")
                     mask = inputs.attention_mask[0].tolist()
                     if mode:
                         tokens, shuffle = core.transform(original, mask, groups, unresolved, mode, index)
@@ -640,8 +675,7 @@ def evaluate_checkpoint(config, state, split, conditions, limit, output):
                     anomalies["colliding_sid_candidate_occurrences"] += sum(groupsizes.get(sid, 0) > 1 for sid in ordered)
                     anomalies["targets_with_colliding_sid"] += int(groupsizes[target] > 1)
                     record = {
-                        "row_idx": index, "user_id": user, "target": target, "target_item_id": target_item,
-                        "history_item_ids": list(map(str, seq[-offset - 20:-offset])), "target_group_size": groupsizes[target],
+                        **item, "target_group_size": groupsizes[target],
                         "input_token_ids": tokens, "attention_mask": mask,
                         "candidates": [{"generation_order": i, "sid": predictions[i], "sequence_score": scores[i],
                                         "generated_token_ids": suffixes[i], "raw_decoded": decoded[i]}

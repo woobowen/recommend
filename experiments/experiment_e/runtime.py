@@ -69,7 +69,7 @@ def require_disk(path, minimum_gib):
         raise RuntimeError(f"free output disk {free} B below {minimum_gib} GiB")
 
 
-def save(path, route, params, optimizer, generator, step, config, best):
+def save(path, route, params, optimizer, generator, step, config, best, continuation=None):
     payload = {
         "format": 1, "mode": config["mode"], "step": step, "config": config,
         "identity": route.identity, "best": best,
@@ -78,10 +78,15 @@ def save(path, route, params, optimizer, generator, step, config, best):
         "cpu_rng": torch.get_rng_state(), "candidate_rng": generator.get_state(),
         "python_rng": random.getstate(), "numpy_rng": np.random.get_state(),
     }
+    if continuation is not None:
+        payload["continuation"] = continuation
     if hasattr(route, "checkpoint_buffers"):
         payload["buffers"] = route.checkpoint_buffers()
     temporary = path.with_suffix(".tmp")
-    torch.save(payload, temporary)
+    with temporary.open("wb") as handle:
+        torch.save(payload, handle)
+        handle.flush()
+        os.fsync(handle.fileno())
     temporary.replace(path)
 
 
@@ -103,15 +108,40 @@ def restore_parameters(route, params, state, config, strict_identity=True):
         route.restore_buffers(state["buffers"])
 
 
-def restore(path, route, params, optimizer, generator, config):
+def restore(path, route, params, optimizer, generator, config, continuation=None, audit=False):
     state = torch.load(path, map_location="cpu", weights_only=False)
-    restore_parameters(route, params, state, config)
     if state["config"] != config:
         raise ValueError("checkpoint effective configuration changed")
+    if continuation is not None and state.get("continuation") != continuation:
+        raise ValueError("Checkpoint run identity, data schedule or cursor changed")
+    restore_parameters(route, params, state, config)
     optimizer.load_state_dict(state["optimizer"])
     torch.cuda.set_rng_state(state["cuda_rng"])
     torch.set_rng_state(state["cpu_rng"])
     random.setstate(state["python_rng"])
     np.random.set_state(state["numpy_rng"])
     generator.set_state(state["candidate_rng"])
+    if audit:
+        current = optimizer.state_dict()
+        if current["param_groups"] != state["optimizer"]["param_groups"]:
+            raise ValueError("Restored optimizer groups or LR differ")
+        if not all(torch.equal(value.detach().cpu(), state["parameters"][name])
+                   for name, value in params.items()):
+            raise ValueError("Restored parameter values differ")
+        saved_opt = state["optimizer"]["state"]
+        if current["state"].keys() != saved_opt.keys() or not all(
+            fields.keys() == saved_opt[key].keys() and all(
+                torch.equal(value.cpu(), saved_opt[key][name]) for name, value in fields.items())
+            for key, fields in current["state"].items()
+        ):
+            raise ValueError("Restored optimizer tensors differ")
+        restored_np = np.random.get_state()
+        saved_np = state["numpy_rng"]
+        if (not torch.equal(generator.get_state(), state["candidate_rng"])
+                or not torch.equal(torch.cuda.get_rng_state(), state["cuda_rng"])
+                or not torch.equal(torch.get_rng_state(), state["cpu_rng"])
+                or random.getstate() != state["python_rng"]
+                or restored_np[0] != saved_np[0] or restored_np[2:] != saved_np[2:]
+                or not np.array_equal(restored_np[1], saved_np[1])):
+            raise ValueError("Restored candidate, Torch CPU/CUDA, Python or NumPy RNG differs")
     return state["step"], state["best"]

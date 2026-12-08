@@ -87,18 +87,26 @@ def deploy(commit, output):
 
 def submit(args):
     root = ROOT / "releases" / args.commit / BRANCH_PATH
-    route_cfg = Path(__file__).with_name(args.route + ".json")
+    joint = args.command == "submit-joint"
+    if args.mode.startswith("formal") and not joint:
+        raise ValueError("formal E submission uses submit-joint")
+    route = "llama" if joint else args.route
+    route_cfg = Path(__file__).with_name(route + ".json")
     cfg_source = json.loads(repo("show", f"{args.commit}:{BRANCH_PATH}/{route_cfg.name}"))
     assets = json.loads(repo("show", f"{args.commit}:{BRANCH_PATH}/{cfg_source['asset_file']}"))
-    budget = cfg_source[args.mode.split("-")[0]]
-    timeout = (budget.get("evaluation_timeout_seconds", budget["timeout_seconds"])
-               if args.mode.endswith("-eval") else budget["timeout_seconds"])
+    if joint:
+        schedules = json.loads(repo("show", f"{args.commit}:{BRANCH_PATH}/joint_schedule.json"))
+        timeout = schedules[args.mode]["runner_timeout_seconds"]
+    else:
+        budget = cfg_source[args.mode.split("-")[0]]
+        timeout = (budget.get("evaluation_timeout_seconds", budget["timeout_seconds"])
+                   if args.mode.endswith("-eval") else budget["timeout_seconds"])
     runner, runner_sha = ((EXTENDED_RUNNER, EXTENDED_RUNNER_SHA) if timeout > 86400
                           else (RUNNER, RUNNER_SHA))
     recorded_runner = ssh(["sha256sum", runner, runner + ".deployment.json"]).splitlines()
     if [line.split()[0] for line in recorded_runner] != [runner_sha, DEPLOYMENT_SHA]:
         raise RuntimeError("remote runner identity differs")
-    listing = ssh(["bash", "-c", 'cd "$1"; sha256sum --quiet -c SOURCE.sha256; cat SOURCE.sha256',
+    listing = ssh(["bash", "-c", 'set -e; cd "$1"; sha256sum --quiet -c SOURCE.sha256; cat SOURCE.sha256',
                    "e-job-inputs", ROOT / "releases" / args.commit])
     inputs = []
     for line in listing.splitlines():
@@ -107,26 +115,31 @@ def submit(args):
         if digest != expected:
             raise RuntimeError(f"server manifest versus Git differs: {relative}")
         inputs.append({"path": str(ROOT / "releases" / args.commit / relative), "sha256": digest})
-    argv = [assets["python"], "-B", str(root / "run_job.py"), "--config", str(root / route_cfg.name),
-            "--mode", args.mode, "--gpu", args.gpu, "--replicas", str(args.replicas)]
-    if args.paired_grid:
-        argv.append("--paired-grid")
+    if joint:
+        argv = ["/usr/bin/python3", "-B", str(root / "joint_job.py"), "--mode", args.mode,
+                "--grid-gpu", args.grid_gpu, "--llama-gpu", args.llama_gpu]
+    else:
+        argv = [assets["python"], "-B", str(root / "run_job.py"), "--config", str(root / route_cfg.name),
+                "--mode", args.mode, "--gpu", args.gpu, "--replicas", str(args.replicas)]
+        if args.paired_grid:
+            argv.append("--paired-grid")
     if args.mode.startswith("formal"):
         if not args.authorize_formal:
             raise ValueError("formal job requires explicit authorization")
         argv.append("--authorize-formal")
     for key in ("checkpoint", "resume"):
-        value = getattr(args, key)
+        value = getattr(args, key, None)
         if value:
             if not value.startswith(JOB_ROOT + "/") or not value.endswith(".pt"):
                 raise ValueError("checkpoint must be in an existing runner job output")
             digest = ssh(["sha256sum", value]).split()[0]
             inputs.append({"path": value, "sha256": digest})
             argv.extend(("--" + key, value))
-    environment = {"CUDA_VISIBLE_DEVICES": args.gpu, "PYTHONDONTWRITEBYTECODE": "1",
+    environment = {"CUDA_VISIBLE_DEVICES": args.llama_gpu if joint else args.gpu,
+                   "PYTHONDONTWRITEBYTECODE": "1",
                    "TOKENIZERS_PARALLELISM": "false", "OMP_NUM_THREADS": "2",
                    "MKL_NUM_THREADS": "2"}
-    if args.route == "llama":
+    if route == "llama":
         cuda_home = "/data/bwwu/lc-rec/offload-20261108/cuda-12.4"
         torch_lib = "/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/lib"
         environment.update(CUDA_HOME=cuda_home, LD_LIBRARY_PATH=f"{cuda_home}/lib64:{torch_lib}",
@@ -167,12 +180,19 @@ def main():
     launch.add_argument("--checkpoint")
     launch.add_argument("--resume")
     launch.add_argument("--authorize-formal", action="store_true")
+    joint = commands.add_parser("submit-joint")
+    joint.add_argument("commit")
+    joint.add_argument("job")
+    joint.add_argument("mode", choices=("joint-check", "dual-check", "formal"))
+    joint.add_argument("grid_gpu")
+    joint.add_argument("llama_gpu")
+    joint.add_argument("--authorize-formal", action="store_true")
     query = commands.add_parser("query")
     query.add_argument("job")
     args = parser.parse_args()
     if args.command == "deploy":
         deploy(args.commit, args.output)
-    elif args.command == "submit":
+    elif args.command in {"submit", "submit-joint"}:
         submit(args)
     else:
         print(ssh(["/usr/bin/python3", "-I", "-S", "-B", RUNNER, "query", Path(JOB_ROOT) / args.job]),

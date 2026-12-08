@@ -8,9 +8,12 @@
   "candidate_seed": 42,
   "shuffle_seed": 2026,
   "optimizer": "Adam",
-  "lr": 0.00005,
-  "betas": [0.9, 0.999],
-  "adam_eps": 1e-8,
+  "lr": 5e-05,
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "adam_eps": 1e-08,
   "weight_decay": 0.0001,
   "grad_clip": 1.0,
   "lambda_ntp": 0.025,
@@ -20,7 +23,67 @@
   "select_metric": "recall@5",
   "maximize": true,
   "diagnostic_rows": 2,
-  "probe": {"updates": 3, "warmup": 1, "validate_every": 3, "validation_rows": 16, "evaluation_rows": 8, "profile_phases": true, "timeout_seconds": 1800},
-  "capacity": {"updates": 3, "warmup": 1, "validate_every": 3, "validation_rows": 0, "evaluation_rows": 0, "profile_phases": true, "timeout_seconds": 1200},
-  "formal": {"updates": 600, "warmup": 30, "validate_every": 100, "validation_rows": 512, "evaluation_rows": null, "profile_phases": false, "timeout_seconds": 86400}
+  "probe": {
+    "updates": 3,
+    "warmup": 1,
+    "validate_every": 3,
+    "validation_rows": 16,
+    "evaluation_rows": 8,
+    "profile_phases": true,
+    "timeout_seconds": 1800
+  },
+  "capacity": {
+    "updates": 3,
+    "warmup": 1,
+    "validate_every": 3,
+    "validation_rows": 0,
+    "evaluation_rows": 0,
+    "profile_phases": true,
+    "timeout_seconds": 1200
+  },
+  "formal": {
+    "updates": 600,
+    "warmup": 30,
+    "validate_every": 100,
+    "validation_rows": 512,
+    "evaluation_rows": null,
+    "profile_phases": false,
+    "timeout_seconds": 86400,
+    "stage_timeout_seconds": {
+      "train": 10800,
+      "evaluation": 21600
+    },
+    "queue_timeout_seconds": 32400
+  },
+  "validation_axis_file": "validation-grid.json",
+  "joint-check": {
+    "updates": 156,
+    "warmup": 30,
+    "validate_every": 52,
+    "validation_rows": 512,
+    "evaluation_rows": 4,
+    "profile_phases": true,
+    "timeout_seconds": 3000,
+    "stage_timeout_seconds": {
+      "train": 1800,
+      "validation": 2100,
+      "evaluation": 1200
+    },
+    "queue_timeout_seconds": 2400
+  },
+  "dual-check": {
+    "updates": 1,
+    "warmup": 30,
+    "validate_every": 1,
+    "validation_rows": 512,
+    "evaluation_rows": 4,
+    "profile_phases": true,
+    "timeout_seconds": 3000,
+    "stage_timeout_seconds": {
+      "train": 1800,
+      "validation": 2100,
+      "evaluation": 1200
+    },
+    "queue_timeout_seconds": 2400
+  }
 }

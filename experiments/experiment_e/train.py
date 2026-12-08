@@ -2,6 +2,7 @@
 
 import argparse
 import importlib
+import hashlib
 import json
 import os
 import platform
@@ -21,11 +22,21 @@ from runtime import Stages, append_json, json_file, require_disk, restore, save
 CONDITIONS = ("Normal", "S2", "S3a", "S3b", "S4")
 
 
-def load_config(path, mode):
+def load_config(path, mode, require_axis=True):
     config = json.loads(path.read_text())
     config["assets"] = json.loads((path.parent / config.pop("asset_file")).read_text())
-    budgets = {key: config.pop(key) for key in ("probe", "capacity", "formal")}
+    budgets = {key: config.pop(key) for key in ("probe", "capacity", "formal", "joint-check", "dual-check")}
+    axis_file = config.pop("validation_axis_file")
     config.update(budgets[mode], mode=mode)
+    if require_axis and mode in {"formal", "joint-check", "dual-check"}:
+        raw = (path.parent / axis_file).read_bytes()
+        axis = json.loads(raw)
+        rows = axis["rows"]
+        if (axis["route"] != config["route"] or axis["split"] != "validation"
+                or len(rows) != config["validation_rows"]
+                or len({row["user_id"] for row in rows}) != len(rows)):
+            raise ValueError("Invalid fixed validation axis")
+        config.update(validation_axis=rows, validation_axis_sha256=hashlib.sha256(raw).hexdigest())
     return config
 
 
@@ -56,7 +67,7 @@ def ranked_probe_indices(rows, route, count, seed):
 
 def update_indices(rows, route, config):
     count = config["batch"] * config["updates"]
-    if config["mode"] != "formal":
+    if config["mode"] not in {"formal", "dual-check"}:
         return ranked_probe_indices(rows, route, count, config["seed"])
     if count > len(rows):
         raise ValueError("formal budget exceeds one pass over the training examples")
@@ -213,6 +224,11 @@ def train_update(route, optimizer, generator, rows, indices, params, config, mon
                                 for value in state.values() if torch.is_tensor(value))
     totals.update({
         "step": monitor.update, "pid": os.getpid(), "end_unix": time.time(),
+        "cuda_allocated_B": torch.cuda.memory_allocated(), "cuda_reserved_B": torch.cuda.memory_reserved(),
+        "cuda_peak_allocated_B": torch.cuda.max_memory_allocated(),
+        "cuda_peak_reserved_B": torch.cuda.max_memory_reserved(),
+        "training_row_indices": indices, "warmup_steps": config["warmup"],
+        "total_loss": totals["actor"] + config["lambda_ntp"] * totals["gold"] + config["beta"] * totals["kl"],
         "wall_sec": time.monotonic() - start, "gradient_norm_preclip": float(grad_norm),
         "parameter_tensors_with_grad": grad_count, "optimizer_state_B": optimizer_state_B,
         "groups": len(indices), "candidates_per_group": config["group"], "gold_weight": gold_weight,
@@ -248,14 +264,28 @@ def synchronize_capacity(phase, timeout=300):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--mode", choices=("probe", "capacity", "formal"), required=True)
+    parser.add_argument("--mode", choices=("probe", "capacity", "formal", "joint-check", "dual-check"), required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--resume", type=Path)
+    parser.add_argument("--selection", type=Path)
+    parser.add_argument("--stop-after", type=int)
+    parser.add_argument("--previous-step", type=int, default=0)
     parser.add_argument("--authorize-formal", action="store_true")
     args = parser.parse_args()
     if args.mode == "formal" and not args.authorize_formal:
         parser.error("formal training requires an explicitly authorized launch")
     config = load_config(args.config, args.mode)
+    external = config.get("external_validation", False)
+    if external:
+        if (not os.environ.get("GRID_JOB_ID") or args.stop_after is None
+                or args.stop_after != min(args.previous_step + config["validate_every"], config["updates"])
+                or args.stop_after <= args.previous_step
+                or args.previous_step % config["validate_every"]
+                or bool(args.resume) != bool(args.previous_step)
+                or bool(args.selection) != bool(args.resume)):
+            parser.error("external validation requires a managed segment and the preceding selection on resume")
+    elif args.stop_after is not None or args.selection or args.previous_step:
+        parser.error("segment options require managed external validation")
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     require_disk(output, config["disk_floor_gib"])
@@ -283,12 +313,47 @@ def main():
         "trainable": {name: {"shape": list(p.shape), "dtype": str(p.dtype),
                              "elements": p.numel()} for name, p in params.items()},
     })
+    schedule_sha = hashlib.sha256(json.dumps(indices, separators=(",", ":")).encode()).hexdigest()
+    run_id = os.environ.get("GRID_JOB_ID")
+
+    def continuation(step):
+        return {"job_id": run_id, "route": config["route"], "schedule_sha256": schedule_sha,
+                "windows_consumed": step * config["batch"]}
+
     completed, best = 0, None
     if args.resume:
-        completed, best = restore(args.resume, route, params, optimizer, generator, config)
-        if args.mode == "formal" and best is not None and not Path(best["checkpoint"]).is_file():
+        if external:
+            selection = json.loads(args.selection.read_text())
+            if (selection["last"]["step"] != args.previous_step
+                    or Path(selection["last"]["checkpoint"]) != args.resume.resolve()
+                    or selection["job_id"] != run_id or selection["route"] != config["route"]):
+                raise ValueError("Resume checkpoint does not match preceding selection receipt")
+            audited = args.mode == "joint-check"
+            completed, prior_best = restore(args.resume, route, params, optimizer, generator, config,
+                                            continuation(args.previous_step), audit=audited)
+            if completed != args.previous_step or prior_best != selection["previous_best"]:
+                raise ValueError("Resume checkpoint step or prior best provenance differs")
+            best = selection["best"]
+            groups = optimizer.param_groups
+            lr = config["lr"] * min(1., completed / max(1, config["warmup"]))
+            if any(group["lr"] != lr for group in groups):
+                raise ValueError("Checkpoint learning rate differs from the saved update")
+            json_file(output / "resumed.json", {
+                "source": str(args.resume), "consumed": continuation(completed),
+                "completed": completed, "best": best, "optimizer_lr": lr,
+                "next_row_indices": indices[completed * config["batch"]:(completed + 1) * config["batch"]],
+                "tensor_and_all_rng_exact_readback": audited,
+            })
+        else:
+            completed, best = restore(args.resume, route, params, optimizer, generator, config)
+        if best is not None and "checkpoint" in best and not Path(best["checkpoint"]).is_file():
             raise FileNotFoundError(f"prior selected checkpoint is unavailable: {best['checkpoint']}")
-    for update in range(completed + 1, config["updates"] + 1):
+    end = args.stop_after if external else config["updates"]
+    json_file(output / "training_started.json", {
+        "unix": time.time(), "pid": os.getpid(), "completed": completed, "end": end,
+        "schedule_sha256": schedule_sha, "job_id": run_id,
+    })
+    for update in range(completed + 1, end + 1):
         if args.mode == "capacity":
             synchronize_capacity(f"step-{update:06d}-ready", config["timeout_seconds"])
         require_disk(output, config["disk_floor_gib"])
@@ -300,7 +365,7 @@ def main():
         start = (update - 1) * config["batch"]
         selected = indices[start:start + config["batch"]]
         train_update(route, optimizer, generator, rows, selected, params, config, monitor, output)
-        if args.mode == "capacity":
+        if args.mode == "capacity" or external:
             continue
         if update % config["validate_every"] == 0 or update == config["updates"]:
             optimizer.zero_grad(set_to_none=True)
@@ -311,12 +376,12 @@ def main():
                 result > best["score"] if config["maximize"] else result < best["score"])
             if improved:
                 best = {"step": update, "score": result}
-                if args.mode == "formal":
+                if args.mode in {"formal", "joint-check", "dual-check"}:
                     best["checkpoint"] = str(output / f"best-{update:06d}.pt")
             with monitor.stage("save"):
                 # Write the new immutable winner before publishing a last.pt that
                 # points at it. An interruption leaves the prior last.pt usable.
-                if improved and args.mode == "formal":
+                if improved and "checkpoint" in best:
                     save(Path(best["checkpoint"]), route, params, optimizer, generator, update, config, best)
                 save(output / "last.pt", route, params, optimizer, generator, update, config, best)
                 if improved and args.mode == "probe":
@@ -329,9 +394,14 @@ def main():
                         raise ValueError("checkpoint training state failed round-trip")
     if args.mode == "capacity":
         synchronize_capacity("updated", config["timeout_seconds"])
-    if hasattr(route, "audit"):
+    if external:
+        optimizer.zero_grad(set_to_none=True)
+        with monitor.stage("save"):
+            require_disk(output, config["disk_floor_gib"])
+            save(output / "last.pt", route, params, optimizer, generator, end, config, best, continuation(end))
+    if hasattr(route, "audit") and (not external or end == config["updates"]):
         json_file(output / "route_audit.json", route.audit())
-    json_file(output / "completed.json", {"updates": config["updates"], "best": best,
+    json_file(output / "completed.json", {"updates": end, "best": best,
                                          "strict_reload": args.mode == "probe"})
 
 

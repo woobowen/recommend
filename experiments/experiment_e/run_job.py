@@ -23,14 +23,21 @@ def smi(kind, fields):
 
 
 def snapshot(device):
-    fields = ["index", "uuid", "name", "memory.total", "memory.used", "utilization.gpu",
+    fields = ["index", "uuid", "pci.bus_id", "name", "memory.total", "memory.used",
+              "memory.free", "memory.reserved", "utilization.gpu",
               "utilization.memory", "temperature.gpu"]
     devices = smi("gpu", fields)
-    if device not in {gpu["uuid"] for gpu in devices}:
+    expected = {device} if isinstance(device, str) else set(device)
+    if not expected.issubset({gpu["uuid"] for gpu in devices}):
         raise RuntimeError(f"requested physical GPU {device} not visible to nvidia-smi")
     apps = smi("compute-apps", ["gpu_uuid", "pid", "used_memory"])
     load = Path("/proc/loadavg").read_text().strip()
-    return {"unix": time.time(), "devices": devices, "apps": apps, "loadavg": load}
+    memory = {line.partition(":")[0]: line.partition(":")[2].strip()
+              for line in Path("/proc/meminfo").read_text().splitlines()
+              if line.startswith(("MemAvailable:", "SwapFree:"))}
+    disk = os.statvfs("/data/bwwu/experiment-e-prep")
+    return {"unix": time.time(), "devices": devices, "apps": apps, "loadavg": load,
+            "host_memory": memory, "output_disk_free_B": disk.f_bavail * disk.f_frsize}
 
 
 def monitor(processes, output, device):
@@ -63,8 +70,8 @@ def main():
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--authorize-formal", action="store_true")
     args = parser.parse_args()
-    if args.mode.startswith("formal") and not args.authorize_formal:
-        parser.error("formal launch requires explicit authorization")
+    if args.mode.startswith("formal"):
+        parser.error("formal launch uses the joint_job.py scheduler")
     if args.mode.endswith("-eval") and args.checkpoint is None:
         parser.error("evaluation requires a selected checkpoint")
     if args.replicas == 2 and (args.mode != "capacity" or args.config.name != "grid.json"):

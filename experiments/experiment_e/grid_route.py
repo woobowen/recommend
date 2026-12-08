@@ -84,6 +84,48 @@ def ids_for_asset(root):
     return provenance["inputs"]["semantic_ids"]["sha256"], dataset_hashes
 
 
+def interaction_rows(data, sid_items, split):
+    # Same TFRecord framing and Example schema as the frozen reader. Use its
+    # synchronous iterator to avoid background TensorFlow thread pools.
+    folder = data / SPLITS[split]
+    files = list_files(str(folder), suffix="*tfrecord.gz", should_update_prefix=False)
+    if split == "train":
+        random.Random(0).shuffle(files)
+    else:
+        files = assign_files_to_workers(files, 1, True, False, False)[0][0]
+    options = tf.io.TFRecordOptions(compression_type="GZIP")
+    for file in files:
+        for raw in tf.compat.v1.io.tf_record_iterator(file, options=options):
+            columns = tf.train.Example.FromString(raw).features.feature
+            uid = tuple(columns["user_id"].int64_list.value)
+            sequence = tuple(columns["sequence_data"].int64_list.value)
+            if len(uid) != 1 or any(item < 0 or item >= sid_items for item in sequence):
+                raise ValueError(f"Malformed Beauty interaction row: {file}, {uid}")
+            yield uid[0], sequence
+
+def validation_rows(data, sid, count):
+    return [TrainingRow(uid, sequence[-WINDOW_ITEMS:-1], sequence[-1])
+            for uid, sequence in islice(interaction_rows(data, sid.shape[1], "validation"), count)]
+
+
+def validation_manifest(rows, sid):
+    return [{"row_idx": i, "user_id": row.uid, "history_items": list(row.history),
+             "target_item": row.item, "target_sid": sid[:, row.item].tolist()}
+            for i, row in enumerate(rows)]
+
+
+def freeze_validation_axis(config):
+    data, sid_file = (Path(config["assets"][name]) for name in ("data", "sid"))
+    sid_hash, data_hashes = ids_for_asset(data)
+    verify(sid_file, sid_hash)
+    sid = torch.load(sid_file, map_location="cpu", weights_only=True)
+    rows = validation_rows(data, sid, config["validation_rows"])
+    return {"unit": "native ordered validation TFRecord interaction row",
+            "sid_sha256": sid_hash, "validation_files": {key: value for key, value in data_hashes.items()
+                                                        if key.startswith("evaluation/")},
+            "rows": validation_manifest(rows, sid)}
+
+
 def native_windows(source_rows, generator):
     """Reproduce native contiguous-target window membership, cap, and order."""
     ends = list(accumulate(len(sequence) * (len(sequence) - 1) // 2
@@ -138,6 +180,7 @@ class GridPolicy(ShuffleModel):
 
 class Route:
     def __init__(self, config):
+        self.config = config
         self.seed = int(config["seed"])
         self.shuffle_seed = int(config["shuffle_seed"])
         if self.shuffle_seed != 2026:
@@ -222,23 +265,7 @@ class Route:
         }
 
     def _interaction_rows(self, split):
-        # Same TFRecord framing and Example schema as the frozen reader. Use its
-        # synchronous iterator to avoid background TensorFlow thread pools.
-        folder = self.data / SPLITS[split]
-        files = list_files(str(folder), suffix="*tfrecord.gz", should_update_prefix=False)
-        if split == "train":
-            random.Random(0).shuffle(files)
-        else:
-            files = assign_files_to_workers(files, 1, True, False, False)[0][0]
-        options = tf.io.TFRecordOptions(compression_type="GZIP")
-        for file in files:
-            for raw in tf.compat.v1.io.tf_record_iterator(file, options=options):
-                columns = tf.train.Example.FromString(raw).features.feature
-                uid = tuple(columns["user_id"].int64_list.value)
-                sequence = tuple(columns["sequence_data"].int64_list.value)
-                if len(uid) != 1 or any(item < 0 or item >= self.sid.shape[1] for item in sequence):
-                    raise ValueError(f"Malformed Beauty interaction row: {file}, {uid}")
-                yield uid[0], sequence
+        return interaction_rows(self.data, self.sid.shape[1], split)
 
     def train_rows(self):
         if hasattr(self, "_train_rows"):
@@ -380,6 +407,10 @@ class Route:
             records = islice(records, limit)
         rows = [TrainingRow(uid, sequence[-WINDOW_ITEMS:-1], sequence[-1])
                 for uid, sequence in records]
+        axis = self.config.get("validation_axis", [])
+        if split == "validation" and tuple(conditions) == ("Normal",) and axis:
+            if validation_manifest(rows, self.sid) != axis:
+                raise ValueError("GRID Normal validation rows differ from frozen axis")
         if not rows or any(not row.history for row in rows):
             raise ValueError(f"Invalid {split} input size or empty history")
         output = Path(output)
