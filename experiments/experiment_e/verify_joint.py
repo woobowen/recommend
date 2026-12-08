@@ -52,7 +52,7 @@ def verify_route(base, mode):
          f"{name}: selected receipt does not identify the axis and last step")
     metric, validations = effective["select_metric"], []
     vals = base / "train" if name == "grid" else base
-    for val in sorted(vals.glob("validation-*")):
+    for val in sorted(path for path in vals.glob("validation-*") if path.is_dir()):
         step = int(val.name.split("-")[-1])
         if name == "grid":
             raw = list(records(val / "Normal.jsonl"))
