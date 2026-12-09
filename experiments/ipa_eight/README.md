@@ -25,6 +25,8 @@
 
 ## 入口与结果
 
+本轮终态、逐配置 104 格、成本与资产阻塞均已归档。[结果报告](results/RESULTS.md)
+
 ```bash
 python3 -B -m experiments.ipa_eight.server deploy "$commit" deploy.json
 python3 -B -m experiments.ipa_eight.server submit "$commit" "$job" "$gpu_uuid" \
@@ -36,4 +38,4 @@ python3 -B -m experiments.ipa_eight.summarize raw catalogs results
 
 `server.py` 用本仓库的固定提交部署共享实现和已有 E 运行依赖，逐文件对比服务器与 Git。队列复用验证过的 runner，持有物理卡 UUID 的项目锁，串行执行实际方法和阶段。实际配置、入口、输出状态与 GPU 样本写入各次任务目录。`collect.py` 拉回终态 job 的运行原文与 runner 回执，检查成员哈希。`summarize.py` 独立复算候选奖励与系数、验证窗口、覆盖、指标均值及恢复收据，包含 104 格并给出每个通过格的本轮实测与候选正式预算估计。原始记录含所有预跑训练组。
 
-正式预算估算沿用历史 E 的候选参考规模，GRID 600 次更新，LLaMA 384 次更新，各六次固定 512 验证及一次五条件全量评价。成本表按本轮观测的两步更新、少量验证与生成样本估算，GPU 队列等待单列。LLaMA 估算计入分段退出重载和原生评价权重装载。GRID 评价区间用本轮四用户批和原生八用户批的两种外推，LLaMA 按逐用户生成外推。区间表达观测量和外推假设，共驻吞吐需要独立实测。正式安排仍待确认。
+正式预算估算沿用历史 E 的候选参考规模，GRID 600 次更新，LLaMA 384 次更新，各六次固定 512 验证及一次五条件全量评价。成本表按本轮观测的两步更新、少量验证与生成样本估算，GPU 队列等待单列。LLaMA 估算计入分段退出重载和原生评价权重装载。GRID 评价区间用本轮四用户批和原生八用户批的两种外推，LLaMA 按每条件实测的逐用户生成耗时范围外推，连同评估记录的平均宿主端处理成本。区间表达观测量和外推假设，共驻吞吐需要独立实测。正式安排仍待确认。

@@ -191,8 +191,14 @@ def costs(attempt, unit_path, method, config, identity, updated, evaluation):
         five_sec = sum(metrics["seconds"] for metrics in evaluation.values())
         normal_sec = evaluation["Normal"]["seconds"]
         native_load = read_json(path / "evaluation" / "effective_eval.json")["load_seconds"]
-        normal_bounds = [normal_sec * validation_rows / config["validation_rows"]] * 2
-        five_bounds = [five_sec * test_users / config["evaluation_rows"]] * 2
+        per_condition_bounds = {}
+        for condition in CONDITIONS:
+            users = lines(path / "evaluation" / condition / "predictions.jsonl")
+            times = [entry["generation_seconds"] for entry in users]
+            rest_per_user = max(0.0, evaluation[condition]["seconds"] - math.fsum(times)) / len(users)
+            per_condition_bounds[condition] = [min(times) + rest_per_user, max(times) + rest_per_user]
+        normal_bounds = [rate * validation_rows for rate in per_condition_bounds["Normal"]]
+        five_bounds = [math.fsum(rates) * test_users for rates in zip(*per_condition_bounds.values(), strict=True)]
     save_seconds = max(by_name["save_checkpoint"])
     resume_seconds = sum(by_name["reload_checkpoint"])
     checkpoint_events = total_updates // validate_every
@@ -204,10 +210,9 @@ def costs(attempt, unit_path, method, config, identity, updated, evaluation):
     total_bounds = [loads + total_updates * seconds + checkpoint_events * valid + final
                     for seconds, valid, final in zip((minimum, maximum), normal_bounds, five_bounds, strict=True)]
     memory = [entry["peak_reserved_B"] for entry in stages] + [startup["peak_reserved_B"]]
-    stage_start = min(stage["start_unix"] for stage in stages)
-    stage_end = max(stage["start_unix"] + stage["wall_sec"] for stage in stages)
+    intervals = [(stage["start_unix"], stage["start_unix"] + stage["wall_sec"]) for stage in stages]
     gpu_samples = [sample for sample in lines(attempt / "run" / "gpu.jsonl")
-                   if stage_start <= sample["unix"] <= stage_end]
+                   if any(start <= sample["unix"] <= end for start, end in intervals)]
     occupied, process = [], []
     for sample in gpu_samples:
         occupied.extend(int(g["memory.used"]) for g in sample["devices"]
@@ -254,6 +259,8 @@ def summarize(raw, catalogs, output):
     attempts = sorted(path for path in raw.iterdir() if (path / "manifest.json").is_file())
     rows = []
     paired_axes = {}
+    bindings = {}
+    coverage = []
     for unit_name, unit in inventory.items():
         for method in METHODS:
             result = {"unit": unit_name, "route": unit["route"], "dataset": unit["dataset"],
@@ -283,6 +290,16 @@ def summarize(raw, catalogs, output):
                     reasons.append(f"{attempt.name}: {error}")
                     continue
                 paired_axes[unit_name] = eval_axis
+                bindings.setdefault(unit_name, {})[attempt.name] = identity
+                coverage.append({
+                    "unit": unit_name, "method": method, "job": attempt.name,
+                    "source_commit": config["source_commit"], "effective": config,
+                    "updates": updated, "validation": read_json(method_path / "validation.json"),
+                    "evaluation": evaluation, "saved": read_json(method_path / "training_complete.json"),
+                    "resumed": read_json(method_path / "resumed.json"),
+                    "parameter_audit": read_json(method_path / "parameters.json"),
+                    "raw_evidence": str(method_path.relative_to(raw)),
+                })
                 rows.append(dict(result, status="VERIFIED_PREPROBE", job=attempt.name,
                                  source_commit=config["source_commit"],
                                  evidence=str(method_path.relative_to(raw)),
@@ -300,9 +317,13 @@ def summarize(raw, catalogs, output):
     counts = dict(Counter(row["status"] for row in rows))
     output.mkdir(exist_ok=True, parents=True)
     (output / "matrix.json").write_text(json.dumps({"counts": counts, "rows": rows}, indent=2, allow_nan=False) + "\n")
+    (output / "b0-bindings.json").write_text(json.dumps(bindings, indent=2, allow_nan=False) + "\n")
+    with (output / "verified-coverage.jsonl").open("w") as stream:
+        for record in coverage:
+            stream.write(json.dumps(record, allow_nan=False) + "\n")
     keys = list(dict.fromkeys(key for row in rows for key in row))
     with (output / "matrix.csv").open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=keys)
+        writer = csv.DictWriter(stream, fieldnames=keys, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     print(json.dumps(counts, ensure_ascii=False))
