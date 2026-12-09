@@ -1,0 +1,81 @@
+{
+  "dataset": "toys",
+  "architecture": "causal",
+  "seed": 42,
+  "eval_seed": 2026,
+  "upstream": "Qwen SID",
+  "model": "causal_encoder.TokenCausalEncoder",
+  "preflight": false,
+  "checkpoint": "/home/jcy/GRID_wmh_Qwen_TIGER_20261009/experiments/grid_architecture_second_seed_20261203/toys-causal-seed42/formal_v1/run/checkpoints/checkpoint_epoch=000_step=007000.ckpt",
+  "checkpoint_sha256": "8a28c1d584de4ffff05b73f45297a0044bd2c989eaa786ea70b1952506a1fe7a",
+  "best_validation_recall5": 0.050741810351610184,
+  "train_steps": 8000,
+  "test_metrics": {
+    "unshuffle": {
+      "mode": "unshuffle",
+      "full_test": true,
+      "users": 19412,
+      "batches": 2427,
+      "shuffle_calls": 0,
+      "checkpoint_sha256": "8a28c1d584de4ffff05b73f45297a0044bd2c989eaa786ea70b1952506a1fe7a",
+      "metrics": {
+        "test/loss": 9.30175495147705,
+        "test/ndcg@5": 0.023732034489512444,
+        "test/ndcg@10": 0.031040996313095093,
+        "test/recall@5": 0.037966206669807434,
+        "test/recall@10": 0.06063259765505791
+      }
+    },
+    "shuffle3": {
+      "mode": "shuffle3",
+      "full_test": true,
+      "users": 19412,
+      "batches": 2427,
+      "shuffle_calls": 4854,
+      "checkpoint_sha256": "8a28c1d584de4ffff05b73f45297a0044bd2c989eaa786ea70b1952506a1fe7a",
+      "metrics": {
+        "test/loss": 9.313637733459473,
+        "test/ndcg@5": 0.022547323256731033,
+        "test/ndcg@10": 0.03025895170867443,
+        "test/recall@5": 0.036781370639801025,
+        "test/recall@10": 0.06068411469459534
+      }
+    },
+    "shuffle4": {
+      "mode": "shuffle4",
+      "full_test": true,
+      "users": 19412,
+      "batches": 2427,
+      "shuffle_calls": 4854,
+      "checkpoint_sha256": "8a28c1d584de4ffff05b73f45297a0044bd2c989eaa786ea70b1952506a1fe7a",
+      "metrics": {
+        "test/loss": 9.35205364227295,
+        "test/ndcg@5": 0.022490596398711205,
+        "test/ndcg@10": 0.030237600207328796,
+        "test/recall@5": 0.03636925667524338,
+        "test/recall@10": 0.06042654067277908
+      }
+    },
+    "keep2_shuffle_suffix": {
+      "mode": "keep2_shuffle_suffix",
+      "full_test": true,
+      "users": 19412,
+      "batches": 2427,
+      "shuffle_calls": 4854,
+      "checkpoint_sha256": "8a28c1d584de4ffff05b73f45297a0044bd2c989eaa786ea70b1952506a1fe7a",
+      "metrics": {
+        "test/loss": 9.317423820495605,
+        "test/ndcg@5": 0.02394203282892704,
+        "test/ndcg@10": 0.031211841851472855,
+        "test/recall@5": 0.03842983767390251,
+        "test/recall@10": 0.06089017167687416
+      },
+      "prefix_length": 2,
+      "permutation_applications": {
+        "1234": 135508,
+        "1243": 135058
+      }
+    }
+  },
+  "completed": true
+}

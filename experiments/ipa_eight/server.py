@@ -63,7 +63,7 @@ def submit(args):
         if digest != hashlib.sha256(repo("show", f"{args.commit}:{relative}")).hexdigest():
             raise RuntimeError(f"server file differs from Git: {relative}")
         inputs.append({"path": str(release / relative), "sha256": digest})
-    argv = ["/usr/bin/python3", "-B", "-m", "experiments.ipa_eight.queue", "--units", *args.units,
+    argv = ["/usr/bin/python3", "-B", "-m", "experiments.ipa_eight.run_queue", "--units", *args.units,
             "--gpu", args.gpu, "--commit", args.commit]
     if args.methods:
         argv.extend(("--methods", *args.methods))

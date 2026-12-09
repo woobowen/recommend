@@ -64,8 +64,10 @@ def beam_step(prefixes, paths, logp, support, width):
 def beam(route, row, width):
     prefixes = route.supports[0].new_empty((1, 0))
     paths = torch.empty((1, 0), device=prefixes.device)
+    next_logits = route.rollout_step(row) if hasattr(route, "rollout_step") else None
     for position, support in enumerate(route.supports):
-        logp = route.action_logits(row, prefixes)[position].float().log_softmax(dim=-1)
+        logits = next_logits(prefixes) if next_logits else route.action_logits(row, prefixes)[position]
+        logp = logits.float().log_softmax(dim=-1)
         prefixes, paths = beam_step(prefixes, paths, logp, support, width)
     return prefixes, paths
 
