@@ -12,7 +12,8 @@ E = "experiments/experiment_e/"
 IPA = "experiments/ipa_eight/"
 E_FILES = (
     "README.md", "GRID_ROUTE.md", "objective.py", "runtime.py", "run_job.py", "server.py",
-    "grid_route.py", "llama_route.py", "grid.json", "llama.json", "llama_assets.json",
+    "train.py", "evaluate.py", "grid_route.py", "llama_route.py",
+    "grid.json", "llama.json", "llama_assets.json",
     "validation-llama.json", "grid_native", "llama_native",
 )
 SECRET = re.compile(

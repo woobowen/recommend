@@ -14,7 +14,10 @@ from threading import Lock
 import zipfile
 import zlib
 
-from acquire_grid_assets import log, verify
+if __package__:
+    from .acquire_grid_assets import log, verify
+else:
+    from acquire_grid_assets import log, verify
 
 
 CHUNK = 4 * (1024 ** 2)
@@ -33,7 +36,7 @@ def read_range(url, size, start, stop):
         headers = Path(scratch) / "headers"
         output = Path(scratch) / "payload"
         argv = ["curl", "-fLsS", "--connect-timeout", "12", "--max-time", "90",
-                "--retry", "2", "--retry-delay", "1", "--dump-header", str(headers),
+                "--retry", "2", "--retry-all-errors", "--retry-delay", "1", "--dump-header", str(headers),
                 "--output", str(output),
                 "--range", f"{start}-{stop - 1}", url]
         subprocess.run(argv, check=True)

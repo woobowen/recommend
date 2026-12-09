@@ -8,7 +8,7 @@
 | 原生 Instruments | 42 / 6100 | 42 / 5300 | 42 / 7600 |
 | Toys | 42 / 6400 | 42 / 6300 | 42 / 7000 |
 
-Beauty 的普通 ED 来自独立五种子训练，Toys 普通 ED 也来自该交付的 five-seed 系列。Toys decoder-only 和 causal ED 分别采用 Follow-up 对应的已发布 B0。原生 Instruments 是 10,611 项、27,530 个测试输入；其 TFRecord、item mapping、SID 与普通 ED 由同一个原生 Instruments release 绑定，两份改架构历史输入 manifest 的同三份数据和 SID 哈希已经逐项比对。三套 SID 的形状为 Beauty 4×12,101、Toys 4×11,924、原生 Instruments 4×10,611。
+Beauty 的普通 ED 来自独立五种子训练，Toys 普通 ED 也来自该交付的 five-seed 系列。Toys decoder-only 和 causal ED 分别采用 Follow-up 对应的已发布 B0。本轮已从已校验 TFRecord 实际计数，Beauty 22,363、原生 Instruments 27,530、Toys 19,412 个测试输入。原生 Instruments 是 10,611 项，其 TFRecord、item mapping、SID 与普通 ED 由同一个原生 Instruments release 绑定，两份改架构历史输入 manifest 的同三份数据和 SID 哈希已经逐项比对。三套 SID 的形状为 Beauty 4×12,101、Toys 4×11,924、原生 Instruments 4×10,611。
 
 Beauty 第二 B0 定向核对了原始 decoder-only、GRID SID Order、Follow-up、五种子发布和 new-server 上 bwwu 相关旧记录与资产入口。Follow-up 的两份架构 seed43 权重属于原生 Instruments。未取得对应 Beauty 改架构第二份独立训练证据，保留两个 B0 单元及其 16 个方法格作为资产依赖阻塞。将来若确认确实需要补建，按相应历史框架、同一 Beauty 数据/SID、独立下游随机种子和原生 Normal validation 选模另行训练。现有 seed42 的终止点为 decoder-only 6900、causal ED 11900，可供另排预算时参考。原件与配置来源均保存在逐单元 map；本轮只使用已有模型。
 
@@ -24,4 +24,6 @@ Beauty 第二 B0 定向核对了原始 decoder-only、GRID SID Order、Follow-up
 
 ## 取得资产和复核
 
-既有 Beauty seed42 B0 路径来自 E，源为 five-seed release 同一成员 SHA。新下载走 `grid_asset_downloads.json` 的发布文件，优先已有文件；`acquire_grid_assets.py` 验证整份 release 文件与 ZIP 成员，`acquire_grid_ranges.py` 验证 HTTP 字节范围和最终 checkpoint SHA，ZIP 路径另检查压缩方式、local/central member identity、CRC 与解压后 SHA。按分段恢复时，本轮未整份下载或验证全部无关 ZIP 成员。实际源、命令、时间和成功哈希在远端 acquisition 记录；部分传输与终止原因保留。无需重新量化、拆分交互、重新训练或替换任何 B0。
+既有 Beauty seed42 B0 路径来自 E，源为 five-seed release 同一成员 SHA。新下载走 `grid_asset_downloads.json` 的发布文件，优先已有文件；`acquire_grid_assets.py` 验证整份 release 文件与 ZIP 成员，`acquire_grid_ranges.py` 验证 HTTP 字节范围和最终 checkpoint SHA，ZIP 路径另检查压缩方式、local/central member identity、CRC 与解压后 SHA。按分段恢复时，本轮未整份下载或验证全部无关 ZIP 成员。实际源、命令、时间和成功哈希在远端 acquisition 记录；部分传输与终止原因保留。new-server 整文件传输在本轮达到时限后，已用可续传的选择范围恢复，通过 WSL 和 Windows SCP 搬运较快的结果。原生 Instruments 从已在 WSL 保存并核对了全 ZIP SHA 的发布原件定向提取。服务器接收各权重时重新核对文件大小和发布 SHA。
+
+逐 B0 CPU 原始生成、恢复来源、异常和三套去重的 SID 目录已在本轮审核材料内。`verify_grid_preflight.py` 从原始预测复算五条件的目录合法性、历史排列、同轴样本和目标一致性。
