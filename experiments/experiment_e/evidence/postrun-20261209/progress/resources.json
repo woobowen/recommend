@@ -1,0 +1,61 @@
+{
+  "sample_unix": 1796819663.3202913,
+  "sample_ET": "2026-12-09T07:34:23.320-05:00",
+  "server": "zwlab-01",
+  "gpu": {
+    "argv": [
+      "nvidia-smi",
+      "--query-gpu=index,name,uuid,memory.total,memory.used,memory.free,memory.reserved,utilization.gpu",
+      "--format=csv,noheader,nounits"
+    ],
+    "code": 0,
+    "stdout": "0, NVIDIA GeForce RTX 4090, GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae, 24564, 1, 24082, 482, 0\n1, NVIDIA GeForce RTX 4090, GPU-59cac3bd-3645-668b-79c8-839e0d878893, 24564, 20064, 4020, 482, 11\n",
+    "stderr": ""
+  },
+  "compute_apps": {
+    "argv": [
+      "nvidia-smi",
+      "--query-compute-apps=gpu_uuid,pid,process_name,used_memory",
+      "--format=csv,noheader,nounits"
+    ],
+    "code": 0,
+    "stdout": "GPU-59cac3bd-3645-668b-79c8-839e0d878893, 3929511, /data/bwwu/envs/letter-20261110/bin/python, 20054\n",
+    "stderr": ""
+  },
+  "disk": [
+    {
+      "path": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01",
+      "total": 913593581568,
+      "used": 351822168064,
+      "free": 515287883776
+    },
+    {
+      "path": "/data/bwwu",
+      "total": 7937302376448,
+      "used": 5452483842048,
+      "free": 2404786139136
+    }
+  ],
+  "host": {
+    "MemAvailable": [
+      "247773336",
+      "kB"
+    ],
+    "SwapFree": [
+      "66993284",
+      "kB"
+    ]
+  },
+  "ps": {
+    "argv": [
+      "ps",
+      "-wwp",
+      "3821629,3821631,3929511",
+      "-o",
+      "pid,ppid,user,stat,etime,args"
+    ],
+    "code": 0,
+    "stdout": "    PID    PPID USER     STAT     ELAPSED COMMAND\n3821629       1 bwwu     Rs      15:00:21 /usr/bin/python3 -I -S -B /home/bwwu/grid-audits/sid-extensions-p0/scripts/runner-a0-96h-79bc2e6c86d4410c.py supervise /home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01\n3821631 3821629 bwwu     Ss      15:00:21 /usr/bin/python3 -B /data/bwwu/experiment-e-prep/releases/7fee441bcebc86be64caefa5a2699420b30611c7/experiments/experiment_e/joint_job.py --mode formal --grid-gpu GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae --llama-gpu GPU-59cac3bd-3645-668b-79c8-839e0d878893 --authorize-formal\n3929511 3821631 bwwu     Sl      03:30:22 /data/bwwu/envs/letter-20261110/bin/python -B /data/bwwu/experiment-e-prep/releases/.7fee441bcebc86be64caefa5a2699420b30611c7-experiment-e-iue_w5e4/experiments/experiment_e/train.py --config /data/bwwu/experiment-e-prep/releases/.7fee441bcebc86be64caefa5a2699420b30611c7-experiment-e-iue_w5e4/experiments/experiment_e/llama.json --mode formal --output /home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/llama/train-000256 --stop-after 256 --previous-step 192 --resume /home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/llama/train-000192/last.pt --selection /home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/llama/selection-000192.json --authorize-formal\n",
+    "stderr": ""
+  }
+}
