@@ -321,7 +321,8 @@ def verify(r):
     assert isinstance(r['argv'], list) and r['argv'] and all(isinstance(v,str) for v in r['argv'])
     assert Path(r['argv'][0]).is_absolute() and os.access(r['argv'][0], os.X_OK)
     assert Path(r['cwd']).is_dir() and Path(r['cwd']).is_absolute()
-    assert 0 < r['timeout_seconds'] <= 86400
+    timeout_limit = 21 * 86400 if r['job_id'].startswith('ipa-formal-') else 86400
+    assert 0 < r['timeout_seconds'] <= timeout_limit
     assert all(isinstance(k,str) and isinstance(v,str) for k,v in r.get('env',{}).items())
     assert 'GRID_JOB_ID' not in r.get('env', {}) and 'GRID_JOB_DIR' not in r.get('env', {})
     for item in r['inputs']:

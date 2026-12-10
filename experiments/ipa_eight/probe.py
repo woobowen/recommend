@@ -95,6 +95,9 @@ def train_update(route, rows, indexes, optimizer, params, generator, config, sta
     parameter = params[probe_name]
     actor_sum = kl_sum = gold_sum = max_delta = 0.0
     counts = dict(exact=0, valid=0, duplicates=0, zero_coefficient_groups=0)
+    record_rewards = config.get("record_reward_histogram", False)
+    reward_counts = {}
+    nonzero_coefficients = zero_reward_groups = 0
     diagnostic = {}
     with stages.stage("effective_batch_update"):
         for slot, row_index in enumerate(indexes):
@@ -113,6 +116,13 @@ def train_update(route, rows, indexes, optimizer, params, generator, config, sta
             counts["valid"] += int(valid.sum())
             counts["duplicates"] += group - len(set(map(tuple, candidate_ids)))
             counts["zero_coefficient_groups"] += int(coefficients.abs().max() < 1e-7)
+            if record_rewards:
+                # IPA rewards are integer percentages before floating-point rounding.
+                bins = (rewards * 100).round().to(torch.int64).tolist()
+                for score in bins:
+                    reward_counts[score] = reward_counts.get(score, 0) + 1
+                zero_reward_groups += int(not any(bins))
+                nonzero_coefficients += int((coefficients.abs() >= 1e-7).sum())
             if detailed:
                 append_json(out / "candidates.jsonl", {
                     "step": stages.update, "row_index": row_index, "slot": slot,
@@ -208,8 +218,15 @@ def train_update(route, rows, indexes, optimizer, params, generator, config, sta
     if measurement is not None:
         update.update(measurement, start_monotonic_ns=started_ns, end_monotonic_ns=ended_ns,
                       windows=len(indexes))
+    if record_rewards:
+        update.update(reward_counts_percent=reward_counts,
+                      nonzero_coefficients=nonzero_coefficients,
+                      coefficients=len(indexes) * group * 4,
+                      zero_reward_groups=zero_reward_groups,
+                      gradient_clipped=float(gradient) > config["grad_clip"])
     append_json(out / "updates.jsonl", update)
     print(update, flush=True)
+    return update
 
 
 def state_copy(params):
