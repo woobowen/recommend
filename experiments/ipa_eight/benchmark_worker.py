@@ -246,8 +246,13 @@ def evaluate(args, config, stages):
         cursor = state["continuation"]
         step = state["step"]
         stages.update = step
-        expected_cursor = continuation(args, config, {"row_identities_sha256": cursor["schedule_sha256"]}, step)
-        if (state["config"] != config or state["mode"] != config["mode"]
+        identity = read_json(source / "identity.json")
+        origin_job, origin_commit = args.checkpoint_origin or (args.job, args.commit)
+        expected_cursor = continuation(args, config, identity["inputs"], step)
+        expected_cursor.update(job_id=origin_job, source_commit=origin_commit)
+        if (identity["job_id"] != origin_job or identity["source_commit"] != origin_commit
+                or identity["unit"] != args.unit or identity["method"] != args.method
+                or state["config"] != dict(config, source_commit=origin_commit) or state["mode"] != config["mode"]
                 or step != checkpoint["step"] or cursor != expected_cursor):
             raise ValueError("evaluation checkpoint provenance differs")
         saved = state["parameters"]
@@ -260,6 +265,8 @@ def evaluate(args, config, stages):
         del state
         gc.collect()
     json_file(args.output / "evaluated_checkpoint.json", checkpoint)
+    json_file(args.output / "evaluated_checkpoint_origin.json",
+              {"job_id": origin_job, "source_commit": origin_commit, "source": str(source)})
 
     conditions = config["evaluation_conditions"]
     count = config["evaluation_rows"]
@@ -301,11 +308,14 @@ def main():
     parser.add_argument("--profile", type=Path, required=True)
     parser.add_argument("--gate", type=Path)
     parser.add_argument("--checkpoint-from", type=Path)
+    parser.add_argument("--checkpoint-origin", nargs=2, metavar=("JOB", "COMMIT"))
     args = parser.parse_args()
     if args.gate is not None and args.action != "train":
         parser.error("--gate applies only to training")
     if args.checkpoint_from is not None and args.action != "evaluate":
         parser.error("--checkpoint-from applies only to evaluation")
+    if args.checkpoint_origin and args.checkpoint_from is None:
+        parser.error("--checkpoint-origin requires --checkpoint-from")
     new_output = args.action == "train" or args.checkpoint_from is not None
     if new_output:
         args.output.mkdir(parents=True, exist_ok=True)

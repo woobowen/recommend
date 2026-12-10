@@ -69,8 +69,8 @@ def evaluate_checkpoint(config, state, split, conditions, limit, output, *, meas
         raise ValueError("Bounded validation is not an evenly spaced subset of the frozen axis")
     expected = [available[index] for index in indexes]
     config = dict(config, validation_axis=expected)
-    metrics = native.evaluate_checkpoint(config, state, split, conditions, limit, output,
-                                         measurement=measurement)
+    timing = {} if measurement is None else {"measurement": measurement}
+    metrics = native.evaluate_checkpoint(config, state, split, conditions, limit, output, **timing)
     root = Path(output)
     for condition in conditions:
         with (root / condition / "predictions.jsonl").open() as stream:

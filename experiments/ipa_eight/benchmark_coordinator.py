@@ -86,11 +86,16 @@ def proc_usage(process):
             if key in {"VmRSS", "VmHWM", "VmSwap", "Threads"}:
                 status[key] = int(value.split()[0])
         ticks = (proc / "stat").read_text().rsplit(")", 1)[1].split()
-        io = {line.split(":")[0]: int(line.split(":")[1])
-              for line in (proc / "io").read_text().splitlines()
-              if line.split(":")[0] in {"read_bytes", "write_bytes", "rchar", "wchar"}}
-        return {**identity, **status, "cpu_ticks": int(ticks[11]) + int(ticks[12]), "io": io}
-    except FileNotFoundError:
+        reading = {**identity, **status, "cpu_ticks": int(ticks[11]) + int(ticks[12])}
+        try:
+            reading["io"] = {line.split(":")[0]: int(line.split(":")[1])
+                             for line in (proc / "io").read_text().splitlines()
+                             if line.split(":")[0] in {"read_bytes", "write_bytes", "rchar", "wchar"}}
+        except (FileNotFoundError, ProcessLookupError, PermissionError) as error:
+            # Linux may deny access after an exit has begun, before Popen reaps the PID.
+            reading["io_unavailable"] = {"errno": error.errno, "kind": type(error).__name__}
+        return reading
+    except (FileNotFoundError, ProcessLookupError):
         return {"pid": process.pid, "exited_during_sample": True}
 
 
@@ -154,7 +159,7 @@ class Coordinator:
         append(self.output / "coordinator.jsonl", row)
         return row
 
-    def launch(self, worker, stage, directory, gate=None, checkpoint=None, profile=None):
+    def launch(self, worker, stage, directory, gate=None, checkpoint=None, profile=None, origin=None):
         route = self.inventory[worker["unit"]]
         env = worker_env(route["route"], self.args.gpu)
         threads = str(self.threads)
@@ -169,6 +174,8 @@ class Coordinator:
             argv.extend(("--gate", str(gate)))
         if checkpoint:
             argv.extend(("--checkpoint-from", str(checkpoint)))
+        if origin:
+            argv.extend(("--checkpoint-origin", *origin))
         log = directory / f"{stage}.log"
         directory.mkdir(parents=True, exist_ok=True)
         now = time.monotonic_ns()
@@ -414,9 +421,9 @@ class Coordinator:
             self.settle()
             self.wait([self.launch(scenario["workers"][0], "evaluate", child.output)])
 
-    def evaluation_with_peers(self, worker, directory, checkpoint, peers, *, label):
+    def evaluation_with_peers(self, worker, directory, checkpoint, peers, *, label, origin=None):
         evaluator = self.launch(worker, "evaluate", directory, checkpoint=checkpoint,
-                                profile=checkpoint / "profile.json")
+                                profile=checkpoint / "profile.json", origin=origin)
         failure_count = len(self.failures)
         while evaluator.pid in self.active:
             self.tick(strict=False)
@@ -487,6 +494,15 @@ class Coordinator:
 
     def evaluation_after_train_oom(self, scenario, directory):
         anchor = self.output / scenario["llama_anchor"]
+        origin = None
+        previous = getattr(self.args, "previous_job", None)
+        if not anchor.exists() and previous:
+            job_dir = Path(os.environ["GRID_JOB_DIR"]).parent / previous
+            status, req = (read_json(job_dir / name) for name in ("status.json", "request.json"))
+            if not status["cleanup"]["verified"] or req["job_id"] != previous:
+                raise UnsafeToContinue("Earlier job did not verify process cleanup")
+            origin = [previous, req["capture_version"]]
+            anchor = BENCHMARK_ROOT / previous / scenario["llama_anchor"]
         checkpoints = [path.parent for path in anchor.glob("*/training_complete.json")
                        if read_json(path).get("checkpoint")]
         if len(checkpoints) != 1:
@@ -500,7 +516,7 @@ class Coordinator:
             while not all(completions_between(children, started, time.monotonic_ns()).values()):
                 self.tick()
             direct = self.evaluation_with_peers(self.llama, attempt / "direct-evaluation", checkpoints[0],
-                                                children, label="direct_after_train_oom")
+                                                children, label="direct_after_train_oom", origin=origin)
             self.stop(children)
             self.wait(children, strict=direct)
             self.settle()
@@ -597,11 +613,14 @@ def main():
     parser.add_argument("--gpu", required=True)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--scenarios", nargs="+")
+    parser.add_argument("--previous-job")
     args = parser.parse_args()
     if not re.fullmatch(r"GPU-[0-9a-f-]{36}", args.gpu) or os.environ.get("CUDA_VISIBLE_DEVICES") != args.gpu:
         parser.error("Coordinator requires exactly the requested physical CUDA UUID")
     if not re.fullmatch("[0-9a-f]{40}", args.commit):
         parser.error("Coordinator requires a full immutable Git commit")
+    if args.previous_job and not re.fullmatch(r"ipa-eight-bench-[a-z0-9-]+", args.previous_job):
+        parser.error("invalid earlier benchmark job ID")
     if not (os.getsid(0) == os.getpid() == os.getpgrp()):
         parser.error("Coordinator must be the detached runner's session leader")
     inventory = units()

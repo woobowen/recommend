@@ -41,6 +41,8 @@ def submit(args):
             "--plan", str(release / PLAN), "--gpu", args.gpu, "--commit", args.commit]
     if args.scenarios:
         argv.extend(("--scenarios", *args.scenarios))
+    if args.previous_job:
+        argv.extend(("--previous-job", args.previous_job))
     request = {
         "schema": 1, "host": "zwlab-01", "uid": 1005, "user": "bwwu", "namespace": NAMESPACE,
         "deployment_sha256": DEPLOYMENT_SHA, "capture_version": args.commit, "job_id": args.job,
@@ -70,6 +72,7 @@ def main():
     launch.add_argument("job")
     launch.add_argument("gpu")
     launch.add_argument("--scenarios", nargs="+")
+    launch.add_argument("--previous-job")
     launch.add_argument("--timeout-seconds", type=int, required=True)
     query.add_argument("job")
     args = parser.parse_args()
@@ -77,6 +80,8 @@ def main():
         parser.error("a full fixed Git commit is required")
     if hasattr(args, "job") and not re.fullmatch(r"ipa-eight-bench-[a-z0-9-]+", args.job):
         parser.error("invalid benchmark job ID")
+    if getattr(args, "previous_job", None) and not re.fullmatch(r"ipa-eight-bench-[a-z0-9-]+", args.previous_job):
+        parser.error("invalid earlier benchmark job ID")
     if args.action == "deploy":
         deploy(args.commit, args.receipt)
     elif args.action == "submit":
