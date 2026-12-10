@@ -1,0 +1,201 @@
+{
+  "job_id": "ipa-formal-20261210-01",
+  "started_capture_at": "2026-12-10T06:49:52.797966+00:00",
+  "ended_capture_at": "2026-12-10T06:49:52.948910+00:00",
+  "runner": {},
+  "accepted": null,
+  "scope": "Queue, atomic JSON worker records, last complete lines of append-only worker logs; checkpoint stat without reading tensor payloads; reads are timestamped and non-atomic.",
+  "queue": null,
+  "fresh_gpus": {
+    "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae": {
+      "total": 24564,
+      "used": 9564,
+      "free": 14520,
+      "util": 42,
+      "index": 0,
+      "apps": [
+        {
+          "used": 9554,
+          "owner_scope": "third_party_or_unconfirmed"
+        }
+      ]
+    },
+    "GPU-59cac3bd-3645-668b-79c8-839e0d878893": {
+      "total": 24564,
+      "used": 22316,
+      "free": 1768,
+      "util": 50,
+      "index": 1,
+      "apps": [
+        {
+          "pid": 4022370,
+          "start_ticks": 745366430,
+          "used": 22306,
+          "owner_scope": "project_old_job"
+        }
+      ]
+    }
+  },
+  "e_original": {
+    "runner": {
+      "status": "RUNNING",
+      "started_at": "2026-12-08T21:34:02.423225+00:00",
+      "received_at": "2026-12-08T21:34:02.300708+00:00",
+      "exit_code": null,
+      "job_id": "e-formal-20261208-01",
+      "result_path": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output",
+      "supervisor": {
+        "argv": [
+          "/usr/bin/python3",
+          "-I",
+          "-S",
+          "-B",
+          "/home/bwwu/grid-audits/sid-extensions-p0/scripts/runner-a0-96h-79bc2e6c86d4410c.py",
+          "supervise",
+          "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01"
+        ],
+        "boot_id": "0b738489-caea-4a90-84fd-78747822038b",
+        "pid": 3821629,
+        "start_ticks": "737097919",
+        "uid": 1005
+      },
+      "worker": {
+        "argv": [
+          "/usr/bin/python3",
+          "-B",
+          "/data/bwwu/experiment-e-prep/releases/7fee441bcebc86be64caefa5a2699420b30611c7/experiments/experiment_e/joint_job.py",
+          "--mode",
+          "formal",
+          "--grid-gpu",
+          "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae",
+          "--llama-gpu",
+          "GPU-59cac3bd-3645-668b-79c8-839e0d878893",
+          "--authorize-formal"
+        ],
+        "boot_id": "0b738489-caea-4a90-84fd-78747822038b",
+        "pid": 3821631,
+        "start_ticks": "737097932",
+        "uid": 1005
+      },
+      "supervisor_proc_readback": {
+        "pid": 3821629,
+        "ppid": 1,
+        "pgid": 3821629,
+        "session": 3821629,
+        "state": "S",
+        "start_ticks": 737097919,
+        "uid": 1005
+      },
+      "worker_proc_readback": {
+        "pid": 3821631,
+        "ppid": 3821629,
+        "pgid": 3821631,
+        "session": 3821631,
+        "state": "S",
+        "start_ticks": 737097932,
+        "uid": 1005
+      }
+    },
+    "conditions": {
+      "Normal": {
+        "completed_metric": {
+          "hit@1": 0.0646697884708542,
+          "hit@5": 0.08973841433876958,
+          "hit@10": 0.11173906022929113,
+          "hit@20": 0.13709026320038753,
+          "ndcg@5": 0.07753196432350903,
+          "ndcg@10": 0.08459645538952544,
+          "ndcg@20": 0.09105439625995936,
+          "mrr@5": 0.07351579740567307,
+          "mrr@10": 0.07640218475031975,
+          "mrr@20": 0.07819978176494621,
+          "ItemHit@5": 0.089375100920394,
+          "ItemNDCG@5": 0.0767590993939989,
+          "ItemHit@10": 0.11105280155013725,
+          "ItemNDCG@10": 0.08371258358805697,
+          "ItemHit@20": 0.13674713386081058,
+          "ItemNDCG@20": 0.09026267548943799,
+          "users": 24772,
+          "candidates": 495440,
+          "anomalies": {
+            "invalid_complete_sid_candidates": 1052,
+            "duplicate_candidate_occurrences": 0,
+            "colliding_sid_candidate_occurrences": 4828,
+            "targets_with_colliding_sid": 122
+          },
+          "seconds": 15175.271730819717,
+          "generation_seconds": 13859.724640253931,
+          "allocator_peak_allocated_bytes": 19675851776,
+          "allocator_peak_reserved_bytes": 22900899840
+        },
+        "file": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/llama/evaluation/Normal/predictions.jsonl",
+        "last_complete_row_index": 24771,
+        "rows_from_contiguous_index": 24772,
+        "bytes_at_capture": 398620411
+      },
+      "S2": {
+        "completed_metric": {
+          "hit@1": 0.056152107217826576,
+          "hit@5": 0.08860810592604554,
+          "hit@10": 0.10838850314871629,
+          "hit@20": 0.13458743742935572,
+          "ndcg@5": 0.073124193293837,
+          "ndcg@10": 0.07948478467291548,
+          "ndcg@20": 0.08612715170902183,
+          "mrr@5": 0.06800083427525701,
+          "mrr@10": 0.07060509305180708,
+          "mrr@20": 0.07243749746699403,
+          "ItemHit@5": 0.08836589698046181,
+          "ItemNDCG@5": 0.07238269151482886,
+          "ItemHit@10": 0.10810592604553527,
+          "ItemNDCG@10": 0.07871395889194133,
+          "ItemHit@20": 0.13390117875020183,
+          "ItemNDCG@20": 0.08525297600019341,
+          "users": 24772,
+          "candidates": 495440,
+          "anomalies": {
+            "invalid_complete_sid_candidates": 517,
+            "duplicate_candidate_occurrences": 0,
+            "colliding_sid_candidate_occurrences": 4849,
+            "targets_with_colliding_sid": 122
+          },
+          "seconds": 15331.906394770369,
+          "generation_seconds": 13991.009106204845,
+          "allocator_peak_allocated_bytes": 19620785152,
+          "allocator_peak_reserved_bytes": 22900899840
+        },
+        "file": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/llama/evaluation/S2/predictions.jsonl",
+        "last_complete_row_index": 24771,
+        "rows_from_contiguous_index": 24772,
+        "bytes_at_capture": 397732279
+      },
+      "S3a": {
+        "completed_metric": null,
+        "file": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/llama/evaluation/S3a/predictions.jsonl",
+        "last_complete_row_index": 10016,
+        "rows_from_contiguous_index": 10017,
+        "bytes_at_capture": 170864804
+      },
+      "S3b": {
+        "completed_metric": null,
+        "file": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/llama/evaluation/S3b/predictions.jsonl",
+        "last_complete_row_index": null,
+        "rows_from_contiguous_index": 0,
+        "bytes_at_capture": 0
+      },
+      "S4": {
+        "completed_metric": null,
+        "file": "/home/bwwu/grid-audits/sid-extensions-p0/jobs/e-formal-20261208-01/output/llama/evaluation/S4/predictions.jsonl",
+        "last_complete_row_index": null,
+        "rows_from_contiguous_index": 0,
+        "bytes_at_capture": 0
+      }
+    }
+  },
+  "canonical_locks": [
+    "3821631 FLOCK WRITE /data/bwwu/experiment-e-prep/GPU-59cac3bd-3645-668b-79c8-839e0d878893.lock"
+  ],
+  "worker_evidence": {},
+  "preflight_log": null,
+  "publication_scope": "Identity of third-party GPU processes and launchers suppressed. Timestamps, counts, memory, utilization and evaluation indices retained."
+}
