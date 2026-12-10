@@ -11,7 +11,9 @@ import hashlib
 
 JOBS = Path("/home/bwwu/grid-audits/sid-extensions-p0/jobs")
 RUNS = Path("/data/bwwu/ipa-eight-20261209/runs")
-RUNNER_FILES = ("accepted.json", "request.json", "status.json", "cleanup.json", "work.log")
+BENCHMARKS = RUNS.with_name("benchmarks")
+RUNNER_FILES = ("accepted.json", "attempt.json", "request.json", "status.json", "cleanup.json", "work.log",
+                "supervisor.log", "members.jsonl")
 EVIDENCE_SUFFIXES = {".json", ".jsonl", ".log", ".txt"}
 
 
@@ -19,7 +21,7 @@ def stream_evidence(job):
     if not re.fullmatch(r"ipa-eight-[a-z0-9-]+", job):
         raise ValueError("invalid IPA job ID")
     runner = JOBS / job
-    run = RUNS / job
+    run = (BENCHMARKS if job.startswith("ipa-eight-bench-") else RUNS) / job
     status = json.loads((runner / "status.json").read_text())
     if status["status"] in {"RUNNING", "ACCEPTED"}:
         raise ValueError("the runner has yet to reach a terminal state")

@@ -549,7 +549,7 @@ def freeze_validation_axis(config):
             "data": assets.identity["data"], "rows": rows}
 
 
-def evaluate_checkpoint(config, state, split, conditions, limit, output):
+def evaluate_checkpoint(config, state, split, conditions, limit, output, *, measurement=None):
     """Run immutable A0's 20-beam BF16 protocol after the train process exits."""
     from transformers.models.llama.modeling_llama import LlamaAttention
 
@@ -578,6 +578,8 @@ def evaluate_checkpoint(config, state, split, conditions, limit, output):
     model.eval()
     torch.cuda.synchronize()
     load_seconds = time.monotonic() - total_start
+    if measurement is not None:
+        measurement["model_loaded_monotonic_ns"] = time.monotonic_ns()
     config_receipt = {
         "split": split, "requested_limit": limit, "dtype": "bfloat16",
         "quantized": False, "attention": "native eager", "adapter": "strict named E checkpoint",
@@ -603,6 +605,8 @@ def evaluate_checkpoint(config, state, split, conditions, limit, output):
     if axis and [row["row_idx"] for row in axis] != indexes:
         raise ValueError("LLaMA Normal validation indices differ from frozen axis")
     results = {}
+    if measurement is not None:
+        measurement["start_monotonic_ns"] = time.monotonic_ns()
     with torch.no_grad():
         for condition in conditions:
             mode = MODES[condition.lower()]
@@ -696,4 +700,6 @@ def evaluate_checkpoint(config, state, split, conditions, limit, output):
             }
             with (scope / "metrics.json").open("x") as stream:
                 json.dump(results[condition], stream, indent=2, allow_nan=False)
+    if measurement is not None:
+        measurement["end_monotonic_ns"] = time.monotonic_ns()
     return results

@@ -54,7 +54,7 @@ class Route(native.Route):
         return prefixes, paths
 
 
-def evaluate_checkpoint(config, state, split, conditions, limit, output):
+def evaluate_checkpoint(config, state, split, conditions, limit, output, *, measurement=None):
     """Check native V2 paired validation against its frozen E prompt identities."""
     if split not in {"valid", "validation"} or type(limit) is not int or limit < 1:
         raise ValueError("LLaMA IPA evaluation requires a bounded validation split")
@@ -69,7 +69,8 @@ def evaluate_checkpoint(config, state, split, conditions, limit, output):
         raise ValueError("Bounded validation is not an evenly spaced subset of the frozen axis")
     expected = [available[index] for index in indexes]
     config = dict(config, validation_axis=expected)
-    metrics = native.evaluate_checkpoint(config, state, split, conditions, limit, output)
+    metrics = native.evaluate_checkpoint(config, state, split, conditions, limit, output,
+                                         measurement=measurement)
     root = Path(output)
     for condition in conditions:
         with (root / condition / "predictions.jsonl").open() as stream:

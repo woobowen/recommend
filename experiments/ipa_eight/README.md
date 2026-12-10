@@ -1,6 +1,6 @@
 # GRID 与 LETTER A0 八项 IPA 有界预跑
 
-本实验承接 [Experiment E](../experiment_e/README.md) 的训练和评价实现。本轮 13 个 B0 单元各保留八方法，共 104 格。每个可执行的格从原生 B0 开始，独立进行两次实际更新。每个单元复用模型装载和训练窗口排程，每种方法恢复完全相同的起始参数并单独创建 Adam/AdamW、候选 RNG 和训练 RNG。固定数据轴和独立 B0 参见 `grid_units.json`、`grid_axes.json`、`llama_unit.json`。普通 GRID Instruments 绑定原生 10,611 商品轴，LETTER A0 使用作者发布的 9,922 商品轴。
+本实验承接 [Experiment E](../experiment_e/README.md) 的训练和评价实现。原始设计与历史报告覆盖 13 个 B0 单元的 104 格。用户已取消 Beauty decoder-only 和 token-causal ED 各自第二个 B0 的共 16 格，现行有效范围为已验收的 88 格。历史报告继续记录这 16 格的原状态。每个可执行的预跑格从原生 B0 开始，独立进行两次实际更新。每个单元复用模型装载和训练窗口排程，每种方法恢复完全相同的起始参数并单独创建 Adam/AdamW、候选 RNG 和训练 RNG。固定数据轴和独立 B0 参见 `grid_units.json`、`grid_axes.json`、`llama_unit.json`。普通 GRID Instruments 绑定原生 10,611 商品轴，LETTER A0 使用作者发布的 9,922 商品轴。
 
 | 方法 | 候选策略 | 奖励分量 | 奖励权重 | actor 系数 |
 | --- | --- | --- | --- | --- |
@@ -39,3 +39,7 @@ python3 -B -m experiments.ipa_eight.summarize raw catalogs results
 `server.py` 用本仓库的固定提交部署共享实现和已有 E 运行依赖，逐文件对比服务器与 Git。队列复用验证过的 runner，持有物理卡 UUID 的项目锁，串行执行实际方法和阶段。实际配置、入口、输出状态与 GPU 样本写入各次任务目录。`collect.py` 拉回终态 job 的运行原文与 runner 回执，检查成员哈希。`summarize.py` 独立复算候选奖励与系数、验证窗口、覆盖、指标均值及恢复收据，包含 104 格并给出每个通过格的本轮实测与候选正式预算估计。原始记录含所有预跑训练组。
 
 正式预算估算沿用历史 E 的候选参考规模，GRID 600 次更新，LLaMA 384 次更新，各六次固定 512 验证及一次五条件全量评价。成本表按本轮观测的两步更新、少量验证与生成样本估算，GPU 队列等待单列。LLaMA 估算计入分段退出重载和原生评价权重装载。GRID 评价区间用本轮四用户批和原生八用户批的两种外推，LLaMA 按每条件实测的逐用户生成耗时范围外推，连同评估记录的平均宿主端处理成本。区间表达观测量和外推假设，共驻吞吐需要独立实测。正式安排仍待确认。
+
+## 单卡并发短程测量
+
+[测量方案与复算入口](BENCHMARK.md) 说明收尾验证、1 LLaMA＋2 GRID 以及 8／12／16 GRID。这个一次性 benchmark 使用独立配置、作业和输出目录，完成的权重仅用于此次恢复与评价检查。

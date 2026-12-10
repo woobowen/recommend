@@ -20,6 +20,7 @@ from experiments.experiment_e.runtime import (
 )
 
 from .config import CONDITIONS, probe_config
+from .lifecycle.compile_workers import close_compile_workers
 from .objective import (
     METHODS, action_indices, candidate_terms, credit, log_distributions, rollout,
 )
@@ -75,9 +76,15 @@ def gradient_norm(gradient):
     return None if gradient is None else float(gradient.norm())
 
 
-def train_update(route, rows, indexes, optimizer, params, generator, config, stages, out):
+def train_update(route, rows, indexes, optimizer, params, generator, config, stages, out, measurement=None):
     optimizer.zero_grad(set_to_none=True)
-    started = time.monotonic()
+    started_ns = time.monotonic_ns()
+    detailed = measurement is None
+    if measurement is not None:
+        append_json(out / "step_starts.jsonl", {
+            **measurement, "step": stages.update, "start_monotonic_ns": started_ns,
+            "windows": len(indexes),
+        })
     group = config["group"]
     method = METHODS[config["method"]]
     scale = 1.0 / (len(indexes) * group * 4)
@@ -106,14 +113,15 @@ def train_update(route, rows, indexes, optimizer, params, generator, config, sta
             counts["valid"] += int(valid.sum())
             counts["duplicates"] += group - len(set(map(tuple, candidate_ids)))
             counts["zero_coefficient_groups"] += int(coefficients.abs().max() < 1e-7)
-            append_json(out / "candidates.jsonl", {
-                "step": stages.update, "row_index": row_index, "slot": slot,
-                "history_items": route.history_length(row),
-                "source_row": route.row_key(row) if hasattr(route, "row_key") else None,
-                "target": target.tolist(), "candidates": candidate_ids, "old_logp": old.tolist(),
-                "valid": valid.tolist(), "exact": exact.tolist(), "reward": rewards.tolist(),
-                "actor_coefficients": coefficients.tolist(),
-            })
+            if detailed:
+                append_json(out / "candidates.jsonl", {
+                    "step": stages.update, "row_index": row_index, "slot": slot,
+                    "history_items": route.history_length(row),
+                    "source_row": route.row_key(row) if hasattr(route, "row_key") else None,
+                    "target": target.tolist(), "candidates": candidate_ids, "old_logp": old.tolist(),
+                    "valid": valid.tolist(), "exact": exact.tolist(), "reward": rewards.tolist(),
+                    "actor_coefficients": coefficients.tolist(),
+                })
             chunks = candidates.split(config["candidate_chunk"])
             row_actor = row_kl = row_delta = 0.0
             actor_probe = kl_probe = None
@@ -133,7 +141,7 @@ def train_update(route, rows, indexes, optimizer, params, generator, config, sta
                     combined = (actor + config["beta"] * kl) * scale
                     if not bool(torch.isfinite(combined)):
                         raise FloatingPointError("nonfinite candidate objective")
-                    if slot == 0:
+                    if detailed and slot == 0:
                         gradient = parameter_gradient(actor * scale, parameter)
                         if gradient is not None:
                             actor_probe = gradient if actor_probe is None else actor_probe + gradient
@@ -152,7 +160,7 @@ def train_update(route, rows, indexes, optimizer, params, generator, config, sta
             contribution = gold * (route.gold_weight(row) / gold_weight)
             if not bool(torch.isfinite(contribution)):
                 raise FloatingPointError("nonfinite gold NTP")
-            if slot == 0:
+            if detailed and slot == 0:
                 diagnostic = {
                     "scope": "first training window, all candidate chunks, one parameter",
                     "parameter": probe_name, "row_index": row_index,
@@ -165,11 +173,14 @@ def train_update(route, rows, indexes, optimizer, params, generator, config, sta
             kl_sum += row_kl * scale
             gold_sum += float(contribution.detach())
             max_delta = max(max_delta, row_delta)
-            append_json(out / "group_losses.jsonl", {
-                "step": stages.update, "row_index": row_index, "slot": slot,
-                "actor": row_actor / (group * 4), "forward_kl": row_kl / (group * 4),
-                "gold_ntp": float(gold.detach()), "max_abs_ratio_delta": row_delta,
-            })
+            if detailed:
+                append_json(out / "group_losses.jsonl", {
+                    "step": stages.update, "row_index": row_index, "slot": slot,
+                    "actor": row_actor / (group * 4), "forward_kl": row_kl / (group * 4),
+                    "gold_ntp": float(gold.detach()), "max_abs_ratio_delta": row_delta,
+                })
+            else:
+                del gold, contribution
 
         missing = [name for name, p in params.items() if p.grad is None]
         frozen_grads = [name for name, p in route.model.named_parameters()
@@ -181,8 +192,9 @@ def train_update(route, rows, indexes, optimizer, params, generator, config, sta
         optimizer.step()
         optimizer.zero_grad(set_to_none=True)
 
+    ended_ns = time.monotonic_ns()
     update = {
-        "step": stages.update, "wall_sec": time.monotonic() - started,
+        "step": stages.update, "wall_sec": (ended_ns - started_ns) / 1_000_000_000,
         "groups": len(indexes), "candidates_per_group": group, "candidate_chunk": config["candidate_chunk"],
         "gold_supervised_weight": gold_weight, "actor": actor_sum, "forward_kl": kl_sum,
         "gold_ntp": gold_sum, "total_loss": actor_sum + config["beta"] * kl_sum + config["lambda_ntp"] * gold_sum,
@@ -193,6 +205,9 @@ def train_update(route, rows, indexes, optimizer, params, generator, config, sta
         "cuda_peak_allocated_B": torch.cuda.max_memory_allocated(),
         "cuda_peak_reserved_B": torch.cuda.max_memory_reserved(), **counts,
     }
+    if measurement is not None:
+        update.update(measurement, start_monotonic_ns=started_ns, end_monotonic_ns=ended_ns,
+                      windows=len(indexes))
     append_json(out / "updates.jsonl", update)
     print(update, flush=True)
 
@@ -404,4 +419,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    with close_compile_workers():
+        main()

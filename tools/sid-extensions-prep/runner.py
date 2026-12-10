@@ -25,6 +25,7 @@ JOB_ROOT = Path(DEPLOYMENT['job_root'])
 
 TERM_GRACE_SECONDS = 2.0
 KILL_GRACE_SECONDS = 3.0
+NORMAL_EXIT_GRACE_SECONDS = 3.0
 
 def utc():
     return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -82,7 +83,7 @@ def proc_record(pid):
     """Minimal Linux identity, including zombies; never exports command/env."""
     p = Path('/proc') / str(pid)
     fields = (p/'stat').read_text().rsplit(')', 1)[1].split()
-    return {'pid':int(pid), 'start_ticks':fields[19], 'uid':p.stat().st_uid,
+    return {'pid':int(pid), 'ppid':int(fields[1]), 'start_ticks':fields[19], 'uid':p.stat().st_uid,
             'pgid':int(fields[2]), 'session_id':int(fields[3]), 'state':fields[0]}
 
 def member_identity(record, boot_id):
@@ -187,7 +188,7 @@ def observe_group(group):
     result['known_members'] = sorted(known.values(),key=lambda v:(v['pid'],v['start_ticks']))
     result['scan_complete'] = not result['scan_errors']
     result['verified_empty'] = not any(result[k] for k in
-                                      ['owned_live','unconfirmed_live','unsupported_live','scan_errors'])
+                                      ['owned_live','unconfirmed_live','unsupported_live','zombies','scan_errors'])
     return result
 
 def remember(group, observation):
@@ -195,6 +196,43 @@ def remember(group, observation):
 
 def public_observation(observation):
     return {k:v for k,v in observation.items() if k!='known_members'}
+
+class MemberTrace:
+    """Record transitions for proven task members only, without their environment."""
+
+    def __init__(self, path):
+        self.path = path
+        self.members = {}
+
+    def record(self, observation):
+        current = {}
+        for member in observation['owned_live']:
+            pid = member['pid']
+            try:
+                before = proc_record(pid)
+                argv = (Path('/proc') / str(pid) / 'cmdline').read_bytes()
+                after = proc_record(pid)
+            except (FileNotFoundError, ProcessLookupError, PermissionError):
+                continue
+            if (same_member(before, member, member['boot_id'])
+                    and same_member(after, member, member['boot_id']) and after['state'] != 'Z'):
+                current[(pid, member['start_ticks'])] = dict(
+                    member, ppid=after['ppid'], argv=argv.decode('utf-8','replace').rstrip('\0').split('\0'))
+        for member in observation['zombies']:
+            current[(member['pid'], member['start_ticks'])] = dict(member, state='Z')
+        records = [
+            dict(at=observation['observed_at'], event='observed', member=value)
+            for key, value in current.items() if value != self.members.get(key)
+        ]
+        records.extend(
+            dict(at=observation['observed_at'], event='no_longer_observed', member=value)
+            for key, value in self.members.items() if key not in current
+        )
+        self.members = current
+        if records:
+            with self.path.open('a') as stream:
+                for record in records:
+                    stream.write(json.dumps(record) + '\n')
 
 def signal_member(group, saved, signum):
     """No killpg/PID reuse window: bind pidfd, then recheck identity + proof."""
@@ -326,12 +364,16 @@ def artifacts(job):
     return [{'path':str(p.relative_to(job)), 'bytes':p.stat().st_size, 'sha256':sha(p)}
             for p in sorted((job/'output').rglob('*')) if p.is_file() and not p.is_symlink()]
 
-def stop_worker(p, group, job, reason):
+def stop_worker(p, group, job, reason, trace=None, normal_exit=None):
     """Bounded TERM/KILL rounds; leader exit never terminates the group check."""
     report = {'reason':reason,'started_at':utc(),'events':[],'verified':False}
+    if normal_exit is not None:
+        report['normal_exit'] = normal_exit
     def scan():
         p.poll()  # Reap only our direct child; never treats its exit as group exit.
         observed = observe_group(group);remember(group,observed)
+        if trace is not None:
+            trace.record(observed)
         report['last_observation'] = public_observation(observed)
         return observed
     report['initial_observation'] = public_observation(scan())
@@ -358,15 +400,40 @@ def stop_worker(p, group, job, reason):
     atomic(job/'cleanup.json',report)
     return report
 
+def finish_normal_exit(p, group, job, interrupted, trace):
+    """Let naturally exiting auxiliaries close before considering a signal."""
+    report = {'reason':'NORMAL_EXIT_CHECK','started_at':utc(),'events':[],
+              'grace_seconds':NORMAL_EXIT_GRACE_SECONDS}
+    deadline = time.monotonic() + NORMAL_EXIT_GRACE_SECONDS
+    while True:
+        observed = observe_group(group)
+        remember(group, observed)
+        if trace is not None:
+            trace.record(observed)
+        report['last_observation'] = public_observation(observed)
+        report.setdefault('initial_observation', report['last_observation'])
+        if observed['verified_empty']:
+            report.update(verified=True, ended_at=utc())
+            atomic(job/'cleanup.json', report)
+            return report
+        if interrupted() or time.monotonic() >= deadline:
+            report.update(verified=False, ended_at=utc())
+            reason = 'INTERRUPTED' if interrupted() else 'LEADER_EXITED_WITH_MEMBERS'
+            return stop_worker(p, group, job, reason, trace, normal_exit=report)
+        time.sleep(0.05)
+
 def supervise(job):
     job=job_path(job); p=None; saved=None; group=None; cleanup=None; interrupted=False
     def on_signal(signum,frame):
         nonlocal interrupted
         interrupted=True
     signal.signal(signal.SIGTERM,on_signal); signal.signal(signal.SIGINT,on_signal)
+    trace = None
     with lock(job/'.run.lock',nonblock=True):
         try:
             r=read(job/'request.json'); verify(r)
+            if r.get('env', {}).get('GRID_RUNNER_TRACE_MEMBERS') == '1':
+                trace = MemberTrace(job/'members.jsonl')
             assert sha(__file__)==read(job/'accepted.json')['runner_sha256'], 'runner changed'
             # A durable claim survives supervisor death and prevents any second execution.
             with (job/'attempt.json').open('x') as f:
@@ -386,26 +453,29 @@ def supervise(job):
             deadline=time.monotonic()+r['timeout_seconds'];timed_out=False
             while p.poll() is None:
                 observed=observe_group(group)
+                if trace is not None:
+                    trace.record(observed)
                 old_members=group['known_members'];remember(group,observed)
                 if old_members!=group['known_members']:
                     with lock(job/'.state.lock'):
                         s=read(job/'status.json');s['worker_group']=group;atomic(job/'status.json',s)
                 if interrupted or time.monotonic()>=deadline:
                     timed_out=not interrupted
-                    cleanup=stop_worker(p,group,job,'INTERRUPTED' if interrupted else 'TIMED_OUT');break
+                    cleanup=stop_worker(p,group,job,'INTERRUPTED' if interrupted else 'TIMED_OUT',trace);break
                 try:p.wait(timeout=min(0.25,max(0.01,deadline-time.monotonic())))
                 except subprocess.TimeoutExpired:pass
-            orphaned=False
+            rc=p.poll()
             if cleanup is None:
-                observed=observe_group(group);remember(group,observed)
-                orphaned=not observed['verified_empty']
-                cleanup=stop_worker(p,group,job,'LEADER_EXITED_WITH_MEMBERS' if orphaned else 'NORMAL_EXIT_CHECK')
+                if rc == 0 and not interrupted:
+                    cleanup=finish_normal_exit(p,group,job,lambda:interrupted,trace)
+                else:
+                    cleanup=stop_worker(p,group,job,'INTERRUPTED' if interrupted else 'LEADER_FAILED',trace)
             rc=p.poll()
             if rc is None:
                 cleanup['verified']=False
                 cleanup['leader_exit_unconfirmed']=True
                 atomic(job/'cleanup.json',cleanup)
-            outcome='CLEANUP_UNCONFIRMED' if not cleanup['verified'] else 'TIMED_OUT' if timed_out else 'INTERRUPTED' if interrupted else 'WORKERS_TERMINATED' if orphaned else 'SUCCEEDED' if rc==0 else 'FAILED'
+            outcome='CLEANUP_UNCONFIRMED' if not cleanup['verified'] else 'TIMED_OUT' if timed_out else 'INTERRUPTED' if interrupted else 'FAILED' if rc!=0 else 'WORKERS_TERMINATED' if cleanup['events'] else 'SUCCEEDED'
             with lock(job/'.state.lock'):
                 s=read(job/'status.json');s.update(exit_code=rc,ended_at=utc(),
                     status=outcome,worker_group=group,cleanup=cleanup,
@@ -415,7 +485,7 @@ def supervise(job):
         except BaseException as e:
             cleanup_error=None
             if p is not None and group is not None:
-                try:cleanup=stop_worker(p,group,job,'SUPERVISOR_ERROR')
+                try:cleanup=stop_worker(p,group,job,'SUPERVISOR_ERROR',trace)
                 except BaseException as error:cleanup_error=repr(error)
             worker_live=bool(p and (p.poll() is None or not cleanup or not cleanup['verified']))
             with lock(job/'.state.lock'):
