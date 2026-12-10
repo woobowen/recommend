@@ -6,6 +6,8 @@
 
 截至本次独立取样，新增 optimizer update 数为 0，可计入关键验收的训练监视为 0 分钟。正式 loss、梯度、验证、实际共卡吞吐及 30 分钟正式运行监视需以后续新 optimizer update 和对应原始记录核验。`independent-runner-query.json`、`independently-observed-formal.json` 保存该次原始回读，`independent-live-observations.json` 保存核验输入和时间边界。报告截止时间晚于本独立取样时，以之后的原始观测时间与实际更新记录为准。
 
-我随后直接核对了 01:59:12 EST／14:59:12 北京时间的 `waiting-05.json`。73 项和 GRID GPU 回归仍在等待，实际新增正式更新仍为 0。GPU0 的外部 CUDA PID 已从 4152552 变为 4157279，仍有占用。GPU1 的 E evaluator PID 保持 4022370，原 E 预测继续推进到 60,454／123,860 条。
+我随后直接核对了 01:59:12 EST／14:59:12 北京时间的 `waiting-05.json`。73 项和 GRID GPU 回归仍在等待，实际新增正式更新仍为 0。GPU0 的外部 CUDA PID 在两次观察之间发生变化，仍有占用。GPU1 的 E evaluator PID 保持 4022370，原 E 预测继续推进到 60,454／123,860 条。
 
 该份原始快照内的 append-only 调度事件显示，06:57:51.885587 UTC 进入 GPU0 空档确认，06:58:11.871220 UTC 恢复外部进程等待，用卡身份从旧 launcher 切换为新的 launcher 和 CUDA PID。观测空档约 20 秒，短于所需的 90 秒，PU 始终 `PENDING` 且尝试数组为空。这个真实现场验证了短暂空档的拒绝路径。资源满足时的 PU 自动启动通过受控模拟复核。
+
+我核对归档截止原件 `cutoff.json`，其采样于 02:01:29 EST／15:01:29 北京时间开始。runner 仍为 `RUNNING`，73 项和 GRID GPU 回归保持 `PENDING`，`worker_evidence` 为空，新增正式更新和有效训练监视仍均为 0。GPU0 free 15,082 MiB，外部 CUDA 进程仍在运行。GPU1 free 1,768 MiB，原 E 的有效 FLOCK 与 evaluator 仍在，已写预测 60,676／123,860 条，约 48.99%。
