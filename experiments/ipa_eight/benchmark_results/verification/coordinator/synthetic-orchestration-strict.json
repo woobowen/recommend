@@ -1,0 +1,224 @@
+{
+  "returncode": 1,
+  "outcomes": {
+    "solo-llama": "completed",
+    "solo-grid": "completed",
+    "mixed-pass": "completed",
+    "mixed-oom": "failed",
+    "mixed-staggered": "failed",
+    "grid-8": "completed",
+    "grid-12": "completed",
+    "grid-16": "completed"
+  },
+  "mixed_evaluations": [
+    {
+      "monotonic_ns": 52972067390153,
+      "unix_ns": 1796871273761708660,
+      "event": "mixed_evaluation",
+      "scenario": "mixed-pass",
+      "label": "direct",
+      "evaluator": 150579,
+      "returncode": 0,
+      "start_monotonic_ns": 52971764512777,
+      "end_monotonic_ns": 52972066856644,
+      "peer_workers": [
+        "grid-a",
+        "grid-b"
+      ],
+      "output": "/tmp/ipa-coordinator-check.348qIu/runs/fake-coordinator-job/mixed-pass/direct-evaluation",
+      "peer_updates": {
+        "grid-a": 10,
+        "grid-b": 10
+      },
+      "native_window": {
+        "start_monotonic_ns": 52971787553354,
+        "end_monotonic_ns": 52971937708680
+      },
+      "native_peer_updates": {
+        "grid-a": 5,
+        "grid-b": 5
+      }
+    },
+    {
+      "monotonic_ns": 52973707879690,
+      "unix_ns": 1796871275402197970,
+      "event": "mixed_evaluation",
+      "scenario": "mixed-oom",
+      "label": "direct_after_train_oom",
+      "evaluator": 150591,
+      "returncode": 0,
+      "start_monotonic_ns": 52973405620044,
+      "end_monotonic_ns": 52973707452684,
+      "peer_workers": [
+        "grid-a",
+        "grid-b"
+      ],
+      "output": "/tmp/ipa-coordinator-check.348qIu/runs/fake-coordinator-job/mixed-oom/evaluation-after-train-oom/direct-evaluation",
+      "peer_updates": {
+        "grid-a": 10,
+        "grid-b": 10
+      },
+      "native_window": {
+        "start_monotonic_ns": 52973428207930,
+        "end_monotonic_ns": 52973578337984
+      },
+      "native_peer_updates": {
+        "grid-a": 5,
+        "grid-b": 5
+      }
+    },
+    {
+      "monotonic_ns": 52975129723027,
+      "unix_ns": 1796871276824041891,
+      "event": "mixed_evaluation",
+      "scenario": "mixed-staggered",
+      "label": "direct",
+      "evaluator": 150602,
+      "returncode": 1,
+      "start_monotonic_ns": 52974826644850,
+      "end_monotonic_ns": 52975129287792,
+      "peer_workers": [
+        "grid-a",
+        "grid-b"
+      ],
+      "output": "/tmp/ipa-coordinator-check.348qIu/runs/fake-coordinator-job/mixed-staggered/direct-evaluation",
+      "peer_updates": {
+        "grid-a": 10,
+        "grid-b": 10
+      },
+      "native_window": {
+        "start_monotonic_ns": 52974847661630,
+        "end_monotonic_ns": 52974997774216
+      },
+      "native_peer_updates": {
+        "grid-a": 5,
+        "grid-b": 5
+      }
+    }
+  ],
+  "measurement_windows": [
+    {
+      "monotonic_ns": 52970343313831,
+      "unix_ns": 1796871272037632425,
+      "event": "measurement_end",
+      "scenario": "solo-llama",
+      "kind": "anchor_training",
+      "start_monotonic_ns": 52970046145235,
+      "end_monotonic_ns": 52970137407806,
+      "completed_updates": {
+        "llama-worker": 3
+      }
+    },
+    {
+      "monotonic_ns": 52970850815138,
+      "unix_ns": 1796871272545133670,
+      "event": "measurement_end",
+      "scenario": "solo-grid",
+      "kind": "anchor_training",
+      "start_monotonic_ns": 52970550330484,
+      "end_monotonic_ns": 52970733154511,
+      "completed_updates": {
+        "grid-worker": 6
+      }
+    },
+    {
+      "monotonic_ns": 52971562414321,
+      "unix_ns": 1796871273256732798,
+      "event": "measurement_end",
+      "scenario": "mixed-pass",
+      "kind": "mixed_training",
+      "start_monotonic_ns": 52971262310112,
+      "end_monotonic_ns": 52971383115506,
+      "completed_updates": {
+        "llama-worker": 3,
+        "grid-a": 3,
+        "grid-b": 2
+      }
+    },
+    {
+      "monotonic_ns": 52974623796369,
+      "unix_ns": 1796871276318114906,
+      "event": "measurement_end",
+      "scenario": "mixed-staggered",
+      "kind": "mixed_training",
+      "start_monotonic_ns": 52974325962908,
+      "end_monotonic_ns": 52974446349654,
+      "completed_updates": {
+        "llama-worker": 3,
+        "grid-a": 3,
+        "grid-b": 3
+      }
+    },
+    {
+      "monotonic_ns": 52977266044007,
+      "unix_ns": 1796871278960362545,
+      "event": "measurement_end",
+      "scenario": "grid-8",
+      "kind": "grid_training",
+      "start_monotonic_ns": 52976967285431,
+      "end_monotonic_ns": 52977265293667,
+      "completed_updates": {
+        "grid-0": 8,
+        "grid-1": 8,
+        "grid-2": 8,
+        "grid-3": 9,
+        "grid-4": 8,
+        "grid-5": 8,
+        "grid-6": 8,
+        "grid-7": 8
+      }
+    },
+    {
+      "monotonic_ns": 52979603744752,
+      "unix_ns": 1796871281298063287,
+      "event": "measurement_end",
+      "scenario": "grid-12",
+      "kind": "grid_training",
+      "start_monotonic_ns": 52979306225089,
+      "end_monotonic_ns": 52979602782747,
+      "completed_updates": {
+        "grid-0": 8,
+        "grid-1": 8,
+        "grid-2": 8,
+        "grid-3": 8,
+        "grid-4": 9,
+        "grid-5": 8,
+        "grid-6": 8,
+        "grid-7": 8,
+        "grid-8": 8,
+        "grid-9": 8,
+        "grid-10": 8,
+        "grid-11": 8
+      }
+    },
+    {
+      "monotonic_ns": 52982347368513,
+      "unix_ns": 1796871284041687079,
+      "event": "measurement_end",
+      "scenario": "grid-16",
+      "kind": "grid_training",
+      "start_monotonic_ns": 52982049229257,
+      "end_monotonic_ns": 52982346201079,
+      "completed_updates": {
+        "grid-0": 8,
+        "grid-1": 8,
+        "grid-2": 8,
+        "grid-3": 8,
+        "grid-4": 8,
+        "grid-5": 8,
+        "grid-6": 9,
+        "grid-7": 8,
+        "grid-8": 8,
+        "grid-9": 8,
+        "grid-10": 8,
+        "grid-11": 8,
+        "grid-12": 8,
+        "grid-13": 8,
+        "grid-14": 8,
+        "grid-15": 8
+      }
+    }
+  ],
+  "asserted_synthetic_only": true,
+  "output": "/tmp/ipa-coordinator-check.348qIu/runs/fake-coordinator-job"
+}

@@ -1,0 +1,61 @@
+{
+  "group": 10,
+  "candidate_chunk": 10,
+  "batch": 16,
+  "shuffle_seed": 2026,
+  "optimizer": "Adam",
+  "lr": 5e-05,
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "adam_eps": 1e-08,
+  "weight_decay": 0.0001,
+  "grad_clip": 1.0,
+  "lambda_ntp": 0.025,
+  "beta": 0.04,
+  "epsilon": 0.2,
+  "disk_floor_gib": 4,
+  "mode": "ipa-capacity-benchmark",
+  "unit": "grid-toys-causal-ed-42",
+  "route": "grid",
+  "method": "PU",
+  "dataset": "Toys",
+  "framework": "causal-ed",
+  "seed": 42,
+  "candidate_seed": 42,
+  "warmup": 30,
+  "updates": 768,
+  "validation_rows": 8,
+  "evaluation_rows": 8,
+  "replay_ratio_tolerance": 0.01,
+  "assets": {
+    "python": "/data/bwwu/envs/grid-20261009-e61baf3/bin/python",
+    "checkpoint": "/data/bwwu/ipa-eight-20261209/assets/grid/toys-causal-seed42-step007000.ckpt",
+    "checkpoint_sha256": "8a28c1d584de4ffff05b73f45297a0044bd2c989eaa786ea70b1952506a1fe7a",
+    "checkpoint_step": 7000,
+    "axis": "toys",
+    "source": {
+      "commit": "cdd8d1b63da95978cfee26d6f52cc251b91adc1c",
+      "run": "Baseline Results/GRID SID Order/Follow-up/followup/toys-causal-seed42/formal_v1/run/",
+      "historical_config": "Baseline Results/GRID SID Order/Follow-up/followup/toys-causal-seed42/formal_v1/run/config.yaml",
+      "historical_stage": "Baseline Results/GRID SID Order/Follow-up/followup/toys-causal-seed42/formal_v1/run/stage_result.json"
+    },
+    "native_config": "grid_sources/toys-causal-ed-42-config.yaml",
+    "test_users": 19412
+  },
+  "profile_phases": true,
+  "source_commit": "418af296409bf31ea03362fc99402f35fd5fd1c8",
+  "benchmark_profile": {
+    "save_checkpoint": true,
+    "gate_timeout_seconds": 1800,
+    "warmup_updates": 2,
+    "max_updates": 768,
+    "evaluation_rows": 8
+  },
+  "benchmark_profile_sha256": "e29939c5481b3612d70a99e728a3485c333a996121484dca5b2d0e8ce55f584a",
+  "evaluation_conditions": [
+    "Normal"
+  ],
+  "training_condition": "Normal"
+}

@@ -1,0 +1,1481 @@
+{
+  "attempts": [
+    {
+      "job": "ipa-eight-bench-20261209-r0",
+      "commit": "7d982dbfa7ce906294af9c7e9ff39d1f761b5de6",
+      "target_gpu": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae",
+      "git_source_files_checked": 555,
+      "capture_members_checked": 34,
+      "terminal_status": "FAILED",
+      "exit_code": 1,
+      "verified_empty": true,
+      "runner_task_signals": 0
+    },
+    {
+      "job": "ipa-eight-bench-20261209-r1",
+      "commit": "418af296409bf31ea03362fc99402f35fd5fd1c8",
+      "target_gpu": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae",
+      "git_source_files_checked": 555,
+      "capture_members_checked": 321,
+      "terminal_status": "FAILED",
+      "exit_code": 1,
+      "verified_empty": true,
+      "runner_task_signals": 0
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "solo-llama-qu",
+      "job": "ipa-eight-bench-20261209-r0",
+      "window_ns": [
+        7477151867838239,
+        7477805137008730
+      ],
+      "workers": {
+        "llama-qu-01": {
+          "pid": 4072703,
+          "updates": 3,
+          "windows": 12,
+          "median_seconds": 218.364067533,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        }
+      },
+      "stages": [
+        {
+          "worker": "llama-qu-01",
+          "stage": "train",
+          "pid": 4072703,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r0/solo-llama-qu/llama-qu-01/step-4.pt",
+            "bytes": 3476429567,
+            "sha256": "8a6bd606cd2412e93187b7e568b6f2cf303c56c69a64fc4e4f5b57a7f799f5f4",
+            "step": 4
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "llama-qu-01",
+          "stage": "evaluate",
+          "pid": 4079276,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r0/solo-llama-qu/llama-qu-01/step-4.pt",
+            "bytes": 3476429567,
+            "sha256": "8a6bd606cd2412e93187b7e568b6f2cf303c56c69a64fc4e4f5b57a7f799f5f4",
+            "step": 4
+          },
+          "grid_native_validation": null
+        }
+      ],
+      "routes": {
+        "llama": {
+          "windows": 12,
+          "windows_per_second": 0.018369150944289547,
+          "solo_equivalent_seconds": null,
+          "same_work_speedup": null
+        }
+      },
+      "mixed_native": [],
+      "mixed_resume": null,
+      "all_target_training_pids_in_common_samples": 626,
+      "peak_board_mib": 19524,
+      "peak_steady_board_mib": 19524,
+      "peak_direct_rss_kib": 11723328,
+      "min_host_available_ram_kib": 241867488
+    },
+    {
+      "id": "solo-llama-beam",
+      "job": "ipa-eight-bench-20261209-r1",
+      "window_ns": [
+        7478488811820163,
+        7479164290868454
+      ],
+      "workers": {
+        "llama-beam-01": {
+          "pid": 4081277,
+          "updates": 3,
+          "windows": 12,
+          "median_seconds": 224.900872352,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        }
+      },
+      "stages": [
+        {
+          "worker": "llama-beam-01",
+          "stage": "train",
+          "pid": 4081277,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/solo-llama-beam/llama-beam-01/step-4.pt",
+            "bytes": 3476429567,
+            "sha256": "3ff8b5ea076a1834de2282397a52bc845361113c422da870e494d40ddd081fdf",
+            "step": 4
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "llama-beam-01",
+          "stage": "evaluate",
+          "pid": 4087881,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/solo-llama-beam/llama-beam-01/step-4.pt",
+            "bytes": 3476429567,
+            "sha256": "3ff8b5ea076a1834de2282397a52bc845361113c422da870e494d40ddd081fdf",
+            "step": 4
+          },
+          "grid_native_validation": null
+        }
+      ],
+      "routes": {
+        "llama": {
+          "windows": 12,
+          "windows_per_second": 0.017765169815941256,
+          "solo_equivalent_seconds": null,
+          "same_work_speedup": null
+        }
+      },
+      "mixed_native": [],
+      "mixed_resume": null,
+      "all_target_training_pids_in_common_samples": 647,
+      "peak_board_mib": 19520,
+      "peak_steady_board_mib": 19520,
+      "peak_direct_rss_kib": 11662640,
+      "min_host_available_ram_kib": 241831448
+    },
+    {
+      "id": "solo-beauty-dec-beam",
+      "job": "ipa-eight-bench-20261209-r1",
+      "window_ns": [
+        7479383649267443,
+        7479418651811341
+      ],
+      "workers": {
+        "beauty-dec-beam-01": {
+          "pid": 4088973,
+          "updates": 10,
+          "windows": 160,
+          "median_seconds": 3.4987421645000003,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        }
+      },
+      "stages": [
+        {
+          "worker": "beauty-dec-beam-01",
+          "stage": "train",
+          "pid": 4088973,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": null,
+          "grid_native_validation": null
+        }
+      ],
+      "routes": {
+        "grid": {
+          "windows": 160,
+          "windows_per_second": 4.57109633134814,
+          "solo_equivalent_seconds": null,
+          "same_work_speedup": null
+        }
+      },
+      "mixed_native": [],
+      "mixed_resume": null,
+      "all_target_training_pids_in_common_samples": 34,
+      "peak_board_mib": 1168,
+      "peak_steady_board_mib": 1168,
+      "peak_direct_rss_kib": 1994364,
+      "min_host_available_ram_kib": 245348068
+    },
+    {
+      "id": "solo-toys-causal-pu",
+      "job": "ipa-eight-bench-20261209-r1",
+      "window_ns": [
+        7479444889702445,
+        7479488652162162
+      ],
+      "workers": {
+        "toys-causal-pu-01": {
+          "pid": 4089384,
+          "updates": 10,
+          "windows": 160,
+          "median_seconds": 4.372842006,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        }
+      },
+      "stages": [
+        {
+          "worker": "toys-causal-pu-01",
+          "stage": "train",
+          "pid": 4089384,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": null,
+          "grid_native_validation": null
+        }
+      ],
+      "routes": {
+        "grid": {
+          "windows": 160,
+          "windows_per_second": 3.656101623050367,
+          "solo_equivalent_seconds": null,
+          "same_work_speedup": null
+        }
+      },
+      "mixed_native": [],
+      "mixed_resume": null,
+      "all_target_training_pids_in_common_samples": 42,
+      "peak_board_mib": 908,
+      "peak_steady_board_mib": 908,
+      "peak_direct_rss_kib": 1941956,
+      "min_host_available_ram_kib": 245640188
+    },
+    {
+      "id": "solo-instruments-ed-qlu",
+      "job": "ipa-eight-bench-20261209-r1",
+      "window_ns": [
+        7479509475714897,
+        7479552701852499
+      ],
+      "workers": {
+        "instruments-ed-qlu-01": {
+          "pid": 4089856,
+          "updates": 10,
+          "windows": 160,
+          "median_seconds": 4.327559645,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        }
+      },
+      "stages": [
+        {
+          "worker": "instruments-ed-qlu-01",
+          "stage": "train",
+          "pid": 4089856,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": null,
+          "grid_native_validation": null
+        }
+      ],
+      "routes": {
+        "grid": {
+          "windows": 160,
+          "windows_per_second": 3.7014641806118034,
+          "solo_equivalent_seconds": null,
+          "same_work_speedup": null
+        }
+      },
+      "mixed_native": [],
+      "mixed_resume": null,
+      "all_target_training_pids_in_common_samples": 42,
+      "peak_board_mib": 908,
+      "peak_steady_board_mib": 908,
+      "peak_direct_rss_kib": 1959524,
+      "min_host_available_ram_kib": 245657568
+    },
+    {
+      "id": "solo-toys-ed-beam",
+      "job": "ipa-eight-bench-20261209-r1",
+      "window_ns": [
+        7479579142251378,
+        7479622290142104
+      ],
+      "workers": {
+        "toys-ed-beam-01": {
+          "pid": 4090272,
+          "updates": 10,
+          "windows": 160,
+          "median_seconds": 4.313038538000001,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        }
+      },
+      "stages": [
+        {
+          "worker": "toys-ed-beam-01",
+          "stage": "train",
+          "pid": 4090272,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": null,
+          "grid_native_validation": null
+        }
+      ],
+      "routes": {
+        "grid": {
+          "windows": 160,
+          "windows_per_second": 3.7081766294450036,
+          "solo_equivalent_seconds": null,
+          "same_work_speedup": null
+        }
+      },
+      "mixed_native": [],
+      "mixed_resume": null,
+      "all_target_training_pids_in_common_samples": 41,
+      "peak_board_mib": 908,
+      "peak_steady_board_mib": 908,
+      "peak_direct_rss_kib": 1999012,
+      "min_host_available_ram_kib": 245557196
+    },
+    {
+      "id": "mixed-llama-qu",
+      "job": "ipa-eight-bench-20261209-r1",
+      "window_ns": [
+        7479930720292744,
+        7480936445893354
+      ],
+      "workers": {
+        "llama-qu-01": {
+          "pid": 4090719,
+          "updates": 3,
+          "windows": 12,
+          "median_seconds": 249.641585652,
+          "slowdown": 1.1432356452797492,
+          "matching_solo_step_ids": [
+            3,
+            4
+          ],
+          "matching_solo_median_slowdown": 1.157869482872166
+        },
+        "beauty-dec-beam-01": {
+          "pid": 4090720,
+          "updates": 258,
+          "windows": 4128,
+          "median_seconds": 3.8818688,
+          "slowdown": 1.1095041067579645,
+          "matching_solo_step_ids": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 1.0778159543032222
+        },
+        "toys-causal-pu-01": {
+          "pid": 4090726,
+          "updates": 226,
+          "windows": 3616,
+          "median_seconds": 4.414056001,
+          "slowdown": 1.0094249906453172,
+          "matching_solo_step_ids": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 0.9987759174794726
+        }
+      },
+      "stages": [
+        {
+          "worker": "llama-qu-01",
+          "stage": "train",
+          "pid": 4090719,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-qu/llama-qu-01/step-5.pt",
+            "bytes": 3476429567,
+            "sha256": "ed31d952a01e4134342121bd9c1e6de49241e70eee0065b0adbd8f54729b360a",
+            "step": 5
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "llama-qu-01",
+          "stage": "resume",
+          "pid": 4101273,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-qu/llama-qu-01/step-6.pt",
+            "bytes": 3476430975,
+            "sha256": "98267daa6ef6c4e9f7444faaf0ac8ba77d60223680f02ad4ab46cc16804d244f",
+            "step": 6
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "llama-qu-01",
+          "stage": "evaluate",
+          "pid": 4104731,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-qu/llama-qu-01/step-6.pt",
+            "bytes": 3476430975,
+            "sha256": "98267daa6ef6c4e9f7444faaf0ac8ba77d60223680f02ad4ab46cc16804d244f",
+            "step": 6
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "beauty-dec-beam-01",
+          "stage": "train",
+          "pid": 4090720,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-qu/beauty-dec-beam-01/step-432.pt",
+            "bytes": 148306276,
+            "sha256": "7411687ea9ed45b478f5e4fc5ea31d6e4f87da224eb992cab4669a78796a777a",
+            "step": 432
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "toys-causal-pu-01",
+          "stage": "train",
+          "pid": 4090726,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-qu/toys-causal-pu-01/step-369.pt",
+            "bytes": 157775924,
+            "sha256": "0296c7c67b4e9ac9b995b279a8654df9fb19be612b9ac79a53def661f7f8dbb8",
+            "step": 369
+          },
+          "grid_native_validation": null
+        }
+      ],
+      "routes": {
+        "grid": {
+          "windows": 7744,
+          "windows_per_second": 7.699913371304313,
+          "solo_equivalent_seconds": 1890.937771797,
+          "same_work_speedup": 1.8801726541017696
+        },
+        "llama": {
+          "windows": 12,
+          "windows_per_second": 0.011931683943136848,
+          "solo_equivalent_seconds": 655.092202599,
+          "same_work_speedup": 0.6513627595853866
+        }
+      },
+      "mixed_native": [
+        {
+          "label": "direct",
+          "returncode": 0,
+          "pid": 4104731,
+          "native_seconds": 4.154276382,
+          "native_all_pids_samples": 3,
+          "origin": {
+            "job_id": "ipa-eight-bench-20261209-r1",
+            "source_commit": "418af296409bf31ea03362fc99402f35fd5fd1c8",
+            "source": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-qu/llama-qu-01"
+          },
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-qu/llama-qu-01/step-6.pt",
+            "bytes": 3476430975,
+            "sha256": "98267daa6ef6c4e9f7444faaf0ac8ba77d60223680f02ad4ab46cc16804d244f",
+            "step": 6
+          },
+          "peer_step_intersections": {
+            "beauty-dec-beam-01": [
+              430,
+              431
+            ],
+            "toys-causal-pu-01": [
+              367,
+              368
+            ]
+          },
+          "peer_completions": {
+            "beauty-dec-beam-01": 1,
+            "toys-causal-pu-01": 1
+          },
+          "native_users": 4,
+          "generated_candidates": 80,
+          "history_lengths": [
+            17,
+            4,
+            18,
+            5
+          ],
+          "slowdown": 1.194790828246144
+        }
+      ],
+      "mixed_resume": {
+        "pid": 4101273,
+        "observed_exit": true,
+        "returncode": 0,
+        "peer_updates": {
+          "beauty-dec-beam-01": 116,
+          "toys-causal-pu-01": 96
+        },
+        "all_pids_same_device_samples": 401,
+        "delay_to_independent_evaluator_seconds": 0.10081058
+      },
+      "all_target_training_pids_in_common_samples": 958,
+      "peak_board_mib": 21592,
+      "peak_steady_board_mib": 21592,
+      "peak_direct_rss_kib": 15643004,
+      "min_host_available_ram_kib": 238890756,
+      "grid_progress_each_full_llama_step": [
+        {
+          "llama_step": 3,
+          "grid_updates": {
+            "beauty-dec-beam-01": 66,
+            "toys-causal-pu-01": 56
+          }
+        },
+        {
+          "llama_step": 4,
+          "grid_updates": {
+            "beauty-dec-beam-01": 64,
+            "toys-causal-pu-01": 55
+          }
+        },
+        {
+          "llama_step": 5,
+          "grid_updates": {
+            "beauty-dec-beam-01": 61,
+            "toys-causal-pu-01": 54
+          }
+        }
+      ]
+    },
+    {
+      "id": "mixed-llama-beam",
+      "job": "ipa-eight-bench-20261209-r1",
+      "window_ns": [
+        7481878496810935,
+        7482825257439204
+      ],
+      "workers": {
+        "llama-beam-01": {
+          "pid": 4106112,
+          "updates": 4,
+          "windows": 16,
+          "median_seconds": 235.3224589095,
+          "slowdown": 1.0463385777409917,
+          "matching_solo_step_ids": [
+            2,
+            3,
+            4
+          ],
+          "matching_solo_median_slowdown": 1.056477002832805
+        },
+        "beauty-dec-beam-01": {
+          "pid": 4106117,
+          "updates": 252,
+          "windows": 4032,
+          "median_seconds": 3.733270446,
+          "slowdown": 1.0670321705553618,
+          "matching_solo_step_ids": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 1.0683620967767755
+        },
+        "toys-causal-pu-01": {
+          "pid": 4106123,
+          "updates": 215,
+          "windows": 3440,
+          "median_seconds": 4.365753603,
+          "slowdown": 0.9983789940294495,
+          "matching_solo_step_ids": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 0.9951233593037241
+        }
+      },
+      "stages": [
+        {
+          "worker": "llama-beam-01",
+          "stage": "train",
+          "pid": 4106112,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-beam/llama-beam-01/step-5.pt",
+            "bytes": 3476429567,
+            "sha256": "80e99eae81fa4d7f9ab77a6c5330b3adf7212ccb358d27e5d264ef1a567602d8",
+            "step": 5
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "llama-beam-01",
+          "stage": "resume",
+          "pid": 4117295,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-beam/llama-beam-01/step-6.pt",
+            "bytes": 3476430975,
+            "sha256": "241e156d506d5c56f21bc484fd8f39e291acf112152a4ca123c66277076ee196",
+            "step": 6
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "llama-beam-01",
+          "stage": "evaluate",
+          "pid": 4120676,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-beam/llama-beam-01/step-6.pt",
+            "bytes": 3476430975,
+            "sha256": "241e156d506d5c56f21bc484fd8f39e291acf112152a4ca123c66277076ee196",
+            "step": 6
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "beauty-dec-beam-01",
+          "stage": "train",
+          "pid": 4106117,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-beam/beauty-dec-beam-01/step-411.pt",
+            "bytes": 148306276,
+            "sha256": "6ad3e85cf58bdf8dceee20a51ac55c8984b8adf5d07a2ecddcf5e94af61b4b27",
+            "step": 411
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "toys-causal-pu-01",
+          "stage": "train",
+          "pid": 4106123,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-beam/toys-causal-pu-01/step-352.pt",
+            "bytes": 157775924,
+            "sha256": "23941c23d4d212ca5de2978c1bba07de79072626eafbdbdbe0b2bce4a99ce3b6",
+            "step": 352
+          },
+          "grid_native_validation": null
+        }
+      ],
+      "routes": {
+        "grid": {
+          "windows": 7472,
+          "windows_per_second": 7.892174407021291,
+          "solo_equivalent_seconds": 1821.8440567440002,
+          "same_work_speedup": 1.9242921625025218
+        },
+        "llama": {
+          "windows": 16,
+          "windows_per_second": 0.01689973106428542,
+          "solo_equivalent_seconds": 899.603489408,
+          "same_work_speedup": 0.9501910647179961
+        }
+      },
+      "mixed_native": [
+        {
+          "label": "direct",
+          "returncode": 0,
+          "pid": 4120676,
+          "native_seconds": 4.25292578,
+          "native_all_pids_samples": 4,
+          "origin": {
+            "job_id": "ipa-eight-bench-20261209-r1",
+            "source_commit": "418af296409bf31ea03362fc99402f35fd5fd1c8",
+            "source": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-beam/llama-beam-01"
+          },
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/mixed-llama-beam/llama-beam-01/step-6.pt",
+            "bytes": 3476430975,
+            "sha256": "241e156d506d5c56f21bc484fd8f39e291acf112152a4ca123c66277076ee196",
+            "step": 6
+          },
+          "peer_step_intersections": {
+            "beauty-dec-beam-01": [
+              409,
+              410
+            ],
+            "toys-causal-pu-01": [
+              350,
+              351
+            ]
+          },
+          "peer_completions": {
+            "beauty-dec-beam-01": 1,
+            "toys-causal-pu-01": 1
+          },
+          "native_users": 4,
+          "generated_candidates": 80,
+          "history_lengths": [
+            17,
+            4,
+            18,
+            5
+          ],
+          "slowdown": 1.2374365602332185
+        }
+      ],
+      "mixed_resume": {
+        "pid": 4117295,
+        "observed_exit": true,
+        "returncode": 0,
+        "peer_updates": {
+          "beauty-dec-beam-01": 103,
+          "toys-causal-pu-01": 86
+        },
+        "all_pids_same_device_samples": 364,
+        "delay_to_independent_evaluator_seconds": 0.100779571
+      },
+      "all_target_training_pids_in_common_samples": 903,
+      "peak_board_mib": 21588,
+      "peak_steady_board_mib": 21588,
+      "peak_direct_rss_kib": 16104136,
+      "min_host_available_ram_kib": 238953780,
+      "grid_progress_each_full_llama_step": [
+        {
+          "llama_step": 2,
+          "grid_updates": {
+            "beauty-dec-beam-01": 61,
+            "toys-causal-pu-01": 53
+          }
+        },
+        {
+          "llama_step": 3,
+          "grid_updates": {
+            "beauty-dec-beam-01": 64,
+            "toys-causal-pu-01": 54
+          }
+        },
+        {
+          "llama_step": 4,
+          "grid_updates": {
+            "beauty-dec-beam-01": 62,
+            "toys-causal-pu-01": 53
+          }
+        },
+        {
+          "llama_step": 5,
+          "grid_updates": {
+            "beauty-dec-beam-01": 62,
+            "toys-causal-pu-01": 52
+          }
+        }
+      ]
+    },
+    {
+      "id": "grid-8",
+      "job": "ipa-eight-bench-20261209-r1",
+      "window_ns": [
+        7483447148065349,
+        7483627187665253
+      ],
+      "workers": {
+        "beauty-dec-beam-01": {
+          "pid": 4122221,
+          "updates": 43,
+          "windows": 688,
+          "median_seconds": 4.059882041,
+          "slowdown": 1.160383317808785,
+          "matching_solo_step_ids": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 1.1625750897621627
+        },
+        "toys-causal-pu-01": {
+          "pid": 4122227,
+          "updates": 37,
+          "windows": 592,
+          "median_seconds": 4.623567935,
+          "slowdown": 1.0573370656099574,
+          "matching_solo_step_ids": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 1.0641389842805526
+        },
+        "instruments-ed-qlu-01": {
+          "pid": 4122234,
+          "updates": 37,
+          "windows": 592,
+          "median_seconds": 4.619268442,
+          "slowdown": 1.0674072273820734,
+          "matching_solo_step_ids": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 1.1253342471887484
+        },
+        "toys-ed-beam-01": {
+          "pid": 4122243,
+          "updates": 40,
+          "windows": 640,
+          "median_seconds": 4.428665401,
+          "slowdown": 1.026808678378658,
+          "matching_solo_step_ids": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 1.0299654743198459
+        },
+        "beauty-dec-beam-02": {
+          "pid": 4122255,
+          "updates": 43,
+          "windows": 688,
+          "median_seconds": 4.020094879,
+          "slowdown": 1.1490114704049663,
+          "matching_solo_step_ids": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 1.188360017087365
+        },
+        "toys-causal-pu-02": {
+          "pid": 4122258,
+          "updates": 38,
+          "windows": 608,
+          "median_seconds": 4.541518786999999,
+          "slowdown": 1.0385737195097735,
+          "matching_solo_step_ids": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 1.0239862297752824
+        },
+        "instruments-ed-qlu-02": {
+          "pid": 4122268,
+          "updates": 38,
+          "windows": 608,
+          "median_seconds": 4.514783893000001,
+          "slowdown": 1.043263239182923,
+          "matching_solo_step_ids": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 1.0496914756825697
+        },
+        "toys-ed-beam-02": {
+          "pid": 4122278,
+          "updates": 38,
+          "windows": 608,
+          "median_seconds": 4.462492767500001,
+          "slowdown": 1.034651725966099,
+          "matching_solo_step_ids": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "matching_solo_median_slowdown": 1.0294455275598253
+        }
+      },
+      "stages": [
+        {
+          "worker": "beauty-dec-beam-02",
+          "stage": "train",
+          "pid": 4122255,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/grid-8/beauty-dec-beam-02/step-47.pt",
+            "bytes": 148306276,
+            "sha256": "6819ebfce6eaf60373d355936a2efef87814fa7b3b86ef979e2514873a82c65e",
+            "step": 47
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "toys-ed-beam-02",
+          "stage": "train",
+          "pid": 4122278,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/grid-8/toys-ed-beam-02/step-42.pt",
+            "bytes": 157775796,
+            "sha256": "70bdd452412822e00b8714d21ddee217662cfe41c66053619a8064e08e56e6c7",
+            "step": 42
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "toys-causal-pu-01",
+          "stage": "train",
+          "pid": 4122227,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/grid-8/toys-causal-pu-01/step-41.pt",
+            "bytes": 157775924,
+            "sha256": "496a5b5d17d448387037c91133f254237125627c5ef02dcc0320f5ad57782f5b",
+            "step": 41
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "beauty-dec-beam-01",
+          "stage": "train",
+          "pid": 4122221,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/grid-8/beauty-dec-beam-01/step-47.pt",
+            "bytes": 148306276,
+            "sha256": "6819ebfce6eaf60373d355936a2efef87814fa7b3b86ef979e2514873a82c65e",
+            "step": 47
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "instruments-ed-qlu-01",
+          "stage": "train",
+          "pid": 4122234,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/grid-8/instruments-ed-qlu-01/step-41.pt",
+            "bytes": 157720244,
+            "sha256": "f28c22c1d250f4f7b84fd372577e3f93ee3136e7361fa261d2a27b079c847c67",
+            "step": 41
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "toys-ed-beam-01",
+          "stage": "train",
+          "pid": 4122243,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/grid-8/toys-ed-beam-01/step-43.pt",
+            "bytes": 157775796,
+            "sha256": "3ebb4dfe7d897a7a38a3fcb2b8558d3ed33396311074dd66858d7d3b7c73ba78",
+            "step": 43
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "toys-causal-pu-02",
+          "stage": "train",
+          "pid": 4122258,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/grid-8/toys-causal-pu-02/step-42.pt",
+            "bytes": 157775924,
+            "sha256": "b1efc7fa6b524f7d663f9fc5193229f1d3220ea58f84a67e1ced2a63402f14cd",
+            "step": 42
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "instruments-ed-qlu-02",
+          "stage": "train",
+          "pid": 4122268,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/grid-8/instruments-ed-qlu-02/step-42.pt",
+            "bytes": 157720244,
+            "sha256": "6348f450835cce5a95adafcdeb445009436d60ecc6c1a5514040e7c5ec3d7d00",
+            "step": 42
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "beauty-dec-beam-01",
+          "stage": "resume",
+          "pid": 4124260,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/grid-8/beauty-dec-beam-01/step-48.pt",
+            "bytes": 148306596,
+            "sha256": "d159a98b8fa036575f3814a261879ad0524c726a4df1602bb5d8ac36ac701b21",
+            "step": 48
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "beauty-dec-beam-01",
+          "stage": "evaluate",
+          "pid": 4124451,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/grid-8/beauty-dec-beam-01/step-48.pt",
+            "bytes": 148306596,
+            "sha256": "d159a98b8fa036575f3814a261879ad0524c726a4df1602bb5d8ac36ac701b21",
+            "step": 48
+          },
+          "grid_native_validation": {
+            "users": 8,
+            "batch": 8,
+            "beam": 10,
+            "histories": [
+              7,
+              7,
+              3,
+              3,
+              11,
+              3,
+              4,
+              3
+            ]
+          }
+        },
+        {
+          "worker": "toys-causal-pu-01",
+          "stage": "resume",
+          "pid": 4124620,
+          "returncode": 0,
+          "cuda_oom": false,
+          "marker_present": true,
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/grid-8/toys-causal-pu-01/step-42.pt",
+            "bytes": 157776372,
+            "sha256": "5b76d3e8988f047f16a8c69b87f8ca6dae8e205396198e890de860a4151db5aa",
+            "step": 42
+          },
+          "grid_native_validation": null
+        },
+        {
+          "worker": "toys-causal-pu-01",
+          "stage": "evaluate",
+          "pid": 4124831,
+          "returncode": -15,
+          "cuda_oom": false,
+          "marker_present": false,
+          "checkpoint": null,
+          "grid_native_validation": null
+        }
+      ],
+      "routes": {
+        "grid": {
+          "windows": 5024,
+          "windows_per_second": 27.90497203214669,
+          "solo_equivalent_seconds": 1289.838955936,
+          "same_work_speedup": 7.164195858154333
+        }
+      },
+      "mixed_native": [],
+      "mixed_resume": null,
+      "all_target_training_pids_in_common_samples": 171,
+      "peak_board_mib": 7751,
+      "peak_steady_board_mib": 7751,
+      "peak_direct_rss_kib": 16177080,
+      "min_host_available_ram_kib": 235086240
+    },
+    {
+      "id": "grid-12",
+      "job": "ipa-eight-bench-20261209-r0",
+      "window_ns": null,
+      "workers": {
+        "beauty-dec-beam-01": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-causal-pu-01": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "instruments-ed-qlu-01": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-ed-beam-01": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "beauty-dec-beam-02": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-causal-pu-02": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "instruments-ed-qlu-02": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-ed-beam-02": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "beauty-dec-beam-03": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-causal-pu-03": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "instruments-ed-qlu-03": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-ed-beam-03": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        }
+      },
+      "stages": [],
+      "routes": {},
+      "mixed_native": [],
+      "mixed_resume": null,
+      "all_target_training_pids_in_common_samples": 0,
+      "peak_board_mib": null,
+      "peak_steady_board_mib": null,
+      "peak_direct_rss_kib": null,
+      "min_host_available_ram_kib": null
+    },
+    {
+      "id": "grid-16",
+      "job": "ipa-eight-bench-20261209-r0",
+      "window_ns": null,
+      "workers": {
+        "beauty-dec-beam-01": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-causal-pu-01": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "instruments-ed-qlu-01": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-ed-beam-01": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "beauty-dec-beam-02": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-causal-pu-02": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "instruments-ed-qlu-02": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-ed-beam-02": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "beauty-dec-beam-03": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-causal-pu-03": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "instruments-ed-qlu-03": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-ed-beam-03": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "beauty-dec-beam-04": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-causal-pu-04": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "instruments-ed-qlu-04": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        },
+        "toys-ed-beam-04": {
+          "pid": null,
+          "updates": 0,
+          "windows": 0,
+          "median_seconds": null,
+          "slowdown": null,
+          "matching_solo_step_ids": [],
+          "matching_solo_median_slowdown": null
+        }
+      },
+      "stages": [],
+      "routes": {},
+      "mixed_native": [],
+      "mixed_resume": null,
+      "all_target_training_pids_in_common_samples": 0,
+      "peak_board_mib": null,
+      "peak_steady_board_mib": null,
+      "peak_direct_rss_kib": null,
+      "min_host_available_ram_kib": null
+    }
+  ],
+  "discrepancies": [],
+  "best_observed_grid_throughput": [
+    27.90497203214669,
+    "grid-8"
+  ],
+  "best_observed_work_normalized_grid_speedup": [
+    7.164195858154333,
+    "grid-8"
+  ]
+}

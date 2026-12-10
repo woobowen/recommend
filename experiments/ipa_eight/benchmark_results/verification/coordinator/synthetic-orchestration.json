@@ -1,0 +1,188 @@
+{
+  "returncode": 1,
+  "outcomes": {
+    "solo-llama": "completed",
+    "solo-grid": "completed",
+    "mixed-pass": "completed",
+    "mixed-oom": "failed",
+    "mixed-staggered": "failed",
+    "grid-8": "completed",
+    "grid-12": "completed",
+    "grid-16": "completed"
+  },
+  "mixed_evaluations": [
+    {
+      "monotonic_ns": 52891380836571,
+      "unix_ns": 1796871193075154939,
+      "event": "mixed_evaluation",
+      "scenario": "mixed-pass",
+      "label": "direct",
+      "evaluator": 150044,
+      "returncode": 0,
+      "start_monotonic_ns": 52891078344872,
+      "end_monotonic_ns": 52891380826524,
+      "peer_workers": [
+        "grid-a",
+        "grid-b"
+      ],
+      "output": "/tmp/ipa-coordinator-check.uoQcZr/runs/fake-coordinator-job/mixed-pass/direct-evaluation"
+    },
+    {
+      "monotonic_ns": 52892901058924,
+      "unix_ns": 1796871194595377674,
+      "event": "mixed_evaluation",
+      "scenario": "mixed-oom",
+      "label": "direct_after_train_oom",
+      "evaluator": 150056,
+      "returncode": 0,
+      "start_monotonic_ns": 52892599522760,
+      "end_monotonic_ns": 52892901047501,
+      "peer_workers": [
+        "grid-a",
+        "grid-b"
+      ],
+      "output": "/tmp/ipa-coordinator-check.uoQcZr/runs/fake-coordinator-job/mixed-oom/evaluation-after-train-oom/direct-evaluation"
+    },
+    {
+      "monotonic_ns": 52894216057265,
+      "unix_ns": 1796871195910375799,
+      "event": "mixed_evaluation",
+      "scenario": "mixed-staggered",
+      "label": "direct",
+      "evaluator": 150064,
+      "returncode": 1,
+      "start_monotonic_ns": 52893914062379,
+      "end_monotonic_ns": 52894216048453,
+      "peer_workers": [
+        "grid-a",
+        "grid-b"
+      ],
+      "output": "/tmp/ipa-coordinator-check.uoQcZr/runs/fake-coordinator-job/mixed-staggered/direct-evaluation"
+    }
+  ],
+  "measurement_windows": [
+    {
+      "monotonic_ns": 52889759849550,
+      "unix_ns": 1796871191454168166,
+      "event": "measurement_end",
+      "scenario": "solo-llama",
+      "kind": "anchor_training",
+      "start_monotonic_ns": 52889458454374,
+      "end_monotonic_ns": 52889553900855,
+      "completed_updates": {
+        "llama-worker": 3
+      }
+    },
+    {
+      "monotonic_ns": 52890267441544,
+      "unix_ns": 1796871191961759965,
+      "event": "measurement_end",
+      "scenario": "solo-grid",
+      "kind": "anchor_training",
+      "start_monotonic_ns": 52889966195535,
+      "end_monotonic_ns": 52890152343246,
+      "completed_updates": {
+        "grid-worker": 6
+      }
+    },
+    {
+      "monotonic_ns": 52890876208145,
+      "unix_ns": 1796871192570526408,
+      "event": "measurement_end",
+      "scenario": "mixed-pass",
+      "kind": "mixed_training",
+      "start_monotonic_ns": 52890675163260,
+      "end_monotonic_ns": 52890769577413,
+      "completed_updates": {
+        "llama-worker": 3,
+        "grid-a": 2,
+        "grid-b": 3
+      }
+    },
+    {
+      "monotonic_ns": 52893712392203,
+      "unix_ns": 1796871195406710820,
+      "event": "measurement_end",
+      "scenario": "mixed-staggered",
+      "kind": "mixed_training",
+      "start_monotonic_ns": 52893511242384,
+      "end_monotonic_ns": 52893604940240,
+      "completed_updates": {
+        "llama-worker": 3,
+        "grid-a": 2,
+        "grid-b": 2
+      }
+    },
+    {
+      "monotonic_ns": 52896254176781,
+      "unix_ns": 1796871197948495323,
+      "event": "measurement_end",
+      "scenario": "grid-8",
+      "kind": "grid_training",
+      "start_monotonic_ns": 52896051088929,
+      "end_monotonic_ns": 52896253508736,
+      "completed_updates": {
+        "grid-0": 6,
+        "grid-1": 6,
+        "grid-2": 6,
+        "grid-3": 6,
+        "grid-4": 6,
+        "grid-5": 6,
+        "grid-6": 6,
+        "grid-7": 6
+      }
+    },
+    {
+      "monotonic_ns": 52898490904488,
+      "unix_ns": 1796871200185222878,
+      "event": "measurement_end",
+      "scenario": "grid-12",
+      "kind": "grid_training",
+      "start_monotonic_ns": 52898289676981,
+      "end_monotonic_ns": 52898490156755,
+      "completed_updates": {
+        "grid-0": 6,
+        "grid-1": 6,
+        "grid-2": 6,
+        "grid-3": 6,
+        "grid-4": 6,
+        "grid-5": 6,
+        "grid-6": 6,
+        "grid-7": 6,
+        "grid-8": 6,
+        "grid-9": 6,
+        "grid-10": 6,
+        "grid-11": 6
+      }
+    },
+    {
+      "monotonic_ns": 52901134882000,
+      "unix_ns": 1796871202829200894,
+      "event": "measurement_end",
+      "scenario": "grid-16",
+      "kind": "grid_training",
+      "start_monotonic_ns": 52900932166105,
+      "end_monotonic_ns": 52901132940105,
+      "completed_updates": {
+        "grid-0": 6,
+        "grid-1": 6,
+        "grid-2": 6,
+        "grid-3": 6,
+        "grid-4": 6,
+        "grid-5": 6,
+        "grid-6": 6,
+        "grid-7": 6,
+        "grid-8": 6,
+        "grid-9": 6,
+        "grid-10": 6,
+        "grid-11": 6,
+        "grid-12": 6,
+        "grid-13": 6,
+        "grid-14": 6,
+        "grid-15": 6
+      }
+    }
+  ],
+  "asserted_synthetic_only": true,
+  "output": "/tmp/ipa-coordinator-check.uoQcZr/runs/fake-coordinator-job"
+}

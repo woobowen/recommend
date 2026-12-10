@@ -1,0 +1,54 @@
+{
+  "group": 10,
+  "candidate_chunk": 10,
+  "batch": 16,
+  "shuffle_seed": 2026,
+  "optimizer": "Adam",
+  "lr": 5e-05,
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "adam_eps": 1e-08,
+  "weight_decay": 0.0001,
+  "grad_clip": 1.0,
+  "lambda_ntp": 0.025,
+  "beta": 0.04,
+  "epsilon": 0.2,
+  "disk_floor_gib": 4,
+  "mode": "ipa-bounded-probe",
+  "unit": "grid-instruments-ed-42",
+  "route": "grid",
+  "method": "QLU",
+  "dataset": "Instruments",
+  "framework": "ed",
+  "seed": 42,
+  "candidate_seed": 42,
+  "warmup": 30,
+  "updates": 2,
+  "validation_rows": 4,
+  "evaluation_rows": 4,
+  "replay_ratio_tolerance": 0.01,
+  "assets": {
+    "python": "/data/bwwu/envs/grid-20261009-e61baf3/bin/python",
+    "checkpoint": "/data/bwwu/ipa-eight-20261209/assets/grid/instruments-ed-42-006100.ckpt",
+    "checkpoint_sha256": "1464233a0787734a76fb1cd756c5ac3faac2c1c285d1baeda7f356aab4b85d37",
+    "checkpoint_step": 6100,
+    "axis": "instruments",
+    "source": {
+      "commit": "3632b0524ebf6ac09b87b53945025bf4334aaff1",
+      "run": "Baseline Results/Instruments GRID Qwen/run/formal/",
+      "historical_config": "Baseline Results/Instruments GRID Qwen/run/formal/.hydra/config.yaml",
+      "historical_stage": "Baseline Results/Instruments GRID Qwen/run/formal/stage_result.json"
+    },
+    "native_config": "grid_sources/instruments-ed-42-config.yaml",
+    "test_users": 27530,
+    "published_shuffle_control": {
+      "commit": "cdd8d1b63da95978cfee26d6f52cc251b91adc1c",
+      "path": "Baseline Results/GRID SID Order/causal-instruments/formal/run/bidirectional_control",
+      "checkpoint_sha256": "1464233a0787734a76fb1cd756c5ac3faac2c1c285d1baeda7f356aab4b85d37"
+    }
+  },
+  "profile_phases": true,
+  "source_commit": "60dbe44b584a8912d8fb979e96e6f16281e69673"
+}

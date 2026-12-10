@@ -1,0 +1,616 @@
+{
+  "schema": 1,
+  "scenarios": [
+    {
+      "id": "solo-llama-qu",
+      "workers": [
+        {
+          "id": "llama-qu-01",
+          "unit": "llama-letter-instruments-a0-42",
+          "method": "QU",
+          "profile": {
+            "warmup_updates": 1,
+            "max_updates": 4,
+            "evaluation_rows": 4
+          }
+        }
+      ],
+      "lifecycle": "anchor",
+      "threads": 2,
+      "ready_timeout_seconds": 750,
+      "run_timeout_seconds": 2200,
+      "min_measure_updates": 3,
+      "min_measure_seconds": 0,
+      "anchor_evaluate": true
+    },
+    {
+      "id": "solo-llama-beam",
+      "workers": [
+        {
+          "id": "llama-beam-01",
+          "unit": "llama-letter-instruments-a0-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 1,
+            "max_updates": 4,
+            "evaluation_rows": 4
+          }
+        }
+      ],
+      "lifecycle": "anchor",
+      "threads": 2,
+      "ready_timeout_seconds": 750,
+      "run_timeout_seconds": 2200,
+      "min_measure_updates": 3,
+      "min_measure_seconds": 0,
+      "anchor_evaluate": true
+    },
+    {
+      "id": "solo-beauty-dec-beam",
+      "workers": [
+        {
+          "id": "beauty-dec-beam-01",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 12,
+            "evaluation_rows": 8,
+            "save_checkpoint": false
+          }
+        }
+      ],
+      "lifecycle": "anchor",
+      "threads": 2,
+      "ready_timeout_seconds": 240,
+      "run_timeout_seconds": 320,
+      "min_measure_updates": 10,
+      "min_measure_seconds": 0
+    },
+    {
+      "id": "solo-toys-causal-pu",
+      "workers": [
+        {
+          "id": "toys-causal-pu-01",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 12,
+            "evaluation_rows": 8,
+            "save_checkpoint": false
+          }
+        }
+      ],
+      "lifecycle": "anchor",
+      "threads": 2,
+      "ready_timeout_seconds": 240,
+      "run_timeout_seconds": 320,
+      "min_measure_updates": 10,
+      "min_measure_seconds": 0
+    },
+    {
+      "id": "solo-instruments-ed-qlu",
+      "workers": [
+        {
+          "id": "instruments-ed-qlu-01",
+          "unit": "grid-instruments-ed-42",
+          "method": "QLU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 12,
+            "evaluation_rows": 8,
+            "save_checkpoint": false
+          }
+        }
+      ],
+      "lifecycle": "anchor",
+      "threads": 2,
+      "ready_timeout_seconds": 240,
+      "run_timeout_seconds": 320,
+      "min_measure_updates": 10,
+      "min_measure_seconds": 0
+    },
+    {
+      "id": "solo-toys-ed-beam",
+      "workers": [
+        {
+          "id": "toys-ed-beam-01",
+          "unit": "grid-toys-ed-42",
+          "method": "Beam-PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 12,
+            "evaluation_rows": 8,
+            "save_checkpoint": false
+          }
+        }
+      ],
+      "lifecycle": "anchor",
+      "threads": 2,
+      "ready_timeout_seconds": 240,
+      "run_timeout_seconds": 320,
+      "min_measure_updates": 10,
+      "min_measure_seconds": 0
+    },
+    {
+      "id": "mixed-llama-qu",
+      "workers": [
+        {
+          "id": "llama-qu-01",
+          "unit": "llama-letter-instruments-a0-42",
+          "method": "QU",
+          "profile": {
+            "warmup_updates": 1,
+            "max_updates": 5,
+            "evaluation_rows": 4
+          }
+        },
+        {
+          "id": "beauty-dec-beam-01",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 768,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-causal-pu-01",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 768,
+            "evaluation_rows": 8
+          }
+        }
+      ],
+      "lifecycle": "mixed",
+      "threads": 2,
+      "ready_timeout_seconds": 950,
+      "run_timeout_seconds": 4300,
+      "min_measure_updates": 3,
+      "min_measure_seconds": 0,
+      "llama_anchor": "solo-llama-qu",
+      "allow_staggered_eval": true
+    },
+    {
+      "id": "mixed-llama-beam",
+      "workers": [
+        {
+          "id": "llama-beam-01",
+          "unit": "llama-letter-instruments-a0-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 1,
+            "max_updates": 5,
+            "evaluation_rows": 4
+          }
+        },
+        {
+          "id": "beauty-dec-beam-01",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 768,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-causal-pu-01",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 768,
+            "evaluation_rows": 8
+          }
+        }
+      ],
+      "lifecycle": "mixed",
+      "threads": 2,
+      "ready_timeout_seconds": 950,
+      "run_timeout_seconds": 4300,
+      "min_measure_updates": 3,
+      "min_measure_seconds": 0,
+      "llama_anchor": "solo-llama-beam",
+      "allow_staggered_eval": false
+    },
+    {
+      "id": "grid-8",
+      "workers": [
+        {
+          "id": "beauty-dec-beam-01",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-causal-pu-01",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "instruments-ed-qlu-01",
+          "unit": "grid-instruments-ed-42",
+          "method": "QLU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-ed-beam-01",
+          "unit": "grid-toys-ed-42",
+          "method": "Beam-PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "beauty-dec-beam-02",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-causal-pu-02",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "instruments-ed-qlu-02",
+          "unit": "grid-instruments-ed-42",
+          "method": "QLU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-ed-beam-02",
+          "unit": "grid-toys-ed-42",
+          "method": "Beam-PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        }
+      ],
+      "lifecycle": "grid",
+      "threads": 2,
+      "ready_timeout_seconds": 650,
+      "run_timeout_seconds": 1950,
+      "min_measure_updates": 10,
+      "min_measure_seconds": 180
+    },
+    {
+      "id": "grid-12",
+      "workers": [
+        {
+          "id": "beauty-dec-beam-01",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-causal-pu-01",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "instruments-ed-qlu-01",
+          "unit": "grid-instruments-ed-42",
+          "method": "QLU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-ed-beam-01",
+          "unit": "grid-toys-ed-42",
+          "method": "Beam-PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "beauty-dec-beam-02",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-causal-pu-02",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "instruments-ed-qlu-02",
+          "unit": "grid-instruments-ed-42",
+          "method": "QLU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-ed-beam-02",
+          "unit": "grid-toys-ed-42",
+          "method": "Beam-PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "beauty-dec-beam-03",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-causal-pu-03",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "instruments-ed-qlu-03",
+          "unit": "grid-instruments-ed-42",
+          "method": "QLU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-ed-beam-03",
+          "unit": "grid-toys-ed-42",
+          "method": "Beam-PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        }
+      ],
+      "lifecycle": "grid",
+      "threads": 2,
+      "ready_timeout_seconds": 650,
+      "run_timeout_seconds": 1950,
+      "min_measure_updates": 10,
+      "min_measure_seconds": 180
+    },
+    {
+      "id": "grid-16",
+      "workers": [
+        {
+          "id": "beauty-dec-beam-01",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-causal-pu-01",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "instruments-ed-qlu-01",
+          "unit": "grid-instruments-ed-42",
+          "method": "QLU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-ed-beam-01",
+          "unit": "grid-toys-ed-42",
+          "method": "Beam-PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "beauty-dec-beam-02",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-causal-pu-02",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "instruments-ed-qlu-02",
+          "unit": "grid-instruments-ed-42",
+          "method": "QLU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-ed-beam-02",
+          "unit": "grid-toys-ed-42",
+          "method": "Beam-PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "beauty-dec-beam-03",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-causal-pu-03",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "instruments-ed-qlu-03",
+          "unit": "grid-instruments-ed-42",
+          "method": "QLU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-ed-beam-03",
+          "unit": "grid-toys-ed-42",
+          "method": "Beam-PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "beauty-dec-beam-04",
+          "unit": "grid-beauty-decoder-42",
+          "method": "Beam-QU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-causal-pu-04",
+          "unit": "grid-toys-causal-ed-42",
+          "method": "PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "instruments-ed-qlu-04",
+          "unit": "grid-instruments-ed-42",
+          "method": "QLU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        },
+        {
+          "id": "toys-ed-beam-04",
+          "unit": "grid-toys-ed-42",
+          "method": "Beam-PU",
+          "profile": {
+            "warmup_updates": 2,
+            "max_updates": 128,
+            "evaluation_rows": 8
+          }
+        }
+      ],
+      "lifecycle": "grid",
+      "threads": 2,
+      "ready_timeout_seconds": 650,
+      "run_timeout_seconds": 1950,
+      "min_measure_updates": 10,
+      "min_measure_seconds": 180
+    }
+  ]
+}

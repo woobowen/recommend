@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/data/bwwu/ipa-eight-20261209/releases/.418af296409bf31ea03362fc99402f35fd5fd1c8-experiment-e-66jj333a/experiments/ipa_eight/benchmark_coordinator.py", line 667, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/data/bwwu/ipa-eight-20261209/releases/.418af296409bf31ea03362fc99402f35fd5fd1c8-experiment-e-66jj333a/experiments/ipa_eight/benchmark_coordinator.py", line 655, in main
+    if not coordinator.run_scenario(scenario):
+           ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/data/bwwu/ipa-eight-20261209/releases/.418af296409bf31ea03362fc99402f35fd5fd1c8-experiment-e-66jj333a/experiments/ipa_eight/benchmark_coordinator.py", line 544, in run_scenario
+    self.grid_pressure(scenario, directory, children, started)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/bwwu/ipa-eight-20261209/releases/.418af296409bf31ea03362fc99402f35fd5fd1c8-experiment-e-66jj333a/experiments/ipa_eight/benchmark_coordinator.py", line 408, in grid_pressure
+    self.wait([self.launch(worker, "evaluate", root)])
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/bwwu/ipa-eight-20261209/releases/.418af296409bf31ea03362fc99402f35fd5fd1c8-experiment-e-66jj333a/experiments/ipa_eight/benchmark_coordinator.py", line 376, in wait
+    self.tick(strict=strict)
+    ~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/data/bwwu/ipa-eight-20261209/releases/.418af296409bf31ea03362fc99402f35fd5fd1c8-experiment-e-66jj333a/experiments/ipa_eight/benchmark_coordinator.py", line 265, in tick
+    self.sample()
+    ~~~~~~~~~~~^^
+  File "/data/bwwu/ipa-eight-20261209/releases/.418af296409bf31ea03362fc99402f35fd5fd1c8-experiment-e-66jj333a/experiments/ipa_eight/benchmark_coordinator.py", line 251, in sample
+    raise UnsafeToContinue(f"Unowned compute process on selected GPU: {external}")
+UnsafeToContinue: Unowned compute process on selected GPU: [{'gpu_uuid': 'GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae', 'pid': '4124978', 'used_memory': '3468'}]

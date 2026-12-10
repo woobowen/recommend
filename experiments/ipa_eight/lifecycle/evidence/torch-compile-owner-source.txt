@@ -1,0 +1,148 @@
+716517900a6fc16e62eee5ac87a335ad85059b81d52367850cd53ebb6e1b9209  /data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/_inductor/async_compile.py
+ffae28a4d9ecb59819a3cbd54b92e40752b5bd671c72bf0177bd5b3bf410e682  /data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/torch/_inductor/compile_worker/subproc_pool.py
+    95	_pool_set: Set[SubprocPool] = set()
+    96	
+    97	
+    98	def shutdown_compile_workers() -> None:
+    99	    """Shut down all outstanding compile-worker pools."""
+   100	    for pool in _pool_set:
+   101	        pool.shutdown()
+   102	    after_fork()
+   103	
+   104	
+   105	def after_fork():
+   106	    """Reset pools to initial state without shutting them down"""
+   107	    _pool_set.clear()
+   108	    AsyncCompile.process_pool.cache_clear()
+   109	
+   110	
+   111	try:
+   112	    os.register_at_fork(after_in_child=after_fork)
+   113	except AttributeError:
+   114	    pass  # register_at_fork does not exists on windows
+   115	
+   137	    @staticmethod
+   138	    def _get_ready():
+   139	        """No-op function to help mark when the subprocess pool is ready."""
+   140	        return "ready"
+   141	
+   142	    @staticmethod
+   143	    @functools.lru_cache(1)
+   144	    def process_pool() -> SubprocPool:
+   145	        assert get_compile_threads() > 1
+   146	        # Wrapper around ProcessPoolExecutor forks in a new process we control
+   147	        log.info("Creating subprocess pool with %d workers", get_compile_threads())
+   148	        pool = SubprocPool(get_compile_threads())
+   149	
+   150	        # Set an attribute we can check to see if the pool is ready.
+   151	        pool.ready_future = pool.submit(AsyncCompile._get_ready)  # type: ignore[attr-defined]
+   152	        _pool_set.add(pool)
+   153	        return pool
+   154	
+   155	    @classmethod
+   156	    def warm_pool(cls) -> None:
+   157	        if get_compile_threads() <= 1:
+   158	            return
+   159	        _compile_start()
+   160	        # Pool is initialized on first access
+   161	        cls.process_pool()
+   162	        _compile_end()
+   163	
+   164	    @classmethod
+   165	    def submit(cls, task: Callable[..., Any]) -> Any:
+   316	
+   317	
+   318	if (
+   319	    os.environ.get("TORCH_TNT_IN_USE", "0") == "1"
+   320	    or os.environ.get("TORCH_WARM_POOL", "1") != "1"
+   321	    # The subprocess pool is only used for the Triton backend
+   322	    or not has_triton_package()
+   323	    # Skip for fbcode. We have internal reports of usages inside multiprocessing
+   324	    # pools that lead a multiplicative number of compile subprocesses.
+   325	    or config.is_fbcode()
+   326	):
+   327	    pass
+   328	else:
+   329	    AsyncCompile.warm_pool()
+   103	        self.read_pipe = os.fdopen(read_fd, "rb")
+   104	
+   105	        cmd = [
+   106	            sys.executable,
+   107	            entry,
+   108	            f"--workers={nprocs}",
+   109	            f"--parent={os.getpid()}",
+   110	            f"--read-fd={str(subproc_read_fd)}",
+   111	            f"--write-fd={str(subproc_write_fd)}",
+   112	        ]
+   113	        self.process = subprocess.Popen(
+   114	            cmd,
+   115	            env={
+   116	                **os.environ,
+   117	                # We need to set the PYTHONPATH so the subprocess can find torch.
+   118	                "PYTHONPATH": os.pathsep.join(sys.path),
+   119	                # We don't want to re-warm the pool when the subprocess imports
+   120	                # torch._inductor.codecache since the warming process is what
+   121	                # creates the SubprocPool in the first place.
+   122	                "TORCH_WARM_POOL": "0",
+   123	                # Some internal usages need a modified LD_LIBRARY_PATH.
+   124	                "LD_LIBRARY_PATH": _get_ld_library_path(),
+   125	            },
+   126	            pass_fds=(subproc_read_fd, subproc_write_fd),
+   127	        )
+   128	        self.write_lock = threading.Lock()
+   129	        self.read_thread = threading.Thread(target=self._read_thread, daemon=True)
+   130	
+   131	        self.futures_lock = threading.Lock()
+   132	        self.pending_futures: Dict[int, Future[Any]] = {}
+   133	        self.job_id_count = itertools.count()
+   134	
+   135	        self.running = True
+   185	    def shutdown(self) -> None:
+   186	        try:
+   187	            with self.write_lock:
+   188	                if not self.running:
+   189	                    return
+   190	                self.running = False
+   191	                _send_msg(self.write_pipe, -1)
+   192	                self.write_pipe.close()
+   193	            self.process.wait(300)
+   194	        except OSError as e:
+   195	            log.warning("Ignored OSError in pool shutdown:  %s", e)
+   196	        finally:
+   197	            with self.futures_lock:
+   198	                for future in self.pending_futures.values():
+   199	                    if not future.cancel():
+   200	                        future.set_exception(RuntimeError("SubprocPool closed"))
+   201	                self.pending_futures.clear()
+   211	        self.nprocs = nprocs
+   212	        self.pool = self._new_pool(nprocs, True)
+   213	        self.running = True
+   214	
+   215	    def _new_pool(self, nprocs: int, warm: bool) -> ProcessPoolExecutor:
+   216	        pool = ProcessPoolExecutor(
+   217	            nprocs,
+   218	            mp_context=multiprocessing.get_context("fork"),
+   219	            initializer=functools.partial(_async_compile_initializer, os.getpid()),
+   220	        )
+   221	        multiprocessing.util.Finalize(None, pool.shutdown, exitpriority=sys.maxsize)
+   222	        if warm:
+   223	            _warm_process_pool(pool, nprocs)
+   224	        return pool
+   225	
+   226	    def main(self) -> None:
+   227	        while True:
+   228	            job_id, data = _recv_msg(self.read_pipe)
+   229	            if job_id < 0:
+   230	                return self._shutdown()
+   231	            self.submit(job_id, data)
+   232	
+   233	    def _shutdown(self) -> None:
+   234	        with self.write_lock:
+   235	            self.running = False
+   236	            try:
+   237	                _send_msg(self.write_pipe, -1)
+   238	                self.write_pipe.close()
+   239	            except BrokenPipeError:
+   240	                pass  # parent process already shutdown
+   241	            self.read_pipe.close()
+   242	        self.pool.shutdown()

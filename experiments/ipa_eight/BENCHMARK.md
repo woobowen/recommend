@@ -44,4 +44,4 @@ python3 -B -m experiments.ipa_eight.collect "$job" "raw/$job"
 python3 -B -m experiments.ipa_eight.benchmark_summary "raw/$job" benchmark-summary.json
 ```
 
-持久结果根为 `/data/bwwu/ipa-eight-20261209/benchmarks/<job>`，runner 原始状态位于 `/home/bwwu/grid-audits/sid-extensions-p0/jobs/<job>`。固定代码提交、运行回执、收尾复核与结果随交付报告关联。
+持久结果根为 `/data/bwwu/ipa-eight-20261209/benchmarks/<job>`，runner 原始状态位于 `/home/bwwu/grid-audits/sid-extensions-p0/jobs/<job>`。固定提交、实际部署、原始日志、同卡证据、汇总和复核见[实测结果](benchmark_results/RESULTS.md)。同一工作负载跨尝试的统计可将两个原始捕获按实际顺序传给 `benchmark_summary`，首个位置为 r0，随后 r1，末尾为输出 JSON。

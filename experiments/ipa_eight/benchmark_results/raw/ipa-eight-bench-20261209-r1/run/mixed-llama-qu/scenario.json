@@ -1,0 +1,43 @@
+{
+  "id": "mixed-llama-qu",
+  "workers": [
+    {
+      "id": "llama-qu-01",
+      "unit": "llama-letter-instruments-a0-42",
+      "method": "QU",
+      "profile": {
+        "warmup_updates": 1,
+        "max_updates": 5,
+        "evaluation_rows": 4
+      }
+    },
+    {
+      "id": "beauty-dec-beam-01",
+      "unit": "grid-beauty-decoder-42",
+      "method": "Beam-QU",
+      "profile": {
+        "warmup_updates": 2,
+        "max_updates": 768,
+        "evaluation_rows": 8
+      }
+    },
+    {
+      "id": "toys-causal-pu-01",
+      "unit": "grid-toys-causal-ed-42",
+      "method": "PU",
+      "profile": {
+        "warmup_updates": 2,
+        "max_updates": 768,
+        "evaluation_rows": 8
+      }
+    }
+  ],
+  "lifecycle": "mixed",
+  "threads": 2,
+  "ready_timeout_seconds": 950,
+  "run_timeout_seconds": 4300,
+  "min_measure_updates": 3,
+  "min_measure_seconds": 0,
+  "llama_anchor": "solo-llama-qu",
+  "allow_staggered_eval": true
+}

@@ -1,0 +1,1147 @@
+{
+  "job_id": "ipa-eight-bench-20261209-r1",
+  "unit": "grid-instruments-ed-42",
+  "method": "QLU",
+  "action": "train",
+  "source_commit": "418af296409bf31ea03362fc99402f35fd5fd1c8",
+  "host": "zwlab-01",
+  "pid": 4089856,
+  "ppid": 4081272,
+  "start_ticks": 747949095,
+  "cwd": "/data/bwwu/ipa-eight-20261209/releases/.418af296409bf31ea03362fc99402f35fd5fd1c8-experiment-e-66jj333a",
+  "python": "/data/bwwu/envs/grid-20261009-e61baf3/bin/python",
+  "argv": [
+    "/data/bwwu/ipa-eight-20261209/releases/.418af296409bf31ea03362fc99402f35fd5fd1c8-experiment-e-66jj333a/experiments/ipa_eight/benchmark_worker.py",
+    "train",
+    "--unit",
+    "grid-instruments-ed-42",
+    "--method",
+    "QLU",
+    "--job",
+    "ipa-eight-bench-20261209-r1",
+    "--commit",
+    "418af296409bf31ea03362fc99402f35fd5fd1c8",
+    "--output",
+    "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/solo-instruments-ed-qlu/instruments-ed-qlu-01",
+    "--profile",
+    "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/solo-instruments-ed-qlu/instruments-ed-qlu-01/profile.json",
+    "--gate",
+    "/data/bwwu/ipa-eight-20261209/benchmarks/ipa-eight-bench-20261209-r1/solo-instruments-ed-qlu/instruments-ed-qlu-01/gate"
+  ],
+  "torch_version": "2.6.0+cu124",
+  "cuda_version": "12.4",
+  "cuda_visible_devices": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae",
+  "cuda_index": 0,
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "omp_num_threads": "2",
+  "mkl_num_threads": "2",
+  "torch_num_threads": 2,
+  "torch_interop_threads": 40,
+  "start_unix_ns": 1796874155770383691,
+  "start_monotonic_ns": 7479492666296165,
+  "assets": {
+    "dataset": "Instruments",
+    "framework": "ed",
+    "seed": 42,
+    "framework_class": "GridPolicy",
+    "archived_model_target": "src.models.modules.semantic_id.tiger_generation_model.SemanticIDEncoderDecoder",
+    "B0_source": {
+      "commit": "3632b0524ebf6ac09b87b53945025bf4334aaff1",
+      "run": "Baseline Results/Instruments GRID Qwen/run/formal/",
+      "historical_config": "Baseline Results/Instruments GRID Qwen/run/formal/.hydra/config.yaml",
+      "historical_stage": "Baseline Results/Instruments GRID Qwen/run/formal/stage_result.json"
+    },
+    "axis_source": {
+      "commit": "3632b0524ebf6ac09b87b53945025bf4334aaff1",
+      "path": "Baseline Results/Instruments GRID Qwen/assets.json"
+    },
+    "common_model_source": {
+      "commit": "a614d9f13871a90c7f4629bf1bf1f7cecfecdee2",
+      "signature": "34057c896494feb596c98236916014c02438298d34b91b06727f9c2b7c0beaca"
+    },
+    "suffix_protocol_commit": "cdd8d1b63da95978cfee26d6f52cc251b91adc1c",
+    "effective_model_config": {
+      "huggingface_model": {
+        "_target_": "transformers.T5EncoderModel",
+        "config": {
+          "_target_": "transformers.T5Config",
+          "vocab_size": 256,
+          "d_model": 128,
+          "num_heads": 6,
+          "dropout_rate": 0.15,
+          "d_ff": 1024,
+          "d_kv": 64,
+          "num_layers": 4
+        }
+      },
+      "_target_": "experiments.experiment_e.grid_route.GridPolicy",
+      "feature_to_model_input_map": {
+        "sequence_data": "input_ids",
+        "user_id": "user_id"
+      },
+      "postprocessor": null,
+      "aggregator": null,
+      "loss_function": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "weight_tying": true,
+      "compile": false,
+      "decoder": {
+        "_target_": "transformers.models.t5.modeling_t5.T5Stack",
+        "config": {
+          "_target_": "transformers.models.t5.configuration_t5.T5Config",
+          "vocab_size": 256,
+          "d_model": 128,
+          "num_heads": 6,
+          "dropout_rate": 0.15,
+          "d_ff": 1024,
+          "d_kv": 64,
+          "num_layers": 4,
+          "is_decoder": true,
+          "is_encoder_decoder": false
+        },
+        "embed_tokens": {
+          "_target_": "torch.nn.Embedding",
+          "num_embeddings": 256,
+          "embedding_dim": 128
+        }
+      },
+      "num_hierarchies": 4,
+      "num_user_bins": null,
+      "codebooks": {
+        "_target_": "torch.load",
+        "f": "/data/bwwu/ipa-eight-20261209/assets/grid/upstream/semantic_ids.pt",
+        "map_location": "cpu",
+        "weights_only": true
+      },
+      "mlp_layers": 2,
+      "dataset_name": "instruments",
+      "eval_seed": 2026,
+      "shuffle_embedding_on_test": false,
+      "hierarchies_to_shuffle": 3,
+      "top_k_for_generation": 10
+    },
+    "model_config_sha256": "595d452ae9dab850b702aaa1d4c81b415df396b6d0366a0db96090b28454197c",
+    "checkpoint": {
+      "path": "/data/bwwu/ipa-eight-20261209/assets/grid/instruments-ed-42-006100.ckpt",
+      "sha256": "1464233a0787734a76fb1cd756c5ac3faac2c1c285d1baeda7f356aab4b85d37",
+      "step": 6100,
+      "bytes": 159095150,
+      "strict_keys": 177
+    },
+    "semantic_ids": {
+      "path": "/data/bwwu/ipa-eight-20261209/assets/grid/upstream/semantic_ids.pt",
+      "sha256": "0f12825d1de428e8cba9d9827537be229446f0f076effbf6bd695efa42c83015",
+      "shape": [
+        4,
+        10611
+      ],
+      "unique": 10611,
+      "max_by_position": [
+        255,
+        255,
+        255,
+        12
+      ]
+    },
+    "data_root": "/data/bwwu/ipa-eight-20261209/assets/grid/run/data",
+    "verified_files": {
+      "evaluation/part-00000.tfrecord.gz": "e9215a9cca3279e2ee2da9acb73d5b8ccf6cfc45fc536b82bf82550fec7bfd34",
+      "testing/part-00000.tfrecord.gz": "dd5a0cfb0256038dd2b3855ab241f0558e629a65d6faca24182d4c13a0a796d8",
+      "training/part-00000.tfrecord.gz": "8da793c1d464988d96fbc6190bfe6eebc79fb12c0466e45f4e01c7c946be4bb6"
+    },
+    "item_mapping": {
+      "path": "/data/bwwu/ipa-eight-20261209/assets/grid/inputs/item_mapping.jsonl",
+      "sha256": "262c3bc796ece5826f2e171f585c1664750e9d5b3ef336b5d13899f9715246e8"
+    },
+    "published_test_users": 27530,
+    "trainable_parameters": 13128064,
+    "trainable_shapes": {
+      "sep_token": [
+        1,
+        128
+      ],
+      "model.encoder.block.0.layer.0.SelfAttention.q.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.0.layer.0.SelfAttention.k.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.0.layer.0.SelfAttention.v.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.0.layer.0.SelfAttention.o.weight": [
+        128,
+        384
+      ],
+      "model.encoder.block.0.layer.0.SelfAttention.relative_attention_bias.weight": [
+        32,
+        6
+      ],
+      "model.encoder.block.0.layer.0.layer_norm.weight": [
+        128
+      ],
+      "model.encoder.block.0.layer.1.mlp.model.0.weight": [
+        1024,
+        128
+      ],
+      "model.encoder.block.0.layer.1.mlp.model.0.bias": [
+        1024
+      ],
+      "model.encoder.block.0.layer.1.mlp.model.2.weight": [
+        1024,
+        1024
+      ],
+      "model.encoder.block.0.layer.1.mlp.model.2.bias": [
+        1024
+      ],
+      "model.encoder.block.0.layer.1.mlp.model.5.weight": [
+        128,
+        1024
+      ],
+      "model.encoder.block.0.layer.1.mlp.model.5.bias": [
+        128
+      ],
+      "model.encoder.block.0.layer.1.layer_norm.weight": [
+        128
+      ],
+      "model.encoder.block.1.layer.0.SelfAttention.q.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.1.layer.0.SelfAttention.k.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.1.layer.0.SelfAttention.v.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.1.layer.0.SelfAttention.o.weight": [
+        128,
+        384
+      ],
+      "model.encoder.block.1.layer.0.layer_norm.weight": [
+        128
+      ],
+      "model.encoder.block.1.layer.1.mlp.model.0.weight": [
+        1024,
+        128
+      ],
+      "model.encoder.block.1.layer.1.mlp.model.0.bias": [
+        1024
+      ],
+      "model.encoder.block.1.layer.1.mlp.model.2.weight": [
+        1024,
+        1024
+      ],
+      "model.encoder.block.1.layer.1.mlp.model.2.bias": [
+        1024
+      ],
+      "model.encoder.block.1.layer.1.mlp.model.5.weight": [
+        128,
+        1024
+      ],
+      "model.encoder.block.1.layer.1.mlp.model.5.bias": [
+        128
+      ],
+      "model.encoder.block.1.layer.1.layer_norm.weight": [
+        128
+      ],
+      "model.encoder.block.2.layer.0.SelfAttention.q.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.2.layer.0.SelfAttention.k.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.2.layer.0.SelfAttention.v.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.2.layer.0.SelfAttention.o.weight": [
+        128,
+        384
+      ],
+      "model.encoder.block.2.layer.0.layer_norm.weight": [
+        128
+      ],
+      "model.encoder.block.2.layer.1.mlp.model.0.weight": [
+        1024,
+        128
+      ],
+      "model.encoder.block.2.layer.1.mlp.model.0.bias": [
+        1024
+      ],
+      "model.encoder.block.2.layer.1.mlp.model.2.weight": [
+        1024,
+        1024
+      ],
+      "model.encoder.block.2.layer.1.mlp.model.2.bias": [
+        1024
+      ],
+      "model.encoder.block.2.layer.1.mlp.model.5.weight": [
+        128,
+        1024
+      ],
+      "model.encoder.block.2.layer.1.mlp.model.5.bias": [
+        128
+      ],
+      "model.encoder.block.2.layer.1.layer_norm.weight": [
+        128
+      ],
+      "model.encoder.block.3.layer.0.SelfAttention.q.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.3.layer.0.SelfAttention.k.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.3.layer.0.SelfAttention.v.weight": [
+        384,
+        128
+      ],
+      "model.encoder.block.3.layer.0.SelfAttention.o.weight": [
+        128,
+        384
+      ],
+      "model.encoder.block.3.layer.0.layer_norm.weight": [
+        128
+      ],
+      "model.encoder.block.3.layer.1.mlp.model.0.weight": [
+        1024,
+        128
+      ],
+      "model.encoder.block.3.layer.1.mlp.model.0.bias": [
+        1024
+      ],
+      "model.encoder.block.3.layer.1.mlp.model.2.weight": [
+        1024,
+        1024
+      ],
+      "model.encoder.block.3.layer.1.mlp.model.2.bias": [
+        1024
+      ],
+      "model.encoder.block.3.layer.1.mlp.model.5.weight": [
+        128,
+        1024
+      ],
+      "model.encoder.block.3.layer.1.mlp.model.5.bias": [
+        128
+      ],
+      "model.encoder.block.3.layer.1.layer_norm.weight": [
+        128
+      ],
+      "model.encoder.final_layer_norm.weight": [
+        128
+      ],
+      "decoder.bos_token": [
+        1,
+        128
+      ],
+      "decoder.decoder.block.0.layer.0.SelfAttention.q.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.0.layer.0.SelfAttention.k.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.0.layer.0.SelfAttention.v.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.0.layer.0.SelfAttention.o.weight": [
+        128,
+        384
+      ],
+      "decoder.decoder.block.0.layer.0.SelfAttention.relative_attention_bias.weight": [
+        32,
+        6
+      ],
+      "decoder.decoder.block.0.layer.0.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.block.0.layer.1.EncDecAttention.q.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.0.layer.1.EncDecAttention.k.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.0.layer.1.EncDecAttention.v.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.0.layer.1.EncDecAttention.o.weight": [
+        128,
+        384
+      ],
+      "decoder.decoder.block.0.layer.1.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.block.0.layer.2.mlp.model.0.weight": [
+        1024,
+        128
+      ],
+      "decoder.decoder.block.0.layer.2.mlp.model.0.bias": [
+        1024
+      ],
+      "decoder.decoder.block.0.layer.2.mlp.model.2.weight": [
+        1024,
+        1024
+      ],
+      "decoder.decoder.block.0.layer.2.mlp.model.2.bias": [
+        1024
+      ],
+      "decoder.decoder.block.0.layer.2.mlp.model.5.weight": [
+        128,
+        1024
+      ],
+      "decoder.decoder.block.0.layer.2.mlp.model.5.bias": [
+        128
+      ],
+      "decoder.decoder.block.0.layer.2.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.block.1.layer.0.SelfAttention.q.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.1.layer.0.SelfAttention.k.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.1.layer.0.SelfAttention.v.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.1.layer.0.SelfAttention.o.weight": [
+        128,
+        384
+      ],
+      "decoder.decoder.block.1.layer.0.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.block.1.layer.1.EncDecAttention.q.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.1.layer.1.EncDecAttention.k.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.1.layer.1.EncDecAttention.v.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.1.layer.1.EncDecAttention.o.weight": [
+        128,
+        384
+      ],
+      "decoder.decoder.block.1.layer.1.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.block.1.layer.2.mlp.model.0.weight": [
+        1024,
+        128
+      ],
+      "decoder.decoder.block.1.layer.2.mlp.model.0.bias": [
+        1024
+      ],
+      "decoder.decoder.block.1.layer.2.mlp.model.2.weight": [
+        1024,
+        1024
+      ],
+      "decoder.decoder.block.1.layer.2.mlp.model.2.bias": [
+        1024
+      ],
+      "decoder.decoder.block.1.layer.2.mlp.model.5.weight": [
+        128,
+        1024
+      ],
+      "decoder.decoder.block.1.layer.2.mlp.model.5.bias": [
+        128
+      ],
+      "decoder.decoder.block.1.layer.2.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.block.2.layer.0.SelfAttention.q.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.2.layer.0.SelfAttention.k.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.2.layer.0.SelfAttention.v.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.2.layer.0.SelfAttention.o.weight": [
+        128,
+        384
+      ],
+      "decoder.decoder.block.2.layer.0.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.block.2.layer.1.EncDecAttention.q.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.2.layer.1.EncDecAttention.k.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.2.layer.1.EncDecAttention.v.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.2.layer.1.EncDecAttention.o.weight": [
+        128,
+        384
+      ],
+      "decoder.decoder.block.2.layer.1.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.block.2.layer.2.mlp.model.0.weight": [
+        1024,
+        128
+      ],
+      "decoder.decoder.block.2.layer.2.mlp.model.0.bias": [
+        1024
+      ],
+      "decoder.decoder.block.2.layer.2.mlp.model.2.weight": [
+        1024,
+        1024
+      ],
+      "decoder.decoder.block.2.layer.2.mlp.model.2.bias": [
+        1024
+      ],
+      "decoder.decoder.block.2.layer.2.mlp.model.5.weight": [
+        128,
+        1024
+      ],
+      "decoder.decoder.block.2.layer.2.mlp.model.5.bias": [
+        128
+      ],
+      "decoder.decoder.block.2.layer.2.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.block.3.layer.0.SelfAttention.q.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.3.layer.0.SelfAttention.k.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.3.layer.0.SelfAttention.v.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.3.layer.0.SelfAttention.o.weight": [
+        128,
+        384
+      ],
+      "decoder.decoder.block.3.layer.0.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.block.3.layer.1.EncDecAttention.q.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.3.layer.1.EncDecAttention.k.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.3.layer.1.EncDecAttention.v.weight": [
+        384,
+        128
+      ],
+      "decoder.decoder.block.3.layer.1.EncDecAttention.o.weight": [
+        128,
+        384
+      ],
+      "decoder.decoder.block.3.layer.1.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.block.3.layer.2.mlp.model.0.weight": [
+        1024,
+        128
+      ],
+      "decoder.decoder.block.3.layer.2.mlp.model.0.bias": [
+        1024
+      ],
+      "decoder.decoder.block.3.layer.2.mlp.model.2.weight": [
+        1024,
+        1024
+      ],
+      "decoder.decoder.block.3.layer.2.mlp.model.2.bias": [
+        1024
+      ],
+      "decoder.decoder.block.3.layer.2.mlp.model.5.weight": [
+        128,
+        1024
+      ],
+      "decoder.decoder.block.3.layer.2.mlp.model.5.bias": [
+        128
+      ],
+      "decoder.decoder.block.3.layer.2.layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder.final_layer_norm.weight": [
+        128
+      ],
+      "decoder.decoder_mlp.0.weight": [
+        256,
+        128
+      ],
+      "decoder.decoder_mlp.1.weight": [
+        256,
+        128
+      ],
+      "decoder.decoder_mlp.2.weight": [
+        256,
+        128
+      ],
+      "decoder.decoder_mlp.3.weight": [
+        256,
+        128
+      ],
+      "item_sid_embedding_table_encoder.weight": [
+        1024,
+        128
+      ]
+    },
+    "reference_trainable_parameters": 0,
+    "reference_state_sha256": "79bd6a5c77f3731f27808085158a2909283a863c618ce435b50b49f96952a16a",
+    "shuffle_seed": 2026,
+    "context_tokens_including_target": 120,
+    "environment": {
+      "tensorflow": "2.18.0",
+      "torch": "2.6.0",
+      "transformers": "4.47.0",
+      "lightning": "2.5.0",
+      "hydra-core": "1.3.2"
+    },
+    "train_population": {
+      "rows": 186440,
+      "source_users": 27525,
+      "min_history_items": 1,
+      "max_history_items": 29,
+      "row_shuffle_seed": 42,
+      "file_shuffle_seed": 0,
+      "collate_seed": 42,
+      "source_batch": 16,
+      "collate_cap": 128
+    }
+  },
+  "inputs": {
+    "selection": "historical first two length-stratified batches, then disjoint length bands",
+    "indices": [
+      [
+        102043,
+        3009,
+        84446,
+        157408,
+        41307,
+        31719,
+        44299,
+        96252,
+        183519,
+        33374,
+        92657,
+        86013,
+        47745,
+        116316,
+        19463,
+        53502
+      ],
+      [
+        79582,
+        68160,
+        3344,
+        56998,
+        129237,
+        151625,
+        91738,
+        124560,
+        80527,
+        56115,
+        156709,
+        94081,
+        181487,
+        110785,
+        134315,
+        126684
+      ],
+      [
+        43296,
+        135336,
+        175512,
+        9602,
+        75786,
+        141176,
+        29704,
+        58251,
+        184288,
+        165592,
+        162764,
+        52923,
+        151163,
+        92577,
+        49110,
+        110807
+      ],
+      [
+        130860,
+        129973,
+        40318,
+        123129,
+        155579,
+        90889,
+        185369,
+        4732,
+        98727,
+        57976,
+        131042,
+        48942,
+        70675,
+        79785,
+        65044,
+        162230
+      ],
+      [
+        176314,
+        165454,
+        50899,
+        60131,
+        109995,
+        149622,
+        121753,
+        35896,
+        106057,
+        139020,
+        120096,
+        88024,
+        160938,
+        92634,
+        52328,
+        107216
+      ],
+      [
+        108453,
+        7722,
+        111669,
+        106947,
+        27381,
+        80818,
+        110288,
+        32032,
+        182882,
+        185876,
+        130941,
+        162668,
+        137961,
+        23388,
+        130581,
+        65665
+      ],
+      [
+        91980,
+        4479,
+        176675,
+        53171,
+        91576,
+        131881,
+        15933,
+        56660,
+        27443,
+        102585,
+        182631,
+        53446,
+        182332,
+        179572,
+        29523,
+        165093
+      ],
+      [
+        145470,
+        136706,
+        62851,
+        36288,
+        20947,
+        83845,
+        147452,
+        128025,
+        58893,
+        136871,
+        72748,
+        158656,
+        53278,
+        172056,
+        91163,
+        139172
+      ],
+      [
+        87651,
+        97809,
+        34596,
+        169469,
+        42693,
+        28617,
+        144378,
+        94427,
+        144159,
+        5533,
+        116510,
+        45566,
+        181997,
+        90400,
+        110102,
+        130370
+      ],
+      [
+        186277,
+        158121,
+        31753,
+        90953,
+        114687,
+        111833,
+        72977,
+        25193,
+        12020,
+        62580,
+        21162,
+        79761,
+        3848,
+        48773,
+        22264,
+        2019
+      ],
+      [
+        120205,
+        101685,
+        127475,
+        49020,
+        111088,
+        123901,
+        109564,
+        159037,
+        22456,
+        142779,
+        137169,
+        57046,
+        182730,
+        35234,
+        95352,
+        68888
+      ],
+      [
+        3148,
+        44331,
+        789,
+        12572,
+        70790,
+        12104,
+        98342,
+        145984,
+        173587,
+        136488,
+        9461,
+        119190,
+        101942,
+        40169,
+        71071,
+        27358
+      ],
+      [
+        59550,
+        112059,
+        180148,
+        72155,
+        83579,
+        94290,
+        29172,
+        109375,
+        185538,
+        22122,
+        158300,
+        119567,
+        69991,
+        21787,
+        159961,
+        13599
+      ]
+    ],
+    "training_rows": 186440,
+    "row_identities_sha256": "fb2a2b14eacb5dab9838c4bd1c692b2da6e3156c28fbf55185a28ccf5fc67b4a",
+    "history_lengths": [
+      [
+        5,
+        29,
+        1,
+        16,
+        3,
+        11,
+        4,
+        1,
+        3,
+        7,
+        6,
+        1,
+        2,
+        9,
+        2,
+        1
+      ],
+      [
+        4,
+        16,
+        11,
+        7,
+        3,
+        5,
+        1,
+        9,
+        6,
+        1,
+        2,
+        2,
+        1,
+        29,
+        3,
+        1
+      ],
+      [
+        2,
+        9,
+        3,
+        5,
+        1,
+        2,
+        2,
+        13,
+        3,
+        6,
+        8,
+        1,
+        4,
+        5,
+        1,
+        29
+      ],
+      [
+        3,
+        14,
+        27,
+        6,
+        4,
+        4,
+        1,
+        2,
+        1,
+        8,
+        1,
+        7,
+        2,
+        2,
+        3,
+        10
+      ],
+      [
+        2,
+        24,
+        1,
+        15,
+        1,
+        3,
+        1,
+        6,
+        4,
+        6,
+        3,
+        1,
+        8,
+        4,
+        2,
+        10
+      ],
+      [
+        2,
+        16,
+        1,
+        1,
+        7,
+        2,
+        4,
+        3,
+        9,
+        4,
+        3,
+        1,
+        9,
+        5,
+        1,
+        17
+      ],
+      [
+        1,
+        4,
+        6,
+        3,
+        2,
+        9,
+        8,
+        2,
+        6,
+        2,
+        3,
+        12,
+        24,
+        1,
+        4,
+        1
+      ],
+      [
+        21,
+        4,
+        12,
+        3,
+        3,
+        2,
+        2,
+        6,
+        1,
+        1,
+        5,
+        1,
+        2,
+        5,
+        8,
+        9
+      ],
+      [
+        12,
+        1,
+        29,
+        1,
+        6,
+        10,
+        5,
+        2,
+        3,
+        5,
+        2,
+        1,
+        3,
+        4,
+        1,
+        7
+      ],
+      [
+        23,
+        7,
+        2,
+        3,
+        4,
+        1,
+        5,
+        4,
+        9,
+        4,
+        10,
+        1,
+        15,
+        1,
+        2,
+        1
+      ],
+      [
+        15,
+        1,
+        6,
+        1,
+        3,
+        2,
+        9,
+        6,
+        1,
+        19,
+        4,
+        5,
+        1,
+        3,
+        9,
+        2
+      ],
+      [
+        4,
+        6,
+        2,
+        1,
+        2,
+        9,
+        2,
+        15,
+        1,
+        3,
+        8,
+        7,
+        17,
+        3,
+        1,
+        4
+      ],
+      [
+        3,
+        3,
+        1,
+        20,
+        2,
+        9,
+        1,
+        11,
+        2,
+        2,
+        4,
+        4,
+        7,
+        15,
+        5,
+        1
+      ]
+    ]
+  }
+}
