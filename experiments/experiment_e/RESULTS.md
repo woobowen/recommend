@@ -1,5 +1,7 @@
 # 实验 E 验证结果
 
+正式 E-LLaMA 已完成。最终五条件、训练、冻结选模和独立复算见 [2026-12-11 最终验收](evidence/postrun-20261211/README.md)。
+
 **GRID-E PASS，LLaMA-E 工程准备 PASS。** GRID 在有界样本中出现真实 actor 学习信号，LLaMA 的有界样本没有混合奖励组。
 本轮使用已有 Beauty GRID 普通 ED seed 42 best 6500 和 Instruments LETTER-LC-Rec LLaMA A0 best 8240。规模锁定的小样本预跑用于工程验证。正式启动仍需网页 GPT 二次审核和用户授权。本轮未启动正式 E、PU、QU、Beam-QU 或自动排队。五条件回归使用验证集，未运行正式测试集。
 
