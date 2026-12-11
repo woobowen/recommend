@@ -1,0 +1,234 @@
+{
+  "normal": {
+    "result": "PASS",
+    "mode": "isolated CPU, actual subprocesses and pidfd",
+    "leader_stopped": true,
+    "allowed_wrappers_kept_running_to_gates": true,
+    "pu_gate": "S2 after committed Normal",
+    "qu_gate": "validation after 64 updates",
+    "grid_only_paused_after_both_gates": true,
+    "grid_verified_checkpoint_step": 531,
+    "replayed_saved_grid_pause_intent": false,
+    "orphan_group_members": 0,
+    "production_training_started": 0,
+    "fixture_events": [
+      {
+        "at": "2026-12-11T13:00:16.691236+00:00",
+        "event": "original_dispatch_frozen",
+        "process": {
+          "pid": 8911,
+          "ppid": 8910,
+          "pgid": 8911,
+          "session": 8911,
+          "state": "T",
+          "start_ticks": 162490,
+          "uid": 1000
+        }
+      },
+      {
+        "at": "2026-12-11T13:00:16.796864+00:00",
+        "event": "scope_handoff_attempt_drained",
+        "id": "llama-letter-instruments-a0-42-qu",
+        "path": "/tmp/ipa-scope-handoff-review-k86457o_/normal/jobs/llama-letter-instruments-a0-42-qu/attempt-001",
+        "state": "RETRY",
+        "exit_code": null,
+        "boundary": {
+          "path": "/tmp/ipa-scope-handoff-review-k86457o_/normal/jobs/llama-letter-instruments-a0-42-qu/attempt-001",
+          "gate": {
+            "job_id": "llama-letter-instruments-a0-42-qu",
+            "status": "WAITING_PHASE",
+            "token": "54150401032a44cc93ec87bf6f9acffb",
+            "config_sha256": "fixture-config",
+            "phase": "validation",
+            "step": 64,
+            "condition": null
+          },
+          "previous_ack": {},
+          "pipeline_sha256": "d166c4f6993e4cb4c689e068a831f871ebdb05f5c4132cc5c288c7e27537a587",
+          "committed_stages": [
+            "train-000064"
+          ],
+          "live_idle_wrapper": {
+            "pid": 8914,
+            "ppid": 8911,
+            "pgid": 8911,
+            "session": 8911,
+            "state": "S",
+            "start_ticks": 162497,
+            "uid": 1000
+          }
+        },
+        "reason": "scope_handoff_at_committed_llama_stage"
+      },
+      {
+        "at": "2026-12-11T13:00:18.798839+00:00",
+        "event": "scope_handoff_attempt_drained",
+        "id": "llama-letter-instruments-a0-42-pu",
+        "path": "/tmp/ipa-scope-handoff-review-k86457o_/normal/jobs/llama-letter-instruments-a0-42-pu/attempt-001",
+        "state": "RETRY",
+        "exit_code": null,
+        "boundary": {
+          "path": "/tmp/ipa-scope-handoff-review-k86457o_/normal/jobs/llama-letter-instruments-a0-42-pu/attempt-001",
+          "gate": {
+            "job_id": "llama-letter-instruments-a0-42-pu",
+            "status": "WAITING_PHASE",
+            "token": "e6da6f0065824c9daf9f98ff3b112a20",
+            "config_sha256": "fixture-config",
+            "phase": "evaluation",
+            "step": 64,
+            "condition": "S2"
+          },
+          "previous_ack": {},
+          "pipeline_sha256": "0e7d64f0dedd7589c903e678aeaa1218455202f4a1f6bb60fdbe1740276884c1",
+          "committed_stages": [
+            "train-000064",
+            "validation-000384",
+            "evaluation-000064-Normal"
+          ],
+          "live_idle_wrapper": {
+            "pid": 8913,
+            "ppid": 8911,
+            "pgid": 8911,
+            "session": 8911,
+            "state": "S",
+            "start_ticks": 162497,
+            "uid": 1000
+          }
+        },
+        "reason": "scope_handoff_at_committed_llama_stage"
+      },
+      {
+        "at": "2026-12-11T13:00:18.802523+00:00",
+        "event": "scope_handoff_grid_pause_requested",
+        "id": "grid-beauty-ed-42-pu",
+        "path": "/tmp/ipa-scope-handoff-review-k86457o_/normal/jobs/grid-beauty-ed-42-pu/attempt-001/pause.request"
+      },
+      {
+        "at": "2026-12-11T13:00:20.804103+00:00",
+        "event": "scope_handoff_attempt_drained",
+        "id": "grid-beauty-ed-42-pu",
+        "path": "/tmp/ipa-scope-handoff-review-k86457o_/normal/jobs/grid-beauty-ed-42-pu/attempt-001",
+        "state": "RETRY",
+        "exit_code": 0,
+        "resume_step": 531,
+        "reason": "scope_handoff_grid_checkpoint"
+      }
+    ]
+  },
+  "recovery": {
+    "result": "PASS",
+    "mode": "isolated CPU, actual subprocesses and pidfd",
+    "leader_stopped": true,
+    "allowed_wrappers_kept_running_to_gates": true,
+    "pu_gate": "S2 after committed Normal",
+    "qu_gate": "validation after 64 updates",
+    "grid_only_paused_after_both_gates": true,
+    "grid_verified_checkpoint_step": 531,
+    "replayed_saved_grid_pause_intent": true,
+    "orphan_group_members": 0,
+    "production_training_started": 0,
+    "fixture_events": [
+      {
+        "at": "2026-12-11T13:00:20.958716+00:00",
+        "event": "original_dispatch_frozen",
+        "process": {
+          "pid": 8928,
+          "ppid": 8910,
+          "pgid": 8928,
+          "session": 8928,
+          "state": "T",
+          "start_ticks": 162917,
+          "uid": 1000
+        }
+      },
+      {
+        "at": "2026-12-11T13:00:21.023768+00:00",
+        "event": "scope_handoff_attempt_drained",
+        "id": "llama-letter-instruments-a0-42-qu",
+        "path": "/tmp/ipa-scope-handoff-review-k86457o_/recover/jobs/llama-letter-instruments-a0-42-qu/attempt-001",
+        "state": "RETRY",
+        "exit_code": null,
+        "boundary": {
+          "path": "/tmp/ipa-scope-handoff-review-k86457o_/recover/jobs/llama-letter-instruments-a0-42-qu/attempt-001",
+          "gate": {
+            "job_id": "llama-letter-instruments-a0-42-qu",
+            "status": "WAITING_PHASE",
+            "token": "9393833661e141ddb77865daebdb5786",
+            "config_sha256": "fixture-config",
+            "phase": "validation",
+            "step": 64,
+            "condition": null
+          },
+          "previous_ack": {},
+          "pipeline_sha256": "f2f9894c167e7c5b95a85aa3d979904d80af51f886784f3912804bd21d21dfa8",
+          "committed_stages": [
+            "train-000064"
+          ],
+          "live_idle_wrapper": {
+            "pid": 8931,
+            "ppid": 8928,
+            "pgid": 8928,
+            "session": 8928,
+            "state": "S",
+            "start_ticks": 162924,
+            "uid": 1000
+          }
+        },
+        "reason": "scope_handoff_at_committed_llama_stage"
+      },
+      {
+        "at": "2026-12-11T13:00:23.026314+00:00",
+        "event": "scope_handoff_attempt_drained",
+        "id": "llama-letter-instruments-a0-42-pu",
+        "path": "/tmp/ipa-scope-handoff-review-k86457o_/recover/jobs/llama-letter-instruments-a0-42-pu/attempt-001",
+        "state": "RETRY",
+        "exit_code": null,
+        "boundary": {
+          "path": "/tmp/ipa-scope-handoff-review-k86457o_/recover/jobs/llama-letter-instruments-a0-42-pu/attempt-001",
+          "gate": {
+            "job_id": "llama-letter-instruments-a0-42-pu",
+            "status": "WAITING_PHASE",
+            "token": "f084e614141547a2a4e4e22e9faf7544",
+            "config_sha256": "fixture-config",
+            "phase": "evaluation",
+            "step": 64,
+            "condition": "S2"
+          },
+          "previous_ack": {},
+          "pipeline_sha256": "ba2aad17c8aa6522eb9c999410c0db659ecb623763e4ede2301ba81436d86e0f",
+          "committed_stages": [
+            "train-000064",
+            "validation-000384",
+            "evaluation-000064-Normal"
+          ],
+          "live_idle_wrapper": {
+            "pid": 8930,
+            "ppid": 8928,
+            "pgid": 8928,
+            "session": 8928,
+            "state": "S",
+            "start_ticks": 162924,
+            "uid": 1000
+          }
+        },
+        "reason": "scope_handoff_at_committed_llama_stage"
+      },
+      {
+        "at": "2026-12-11T13:00:23.028598+00:00",
+        "event": "scope_handoff_grid_pause_requested",
+        "id": "grid-beauty-ed-42-pu",
+        "path": "/tmp/ipa-scope-handoff-review-k86457o_/recover/jobs/grid-beauty-ed-42-pu/attempt-001/pause.request"
+      },
+      {
+        "at": "2026-12-11T13:00:25.040743+00:00",
+        "event": "scope_handoff_attempt_drained",
+        "id": "grid-beauty-ed-42-pu",
+        "path": "/tmp/ipa-scope-handoff-review-k86457o_/recover/jobs/grid-beauty-ed-42-pu/attempt-001",
+        "state": "RETRY",
+        "exit_code": 0,
+        "resume_step": 531,
+        "reason": "scope_handoff_grid_checkpoint"
+      }
+    ]
+  }
+}
