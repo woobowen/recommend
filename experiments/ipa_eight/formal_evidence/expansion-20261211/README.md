@@ -24,7 +24,7 @@
 | 0 | PU 正在跑 Normal，1,961/24,772。Beauty decoder-only Beam-QU 在评价 S3b | 23,397／687 MiB |
 | 1 | QU 训练 8/384。Instruments decoder-only QU 评价 S2，Toys decoder-only QU 评价 S3a | 21,808／2,276 MiB |
 
-PU 已完成六次固定验证，best step 64，Hit@5 为 56/512。第六次验证后于 05:36:25 EST 启动 Normal 全量测试。GPU0 的 Beauty Beam-QU 为 BF16 评价在 step 600 安全暂退，资源稳定后于 05:40:44 EST 自动补回 attempt-003，评价继续从原尝试回执接续。监视中 GPU0 有 14 个样本为 0 GRID、76 个为 1 GRID，GPU1 全部 90 个样本为 2 GRID。主机最低可用 RAM 229.0 GiB，最低磁盘余量 2.00 TiB，CPU 非空闲且非 I/O wait 约 6.33%，I/O wait 约 0.013%。未发现 OOM、非有限更新、异常退出或主机资源准入阻塞。[事件原始行](run/raw/campaign/events.jsonl) · [资源原始行](run/raw/campaign/resources.jsonl)
+PU 已完成六次固定验证，best step 64，Hit@5 为 56/512。第六次验证后于 05:36:25 EST 启动 Normal 全量测试。Beauty decoder-only Beam-QU 在第 532 步保存并安全暂退，随后于 05:40:44 EST 从该 checkpoint 恢复，完成剩余 68 次更新至第 600 步，再继续正式评价。监视中 GPU0 有 14 个样本为 0 GRID、76 个为 1 GRID，GPU1 全部 90 个样本为 2 GRID。主机最低可用 RAM 229.0 GiB，最低磁盘余量 2.00 TiB，CPU 非空闲且非 I/O wait 约 6.33%，I/O wait 约 0.013%。未发现 OOM、非有限更新、异常退出或主机资源准入阻塞。[事件原始行](run/raw/campaign/events.jsonl) · [资源原始行](run/raw/campaign/resources.jsonl)
 
 截点 GRID 共 52/72 完成。普通 ED 24/24，token-causal ED 24/24，decoder-only 为 4 完成、3 评价、1 已存档等待恢复、16 待派发。等待的是 Instruments decoder-only Beam-QU 的 step 381。LLaMA 的 PU 在评价，QU 在训练，Beam-QU、Beam-PU、PF、QF、PLU、QLU 均已登记等待槽位。活动队列没有失败或阻塞格。[80 格状态](run/T30.json)
 
