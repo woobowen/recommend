@@ -72,7 +72,7 @@ def last_row(path):
         return {}
 
 
-def waiting_boundary(path, attempt):
+def waiting_boundary(path, attempt, name=PU):
     state = read(path / "status.json", {})
     gate = read(path / "phase_request.json", {})
     ack = read(path / "phase_admit.json", {})
@@ -80,7 +80,7 @@ def waiting_boundary(path, attempt):
             state.get("token") == gate["token"] and ack.get("token") != gate["token"]):
         return None
     pipeline = read(path / "pipeline.json", {})
-    if pipeline.get("job_id") != PU or pipeline.get("config_sha256") != gate.get("config_sha256"):
+    if pipeline.get("job_id") != name or pipeline.get("config_sha256") != gate.get("config_sha256"):
         raise RuntimeError("LLaMA pipeline identity does not match the waiting phase")
     stages = pipeline["stages"]
     phase, step, condition = gate["phase"], gate["step"], gate["condition"]
@@ -133,7 +133,7 @@ def approach_boundary(queue):
     return False
 
 
-def freeze(queue_file, runtime, log):
+def freeze(queue_file, runtime, log, boundary_ready=approach_boundary):
     old = runtime["worker"]
     runner_signal(old, signal.SIGSTOP)
     try:
@@ -150,7 +150,7 @@ def freeze(queue_file, runtime, log):
                 if any(current(record["attempts"][-1]["process"]) is None
                        for record in state["jobs"].values() if record["state"] == "ACTIVE"):
                     break
-                if not approach_boundary(state):
+                if not boundary_ready(state):
                     break
                 append(log, {"event": "original_dispatch_frozen", "process": ident})
                 return state
@@ -223,8 +223,8 @@ def drain(campaign, queue, runtime, log, pause_intent):
 def check_original_members(runtime, drained):
     leader = runtime["worker"]["pid"]
     permitted = {leader}
-    if PU in drained and "boundary" in drained[PU]:
-        permitted.add(drained[PU]["boundary"]["live_idle_wrapper"]["pid"])
+    permitted.update(record["boundary"]["live_idle_wrapper"]["pid"]
+                     for record in drained.values() if "boundary" in record)
     for entry in Path("/proc").iterdir():
         if not entry.name.isdecimal():
             continue

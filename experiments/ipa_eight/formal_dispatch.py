@@ -18,6 +18,7 @@ from .benchmark_coordinator import host_counters, proc_identity, proc_usage
 from .config import CONDITIONS, units
 from .formal_llama import MIN_FREE_MIB
 from .formal_matrix import FRAMEWORKS, HERE, build
+from .formal_scope import MATRIX_GUARD, allows, read_scope
 from .run_queue import DATA, LOCKS, worker_env
 
 GPU0 = "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae"
@@ -211,7 +212,7 @@ class Queue:
     """Single writer for the matrix, attempts and physical GPU leases."""
 
     def __init__(self, plan, output, commit, interval, shared_uid, *, require_gpu_regression=False,
-                 inherit=None, recover=None):
+                 inherit=None, recover=None, scope_handoff=None):
         self.plan = plan
         self.jobs = {job["id"]: job for job in plan["jobs"]}
         self.output, self.commit, self.interval = output, commit, interval
@@ -223,6 +224,7 @@ class Queue:
         self.host_available_bytes = 0
         self.started = utc()
         self.stop_signal = None
+        self.scope = read_scope(output, plan)
         self.state = {
             "schema": 1, "commit": commit, "job_id": os.environ.get("GRID_JOB_ID"),
             "started_at": self.started, "coordinator": proc_identity(os.getpid()),
@@ -234,10 +236,13 @@ class Queue:
         if inherit is not None:
             self.inherit(inherit)
         elif recover is not None:
-            self.recover(recover)
+            self.recover(recover, scope_handoff)
         elif (output / "queue.json").exists() or (output / "matrix.json").exists():
             raise RuntimeError("Existing queue; inspect previous attempts before any recovery")
-        atomic(output / "matrix.json", plan)
+        self.state["execution_scope"] = self.scope
+        for name, status in self.state["jobs"].items():
+            status["dispatch_eligibility"] = "ALLOWED" if allows(self.scope, self.jobs[name]) else "DEFERRED"
+        atomic(output / "matrix.json", {**plan, **MATRIX_GUARD} if self.scope else plan)
         atomic(output / "queue.json", self.state)
 
     def inherit(self, receipt):
@@ -321,7 +326,9 @@ class Queue:
         code = record["exit_code"]
         state = record["state"]
         if state == "COMPLETE":
-            valid = code == 0 and self.verified_result(self.jobs[name], end)
+            valid = (code == 0 and self.verified_result(self.jobs[name], end)
+                     and (self.jobs[name]["family"] == "grid" or
+                          end.get("source_commit") == attempt.get("source_commit")))
         elif state == "RETRY" and self.jobs[name]["family"] == "grid":
             valid = code == 0 and self.grid_paused(name, path, end)
         elif state == "RETRY":
@@ -353,28 +360,68 @@ class Queue:
                 f"evaluation-{step:06d}-{name}" in stages for name in CONDITIONS[:index]))
         return False
 
-    def recover(self, previous):
+    def recover(self, previous, scope_handoff=None):
         """Recover after the detached runner proves its former workgroup is empty."""
         parent_status = read(previous / "status.json", {})
         if not self.runner_cleanup_verified(parent_status):
             raise ValueError("Previous runner has not verified an empty workgroup")
         previous_request = read(previous / "request.json", {})
-        if (previous_request.get("job_id") != previous.name
-                or previous_request.get("capture_version") != self.commit):
-            raise ValueError("Previous runner request identity differs")
         queue_path = self.output / "queue.json"
         raw = queue_path.read_bytes()
         state = json.loads(raw)
-        if (state["job_id"] != previous.name or state["commit"] != self.commit
-                or read(self.output / "matrix.json") != self.plan
-                or set(state["jobs"]) != set(self.jobs) or state.get("outcome") == "COMPLETE"):
+        previous_commit = state["commit"]
+        if (previous_request.get("job_id") != previous.name
+                or previous_request.get("capture_version") != previous_commit):
+            raise ValueError("Previous runner request identity differs")
+        matrix = read(self.output / "matrix.json")
+        expected_matrix = {**self.plan, **MATRIX_GUARD} if self.scope else self.plan
+        previous_revision = (state.get("execution_scope") or {}).get("revision", 0)
+        if (state["job_id"] != previous.name or matrix != expected_matrix
+                or set(state["jobs"]) != set(self.jobs) or state.get("outcome") == "COMPLETE"
+                or (state.get("outcome") == "COMPLETE_WITH_DEFERRED" and
+                    (self.scope is None or self.scope["revision"] <= previous_revision))):
             raise ValueError("Previous runner does not own a recoverable expanded queue")
         if state["grid_preflight"]["status"] not in {"PASSED", "FAILED"}:
             raise ValueError("Recovery of an incomplete GPU preflight requires explicit review")
+        if self.scope is None and (previous_commit != self.commit or previous_revision):
+            raise ValueError("A different coordinator release requires a persisted execution scope")
+        if self.scope is not None and (
+            self.scope["revision"] < previous_revision or
+            (self.scope["revision"] == previous_revision and self.scope != state["execution_scope"])
+        ):
+            raise ValueError("Recovered coordinator cannot restore an older or changed scope revision")
+        if self.scope and previous_revision == 0 and (
+            previous.name != self.scope["predecessor_job_id"]
+            or previous_commit != self.scope["predecessor_commit"]
+        ):
+            raise ValueError("Scoped migration names a different legacy predecessor")
+        active = {name for name, status in state["jobs"].items()
+                  if status["state"] in {"ACTIVE", "CLAIMED"}}
+        if scope_handoff is not None:
+            if (self.scope is None or scope_handoff["previous_job_id"] != previous.name
+                    or scope_handoff["previous_commit"] != previous_commit
+                    or scope_handoff["queue_sha256"] != hashlib.sha256(raw).hexdigest()
+                    or scope_handoff["execution_scope"] != self.scope
+                    or set(scope_handoff["drained"]) != active):
+                raise ValueError("Scope handoff receipt does not match the drained queue")
         patch = {}
         for name, status in state["jobs"].items():
-            if status["state"] in {"ACTIVE", "CLAIMED"}:
+            if name not in active:
+                continue
+            if scope_handoff is None:
                 patch[name] = self.recover_attempt(name, status)
+                continue
+            attempt = status["attempts"][-1]
+            record = scope_handoff["drained"][name]
+            path = Path(attempt["path"])
+            if (path.parent != self.output / "jobs" / name or
+                    record["path"] != str(path) or marked_members(attempt["token"])):
+                raise ValueError(f"Unverified drained attempt identity for {name}")
+            self.verify_drained_attempt(name, attempt, record)
+            if "boundary" in record and hashlib.sha256((path / "pipeline.json").read_bytes()).hexdigest() != (
+                    record["boundary"]["pipeline_sha256"]):
+                raise ValueError(f"Committed pipeline changed after drain for {name}")
+            patch[name] = {**record, "resume_from": str(path) if record["state"] == "RETRY" else None}
         snapshot = self.output / "cutover" / f"recovery-from-{previous.name}.json"
         snapshot.parent.mkdir(exist_ok=True)
         if snapshot.exists():
@@ -390,18 +437,38 @@ class Queue:
             status = state["jobs"][name]
             attempt = status["attempts"][-1]
             attempt["recovery_observation"] = resolved
+            if scope_handoff is not None:
+                attempt["exit_code"] = resolved["exit_code"]
+                attempt["ended_at"] = scope_handoff["at"]
             status.update(state=resolved["state"], reason=resolved["reason"])
             if resolved["state"] == "RETRY":
                 status["resume_from"] = resolved["resume_from"]
                 if self.jobs[name]["family"] == "llama":
                     status["retry_gpu"] = attempt["gpu"]
+        if self.scope and previous_revision == 0:
+            self.reconcile_legacy_guard_denials(state)
         state.pop("outcome", None)
         state.pop("ended_at", None)
         state.update(job_id=self.state["job_id"], coordinator=self.state["coordinator"],
+                     commit=self.commit,
                      restarted_at=self.started,
                      recovery={"previous_job_id": previous.name, "snapshot": str(snapshot),
                                "snapshot_sha256": hashlib.sha256(raw).hexdigest(), "attempts": patch})
         self.state = state
+
+    def reconcile_legacy_guard_denials(self, state):
+        for name, guard in self.scope["initial_legacy_launch_guards"].items():
+            status = state["jobs"][name]
+            if status["state"] != "FAILED" or status.get("reason") != "spawn_failed":
+                continue
+            attempt = status["attempts"][-1]
+            root = self.output / "jobs" / name
+            info = root.lstat()
+            if (info.st_ino == guard["inode"] and info.st_dev == guard["device"]
+                    and not any(root.iterdir()) and attempt["error"].startswith("PermissionError(13,")
+                    and "process" not in attempt and Path(attempt["path"]).parent == root):
+                attempt["scope_observation"] = "legacy_launch_denied_before_worker_spawn"
+                status.update(state="PENDING", reason="legacy_launch_fenced", resume_from=None)
 
     @staticmethod
     def runner_cleanup_verified(status):
@@ -510,6 +577,9 @@ class Queue:
 
     def launch(self, job, gpu, now):
         name = job["id"]
+        if not allows(self.scope, job):
+            self.event("scope_refused_launch", id=name, gpu=gpu)
+            return
         status = self.state["jobs"][name]
         previous = status["attempts"]
         commit, release = status["source_commit"], Path(status["source_release"])
@@ -788,7 +858,8 @@ class Queue:
 
     def select_llama(self, gpu, now):
         statuses = self.state["jobs"]
-        llama_jobs = [job for job in self.jobs.values() if job["family"] == "llama"]
+        llama_jobs = [job for job in self.jobs.values()
+                      if job["family"] == "llama" and allows(self.scope, job)]
         for job in llama_jobs:
             status = statuses[job["id"]]
             if (status["state"] == "RETRY" and status.get("retry_gpu") == gpu
@@ -809,6 +880,7 @@ class Queue:
 
     def await_llama_retry(self, gpu):
         return any(self.jobs[name]["family"] == "llama" and status["state"] == "RETRY"
+                   and allows(self.scope, self.jobs[name])
                    and status.get("retry_gpu") == gpu for name, status in self.state["jobs"].items())
 
     def quiet(self, device, now):
@@ -893,6 +965,9 @@ class Queue:
                 raise ValueError(f"Invalid LLaMA phase memory request for {name}")
             required = request["min_free_mib"] + device.llama_extra_mib
             if ack.get("token") != request["token"]:
+                if not allows(self.scope, child.job):
+                    self.set_reason(gpu, "deferred_llama_phase_not_admitted")
+                    return
                 if external or not self.quiet(device, now):
                     self.set_reason(gpu, "llama_phase_waiting_for_external_gpu_quiet")
                     return
@@ -1064,15 +1139,21 @@ class Queue:
     def terminal(self):
         if self.children:
             return None
-        states = {status["state"] for status in self.state["jobs"].values()}
+        states = {status["state"] for name, status in self.state["jobs"].items()
+                  if allows(self.scope, self.jobs[name])}
         if states == {"COMPLETE"}:
-            return "COMPLETE"
+            return ("COMPLETE_WITH_DEFERRED" if any(not allows(self.scope, job) for job in self.jobs.values())
+                    else "COMPLETE")
         if states <= {"COMPLETE", "FAILED", "BLOCKED"}:
             return "BLOCKED"
         return None
 
     def run(self):
         self.event("queue_started", commit=self.commit, jobs=len(self.jobs), shared_uid=self.shared_uid)
+        if self.scope:
+            self.event("execution_scope_adopted", scope=self.scope,
+                       allowed=[name for name, job in self.jobs.items() if allows(self.scope, job)],
+                       deferred=[name for name, job in self.jobs.items() if not allows(self.scope, job)])
         while self.stop_signal is None:
             now = time.monotonic()
             self.tick(now)
@@ -1085,7 +1166,7 @@ class Queue:
         self.state.update(outcome=outcome, ended_at=utc())
         self.persist()
         self.event("queue_stopped", outcome=outcome)
-        return 0 if outcome == "COMPLETE" else 2
+        return 0 if outcome in {"COMPLETE", "COMPLETE_WITH_DEFERRED"} else 2
 
 
 def main():
@@ -1095,6 +1176,7 @@ def main():
     parser.add_argument("--migrate-from")
     parser.add_argument("--migration-receipt", type=Path)
     parser.add_argument("--recover-from")
+    parser.add_argument("--scope-handoff-receipt", type=Path)
     args = parser.parse_args()
     job = os.environ["GRID_JOB_ID"]
     if not re.fullmatch(r"ipa-formal-[a-z0-9-]+", job) or not re.fullmatch(r"[0-9a-f]{40}", args.commit):
@@ -1104,6 +1186,8 @@ def main():
     if args.recover_from and (args.migrate_from or args.recover_from == job
                               or not re.fullmatch(r"ipa-formal-[a-z0-9-]+", args.recover_from)):
         parser.error("recovery requires a distinct predecessor runner job from the same expanded queue")
+    if args.scope_handoff_receipt and not args.recover_from:
+        parser.error("a scope handoff receipt requires a verified predecessor runner")
     plan = read(HERE / "formal_matrix.json")
     if plan != build():
         raise RuntimeError("Frozen matrix does not match audited historical receipts")
@@ -1128,7 +1212,8 @@ def main():
         fcntl.flock(claim, fcntl.LOCK_EX | fcntl.LOCK_NB)
         (job_directory / "output" / "ipa-formal").symlink_to(output, target_is_directory=True)
         queue = Queue(plan, output, args.commit, POLL_SECONDS, args.share_gpu0_uid,
-                      require_gpu_regression=True, inherit=inherit, recover=recover)
+                      require_gpu_regression=True, inherit=inherit, recover=recover,
+                      scope_handoff=read(args.scope_handoff_receipt) if args.scope_handoff_receipt else None)
         for sig in (signal.SIGTERM, signal.SIGINT):
             signal.signal(sig, lambda signum, frame: setattr(queue, "stop_signal", signum))
         raise SystemExit(queue.run())

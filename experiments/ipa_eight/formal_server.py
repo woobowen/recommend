@@ -128,6 +128,10 @@ def submit(commit, job, kind, *, shared_uid=None, previous_job=None):
         argv = [*base, "experiments.ipa_eight.formal_dispatch", "--commit", commit,
                 "--recover-from", previous_job]
         timeout = OUTER_SECONDS
+    elif kind == "scope-handoff":
+        argv = [*base, "experiments.ipa_eight.formal_scope_handoff", "--commit", commit,
+                "--previous-job", previous_job]
+        timeout = OUTER_SECONDS
     elif kind in {"expand", "resume-handoff"}:
         receipt = (MIGRATION_RECEIPT if kind == "expand"
                    else MIGRATION_RECEIPT.with_name(f"handoff-{job}.json"))
@@ -159,7 +163,8 @@ def main():
     deploy_cmd = commands.add_parser("deploy")
     deploy_cmd.add_argument("commit")
     deploy_cmd.add_argument("receipt", type=Path)
-    for mode in ("launch", "expand", "resume-handoff", "recover", "fixture", "query", "observe", "permit-gpu0-grid"):
+    for mode in ("launch", "expand", "resume-handoff", "recover", "scope-handoff",
+                 "fixture", "query", "observe", "permit-gpu0-grid"):
         item = commands.add_parser(mode)
         item.add_argument("commit")
         if mode == "launch":
@@ -171,7 +176,7 @@ def main():
             item.add_argument("job")
         if mode == "observe":
             item.add_argument("--active-only", action="store_true")
-        if mode in {"resume-handoff", "recover"}:
+        if mode in {"resume-handoff", "recover", "scope-handoff"}:
             item.add_argument("previous_job")
         if mode == "permit-gpu0-grid":
             item.add_argument("--lab-sharing-confirmed", action="store_true", required=True)
@@ -197,7 +202,7 @@ def main():
                 "print(json.dumps(authorize_gpu0_share(Path(sys.argv[1]),sys.argv[2]),indent=2))")
         print(ssh(["bash", "-c", 'cd "$1" && exec /usr/bin/python3 -B -c "$2" "$3" "$4"',
                    "ipa-formal-permit-gpu0", release, code, CAMPAIGN, job]), end="")
-    elif args.action in {"resume-handoff", "recover"}:
+    elif args.action in {"resume-handoff", "recover", "scope-handoff"}:
         if not re.fullmatch(r"ipa-formal-[a-z0-9-]+", args.previous_job) or args.previous_job == job:
             parser.error("recovery requires a distinct verified predecessor job ID")
         submit(args.commit, job, args.action, previous_job=args.previous_job)
