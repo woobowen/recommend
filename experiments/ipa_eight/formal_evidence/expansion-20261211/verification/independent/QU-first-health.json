@@ -1,0 +1,98 @@
+{
+  "scope": "non-author verification of independent live QU raw readbacks",
+  "within_capture_seconds": 0.0,
+  "captures": [
+    {
+      "capture_ended": "2026-12-11T10:34:11.860298+00:00",
+      "first_stage_pid": 86706,
+      "gpu_uuid": "GPU-59cac3bd-3645-668b-79c8-839e0d878893",
+      "step": 1,
+      "windows": 4,
+      "all_finite": true,
+      "reference_matches_original_pu_b0": true,
+      "first_update_changed_lora_tensors": 448,
+      "max_ratio_delta": 0.0,
+      "median_s_per_step": 239.93250807,
+      "max_torch_reserved_mib": 16890.0,
+      "official_validation_reached": false,
+      "fresh_gpu": "1, GPU-59cac3bd-3645-668b-79c8-839e0d878893, 24564, 21304, 2780, 99",
+      "runner": {
+        "argv": [
+          "/usr/bin/python3",
+          "-B",
+          "-m",
+          "experiments.ipa_eight.formal_handoff",
+          "--commit",
+          "242bb992b8a23805e0b3f64518c3d6a80ecda026",
+          "--migration-receipt",
+          "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/cutover/handoff.json"
+        ],
+        "boot_id": "0b738489-caea-4a90-84fd-78747822038b",
+        "pid": 84676,
+        "start_ticks": "758920899",
+        "uid": 1005
+      },
+      "pu_phase": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "token": "fac30d6c15854649ba486dc323a75043",
+        "phase": "validation",
+        "step": 384,
+        "condition": null,
+        "min_free_mib": 22700,
+        "requested_unix": 1796984845.385047,
+        "status": "RUNNING_PHASE",
+        "started_unix": 1796984865.4758022,
+        "argv": [
+          "/data/bwwu/envs/letter-20261110/bin/python",
+          "-B",
+          "-m",
+          "experiments.ipa_eight.formal_llama_worker",
+          "--effective",
+          "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-002/effective.json",
+          "--request",
+          "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-002/stages/validation-000384/request.json"
+        ],
+        "cwd": "/data/bwwu/ipa-eight-20261209/releases/.e73fd021ef48fcf033692c18a43312c65c304713-formal-experiment-e-55a1bd9g",
+        "gpu": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae",
+        "stage_dir": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-002/stages/validation-000384",
+        "pid": 86705
+      },
+      "grid": {
+        "grid-instruments-decoder-42-qu": {
+          "id": "grid-instruments-decoder-42-qu",
+          "phase": "evaluation",
+          "step": 600,
+          "target_step": 600,
+          "windows_consumed": 9600,
+          "pid": 86890,
+          "unix": 1796984975.495802,
+          "checkpoint": 300,
+          "condition": "Normal",
+          "selection": "best"
+        },
+        "grid-toys-decoder-42-qu": {
+          "id": "grid-toys-decoder-42-qu",
+          "phase": "evaluation",
+          "step": 600,
+          "target_step": 600,
+          "windows_consumed": 9600,
+          "pid": 87012,
+          "unix": 1796985154.6127074,
+          "checkpoint": 200,
+          "condition": "Normal",
+          "selection": "best"
+        },
+        "grid-beauty-decoder-42-beam-qu": {
+          "id": "grid-beauty-decoder-42-beam-qu",
+          "phase": "training",
+          "step": 505,
+          "target_step": 600,
+          "windows_consumed": 8080,
+          "pid": 87521,
+          "unix": 1796985250.524072
+        }
+      }
+    }
+  ]
+}

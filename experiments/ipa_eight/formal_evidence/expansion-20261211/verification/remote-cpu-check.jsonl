@@ -1,0 +1,217 @@
+{"scope": "exact proposed Python blobs with inherited Experiment E dependencies", "source_file_sha256": {"formal_llama.py": "4c165380ba066a89c3717f0a0ebd387984c8cf4eef6a95933d99700191920b9e", "formal_llama_worker.py": "6d3c1c32a755c912f70f06d7023aa299a8d9cdbefe6483e4bd9b912508026961", "formal_llama_check.py": "acf4eaed2bc0930e3844ad3870b476fbad1dbf431956e959ca3b75d33536de81"}}
+[2026-12-11 10:04:15,776] [INFO] [real_accelerator.py:254:get_accelerator] Setting ds_accelerator to cpu (override)
+{
+  "formal_config": {
+    "updates": 384,
+    "training_windows": 1536,
+    "metric": "hit@5",
+    "b0_step": 8240,
+    "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+    "method_config_sha256": {
+      "PU": "d64ac040ff18595c9b37eb60f8839678f01e91c11e76731576fa36853adbe277",
+      "QU": "6dae9a2847616226483c482dfeb21fecadf3202fd55702623d9a1f197067ae08",
+      "Beam-QU": "e26cf9078f824edcd1d38d5c7e60f8828db4ac486ebf5f067f6144600bf66f18",
+      "Beam-PU": "45f5ddf2f81725ea7a82395c77075380efe930378f10e6a1e84eefc54176eae4",
+      "PF": "d26634ad913ac8524b5333be60f10b34d34efc3f6f7b8e1cd1583a613efea41a",
+      "QF": "ca2cf76c8f78204b873dab1d7de12bea746b526d4b151e192f4e132b0ca64cb1",
+      "PLU": "c7b5363dd2b76f01a385c788517a247095fdf74d8b9ccdce00222d21d43af554",
+      "QLU": "c38a233f314ab4eb4984a2b434d2c18a7a209a2d530dd72b903f7b5a6385b755"
+    }
+  },
+  "fixture_pipeline": {
+    "committed_train_segments": 6,
+    "validations": 6,
+    "conditions": 5,
+    "retry_reuses_completed_segments": true,
+    "best_tie_step": 64,
+    "retained_last_step": 384
+  },
+  "fixture_gate": {
+    "stale_token_ignored": true,
+    "valid_token_launches_one_child": true,
+    "child_preserves_process_group_and_scheduler_marker": true,
+    "subprocess_nonzero_exit_captured": 7
+  },
+  "fixture_exit_recovery": {
+    "adopted_success_after_parent_interruption": true,
+    "cross_method_retry_rejected": true,
+    "empty_first_attempt_recovers": true
+  },
+  "cpu_fixture_method_routes": [
+    {
+      "method": "PU",
+      "rollout": "sample",
+      "max_abs_ratio_delta": 0.0,
+      "candidate_groups": 4,
+      "checked_independent_credit_oracle": true,
+      "actor_parameter_update_and_reference_frozen": true
+    },
+    {
+      "method": "QU",
+      "rollout": "sample",
+      "max_abs_ratio_delta": 0.0,
+      "candidate_groups": 4,
+      "checked_independent_credit_oracle": true,
+      "actor_parameter_update_and_reference_frozen": true
+    },
+    {
+      "method": "Beam-QU",
+      "rollout": "beam",
+      "max_abs_ratio_delta": 0.0,
+      "candidate_groups": 4,
+      "checked_independent_credit_oracle": true,
+      "actor_parameter_update_and_reference_frozen": true
+    },
+    {
+      "method": "Beam-PU",
+      "rollout": "beam",
+      "max_abs_ratio_delta": 0.0,
+      "candidate_groups": 4,
+      "checked_independent_credit_oracle": true,
+      "actor_parameter_update_and_reference_frozen": true
+    },
+    {
+      "method": "PF",
+      "rollout": "sample",
+      "max_abs_ratio_delta": 0.0,
+      "candidate_groups": 4,
+      "checked_independent_credit_oracle": true,
+      "actor_parameter_update_and_reference_frozen": true
+    },
+    {
+      "method": "QF",
+      "rollout": "sample",
+      "max_abs_ratio_delta": 0.0,
+      "candidate_groups": 4,
+      "checked_independent_credit_oracle": true,
+      "actor_parameter_update_and_reference_frozen": true
+    },
+    {
+      "method": "PLU",
+      "rollout": "sample",
+      "max_abs_ratio_delta": 0.0,
+      "candidate_groups": 4,
+      "checked_independent_credit_oracle": true,
+      "actor_parameter_update_and_reference_frozen": true
+    },
+    {
+      "method": "QLU",
+      "rollout": "sample",
+      "max_abs_ratio_delta": 0.0,
+      "candidate_groups": 4,
+      "checked_independent_credit_oracle": true,
+      "actor_parameter_update_and_reference_frozen": true
+    }
+  ],
+  "cpu_live_assets": {
+    "training_schedule_sha256": "f914da2042dd1c5c77ae544940957990625377bb12321925a0d032fd57ec4c53",
+    "distinct_training_windows": 1536,
+    "fresh_frozen_validation_axis_rows": 512,
+    "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+    "validation_target_offset": 2,
+    "test_target_offset": 1,
+    "test_users": 24772,
+    "split_boundary_witnesses": [
+      {
+        "row_idx": 0,
+        "test_history_includes_validation_target": true
+      },
+      {
+        "row_idx": 12386,
+        "test_history_includes_validation_target": true
+      },
+      {
+        "row_idx": 24771,
+        "test_history_includes_validation_target": true
+      }
+    ],
+    "assets": {
+      "data": {
+        "index": {
+          "path": "/home/bwwu/lc-rec/letter-a0-normal-det-20261112/releases/4c6a83d9ba42dc2fe737792759e410ef1874da76/lc_rec/letter/vendor/LETTER/data/Instruments/Instruments.index.json",
+          "bytes": 518041,
+          "sha256": "33c87e28c52ae367985bdf494cb49d676d181e13a39497b4ad035f46111546dd"
+        },
+        "inter": {
+          "path": "/home/bwwu/lc-rec/letter-a0-normal-det-20261112/releases/4c6a83d9ba42dc2fe737792759e410ef1874da76/lc_rec/letter/vendor/LETTER/data/Instruments/Instruments.inter.json",
+          "bytes": 3312848,
+          "sha256": "0a11d47791d90483005da93c36d826679e20e4592d1d2b86518d5f56f218e743"
+        },
+        "item": {
+          "path": "/home/bwwu/lc-rec/letter-a0-normal-det-20261112/releases/4c6a83d9ba42dc2fe737792759e410ef1874da76/lc_rec/letter/vendor/LETTER/data/Instruments/Instruments.item.json",
+          "bytes": 7526890,
+          "sha256": "1d9938e576a8d964e6b977a2b63aa56402840a788eaa6685f26f0d910a7133f2"
+        }
+      },
+      "base_model": "/data/bwwu/lc-rec/assets/llama-7b/4782ad278652c7c71b72204d462d6d01eaaf7549",
+      "base_revision": "4782ad278652c7c71b72204d462d6d01eaaf7549",
+      "base_config_sha256": "e4c3dea29aefc16c0e63825f9ae097dbf5cb5d7c320843a84257e11be3b452c8",
+      "base_shards": {
+        "model-00001-of-00002.safetensors": {
+          "bytes": 9976579217,
+          "sha256": "d43476fdd2fca0c44d55ee930039dd5dafb6331764dc0b5e5f89c60b551fcc12",
+          "current_size_verified": true,
+          "mtime_ns": 1794238862607969478
+        },
+        "model-00002-of-00002.safetensors": {
+          "bytes": 3500297444,
+          "sha256": "94712c4b457815e0f8aaa4f78170aebba2b9ee3339ff2b40fceb983338fbafee",
+          "current_size_verified": true,
+          "mtime_ns": 1794243142341035385
+        }
+      },
+      "base_shard_sha_source": {
+        "path": "/data/bwwu/lc-rec/assets/llama-7b/4782ad278652c7c71b72204d462d6d01eaaf7549/download-validation-stable-20261109.json",
+        "sha256": "9528c0820dd5de5ed3aea92444c930e3f6e9bc5a7e222f48405c2aeab586a80e"
+      },
+      "versions": {
+        "torch": "2.6.0",
+        "transformers": "4.31.0",
+        "peft": "0.5.0",
+        "bitsandbytes": "0.45.5",
+        "accelerate": "0.21.0",
+        "flash-attn": "2.7.4.post1"
+      },
+      "b0_step": 8240,
+      "b0_adapter": "/data/bwwu/lc-rec/a0-normal-20261111/formal_seed42/training/best_adapter",
+      "b0_adapter_files": {
+        "adapter_model.bin": {
+          "bytes": 579461138,
+          "sha256": "f4651c5c6e6ed841cd3384c0c8ebfab30880e94597e515ffa21916b876001ed5"
+        },
+        "adapter_config.json": {
+          "bytes": 608,
+          "sha256": "0d1b52c3eef752b50900cacdbafd0d0c26de692e38b2c090cb6013929131deb6"
+        },
+        "added_tokens.json": {
+          "bytes": 17973,
+          "sha256": "818b5a7d05a234bfed0811bf1ff5b6671d3da5b4869d7c66e5b347d0d90ac97c"
+        },
+        "tokenizer.model": {
+          "bytes": 499723,
+          "sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347"
+        },
+        "tokenizer_config.json": {
+          "bytes": 2329,
+          "sha256": "d2470069e40f1430899bebaddf5474ffa357b759fcfffc007c8db70438e6c03b"
+        },
+        "special_tokens_map.json": {
+          "bytes": 435,
+          "sha256": "2ea88203b955648951a454e73a73967ff77ba4e79ae8ceb4400d4ab2cb040777"
+        }
+      },
+      "b0_execution_commit": "4c6a83d9ba42dc2fe737792759e410ef1874da76",
+      "shuffle_commit": "e2f54ebd2d7709821de1071693f91644f5ed9a30",
+      "catalog_items": 9922,
+      "distinct_complete_sids": 9897,
+      "collision_groups": 23,
+      "model_vocab": 32918,
+      "positional_sid_support_sizes": [
+        150,
+        256,
+        256,
+        256
+      ]
+    }
+  }
+}

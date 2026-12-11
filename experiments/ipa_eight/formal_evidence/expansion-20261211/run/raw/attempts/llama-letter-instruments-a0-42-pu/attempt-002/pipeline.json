@@ -1,0 +1,1011 @@
+{
+  "job_id": "llama-letter-instruments-a0-42-pu",
+  "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+  "stages": {
+    "train-000064": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "train",
+        "step": 64,
+        "condition": null,
+        "previous": null
+      },
+      "checkpoint": {
+        "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+        "bytes": 3476665599,
+        "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+        "step": 64
+      },
+      "windows_consumed": 256,
+      "schedule_sha256": "f914da2042dd1c5c77ae544940957990625377bb12321925a0d032fd57ec4c53",
+      "reference_audit": {
+        "reference_calls": 256,
+        "reference_initial_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "reference_final_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "a0_fa2_calls": {
+          "flash_attn_func": 1924032,
+          "flash_attn_varlen_kvpacked_func": 0,
+          "native_dense": 501440,
+          "native_varlen": 0,
+          "extension_dense": 501440,
+          "extension_varlen": 0
+        },
+        "candidate_companion_check": {
+          "history_items": 20,
+          "positions": 4,
+          "singleton_and_joint_duplicates_equal": true
+        }
+      }
+    },
+    "validation-000064": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "validation",
+        "step": 64,
+        "condition": null,
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+          "bytes": 3476665599,
+          "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+          "step": 64
+        }
+      },
+      "metrics": {
+        "Normal": {
+          "hit@1": 0.0703125,
+          "hit@5": 0.109375,
+          "hit@10": 0.126953125,
+          "hit@20": 0.1484375,
+          "ndcg@5": 0.09206318521992511,
+          "ndcg@10": 0.0977128024429325,
+          "ndcg@20": 0.10310822817810265,
+          "mrr@5": 0.08626302083333333,
+          "mrr@10": 0.08857576884920634,
+          "mrr@20": 0.09003618060887555,
+          "ItemHit@5": 0.107421875,
+          "ItemNDCG@5": 0.0905867730057394,
+          "ItemHit@10": 0.125,
+          "ItemNDCG@10": 0.09629772899377594,
+          "ItemHit@20": 0.1484375,
+          "ItemNDCG@20": 0.1021967118784123,
+          "users": 512,
+          "candidates": 10240,
+          "anomalies": {
+            "invalid_complete_sid_candidates": 20,
+            "duplicate_candidate_occurrences": 0,
+            "colliding_sid_candidate_occurrences": 108,
+            "targets_with_colliding_sid": 2
+          },
+          "seconds": 331.55617944244295,
+          "generation_seconds": 304.6282643331215,
+          "allocator_peak_allocated_bytes": 19676341248,
+          "allocator_peak_reserved_bytes": 22762487808
+        }
+      },
+      "predictions": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/validation-000064/native/Normal/predictions.jsonl",
+      "recomputed_metrics": {
+        "hit@1": 0.0703125,
+        "hit@5": 0.109375,
+        "hit@10": 0.126953125,
+        "hit@20": 0.1484375,
+        "ndcg@5": 0.09206318521992511,
+        "ndcg@10": 0.0977128024429325,
+        "ndcg@20": 0.10310822817810265,
+        "mrr@5": 0.08626302083333333,
+        "mrr@10": 0.08857576884920634,
+        "mrr@20": 0.09003618060887555,
+        "ItemHit@5": 0.107421875,
+        "ItemNDCG@5": 0.0905867730057394,
+        "ItemHit@10": 0.125,
+        "ItemNDCG@10": 0.09629772899377594,
+        "ItemHit@20": 0.1484375,
+        "ItemNDCG@20": 0.1021967118784123
+      },
+      "native_binding": {
+        "split": "validation",
+        "step": 64,
+        "condition": "Normal",
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+          "bytes": 3476665599,
+          "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+          "step": 64
+        },
+        "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+        "limit": 512,
+        "gpu_uuid": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae"
+      },
+      "measurement": {
+        "model_loaded_monotonic_ns": 7508626859246466,
+        "start_monotonic_ns": 7508630625892115,
+        "end_monotonic_ns": 7508962183037207
+      }
+    },
+    "train-000128": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "train",
+        "step": 128,
+        "condition": null,
+        "previous": {
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+            "bytes": 3476665599,
+            "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+            "step": 64
+          },
+          "score": 0.109375,
+          "metric": "hit@5",
+          "previous_best": null,
+          "best": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+            "bytes": 3476665599,
+            "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+            "step": 64,
+            "score": 0.109375
+          },
+          "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+          "metrics": {
+            "Normal": {
+              "hit@1": 0.0703125,
+              "hit@5": 0.109375,
+              "hit@10": 0.126953125,
+              "hit@20": 0.1484375,
+              "ndcg@5": 0.09206318521992511,
+              "ndcg@10": 0.0977128024429325,
+              "ndcg@20": 0.10310822817810265,
+              "mrr@5": 0.08626302083333333,
+              "mrr@10": 0.08857576884920634,
+              "mrr@20": 0.09003618060887555,
+              "ItemHit@5": 0.107421875,
+              "ItemNDCG@5": 0.0905867730057394,
+              "ItemHit@10": 0.125,
+              "ItemNDCG@10": 0.09629772899377594,
+              "ItemHit@20": 0.1484375,
+              "ItemNDCG@20": 0.1021967118784123,
+              "users": 512,
+              "candidates": 10240,
+              "anomalies": {
+                "invalid_complete_sid_candidates": 20,
+                "duplicate_candidate_occurrences": 0,
+                "colliding_sid_candidate_occurrences": 108,
+                "targets_with_colliding_sid": 2
+              },
+              "seconds": 331.55617944244295,
+              "generation_seconds": 304.6282643331215,
+              "allocator_peak_allocated_bytes": 19676341248,
+              "allocator_peak_reserved_bytes": 22762487808
+            }
+          },
+          "predictions": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/validation-000064/native/Normal/predictions.jsonl"
+        }
+      },
+      "checkpoint": {
+        "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000128/last.pt",
+        "bytes": 3476667263,
+        "sha256": "de645be549fa12143446f7796f789827573c9d86df6ffae9dfc37d2bf97b04e2",
+        "step": 128
+      },
+      "windows_consumed": 512,
+      "schedule_sha256": "f914da2042dd1c5c77ae544940957990625377bb12321925a0d032fd57ec4c53",
+      "reference_audit": {
+        "reference_calls": 256,
+        "reference_initial_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "reference_final_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "a0_fa2_calls": {
+          "flash_attn_func": 1939392,
+          "flash_attn_varlen_kvpacked_func": 0,
+          "native_dense": 505248,
+          "native_varlen": 0,
+          "extension_dense": 505248,
+          "extension_varlen": 0
+        },
+        "candidate_companion_check": {
+          "history_items": 20,
+          "positions": 4,
+          "singleton_and_joint_duplicates_equal": true
+        }
+      }
+    },
+    "validation-000128": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "validation",
+        "step": 128,
+        "condition": null,
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000128/last.pt",
+          "bytes": 3476667263,
+          "sha256": "de645be549fa12143446f7796f789827573c9d86df6ffae9dfc37d2bf97b04e2",
+          "step": 128
+        }
+      },
+      "metrics": {
+        "Normal": {
+          "hit@1": 0.068359375,
+          "hit@5": 0.107421875,
+          "hit@10": 0.125,
+          "hit@20": 0.15234375,
+          "ndcg@5": 0.09024651518256516,
+          "ndcg@10": 0.09580296427580437,
+          "ndcg@20": 0.10267574479148164,
+          "mrr@5": 0.08444010416666667,
+          "mrr@10": 0.08666139632936508,
+          "mrr@20": 0.08852478681489541,
+          "ItemHit@5": 0.10546875,
+          "ItemNDCG@5": 0.08877010296837945,
+          "ItemHit@10": 0.12109375,
+          "ItemNDCG@10": 0.09385821041694023,
+          "ItemHit@20": 0.15234375,
+          "ItemNDCG@20": 0.10177107124334044,
+          "users": 512,
+          "candidates": 10240,
+          "anomalies": {
+            "invalid_complete_sid_candidates": 23,
+            "duplicate_candidate_occurrences": 0,
+            "colliding_sid_candidate_occurrences": 94,
+            "targets_with_colliding_sid": 2
+          },
+          "seconds": 332.6828623916954,
+          "generation_seconds": 305.8098919894546,
+          "allocator_peak_allocated_bytes": 19676341248,
+          "allocator_peak_reserved_bytes": 22762487808
+        }
+      },
+      "predictions": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/validation-000128/native/Normal/predictions.jsonl",
+      "recomputed_metrics": {
+        "hit@1": 0.068359375,
+        "hit@5": 0.107421875,
+        "hit@10": 0.125,
+        "hit@20": 0.15234375,
+        "ndcg@5": 0.09024651518256516,
+        "ndcg@10": 0.09580296427580437,
+        "ndcg@20": 0.10267574479148164,
+        "mrr@5": 0.08444010416666667,
+        "mrr@10": 0.08666139632936508,
+        "mrr@20": 0.08852478681489541,
+        "ItemHit@5": 0.10546875,
+        "ItemNDCG@5": 0.08877010296837945,
+        "ItemHit@10": 0.12109375,
+        "ItemNDCG@10": 0.09385821041694023,
+        "ItemHit@20": 0.15234375,
+        "ItemNDCG@20": 0.10177107124334044
+      },
+      "native_binding": {
+        "split": "validation",
+        "step": 128,
+        "condition": "Normal",
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000128/last.pt",
+          "bytes": 3476667263,
+          "sha256": "de645be549fa12143446f7796f789827573c9d86df6ffae9dfc37d2bf97b04e2",
+          "step": 128
+        },
+        "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+        "limit": 512,
+        "gpu_uuid": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae"
+      },
+      "measurement": {
+        "model_loaded_monotonic_ns": 7524668014633131,
+        "start_monotonic_ns": 7524671831283202,
+        "end_monotonic_ns": 7525004515128600
+      }
+    },
+    "train-000192": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "train",
+        "step": 192,
+        "condition": null,
+        "previous": {
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000128/last.pt",
+            "bytes": 3476667263,
+            "sha256": "de645be549fa12143446f7796f789827573c9d86df6ffae9dfc37d2bf97b04e2",
+            "step": 128
+          },
+          "score": 0.107421875,
+          "metric": "hit@5",
+          "previous_best": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+            "bytes": 3476665599,
+            "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+            "step": 64,
+            "score": 0.109375
+          },
+          "best": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+            "bytes": 3476665599,
+            "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+            "step": 64,
+            "score": 0.109375
+          },
+          "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+          "metrics": {
+            "Normal": {
+              "hit@1": 0.068359375,
+              "hit@5": 0.107421875,
+              "hit@10": 0.125,
+              "hit@20": 0.15234375,
+              "ndcg@5": 0.09024651518256516,
+              "ndcg@10": 0.09580296427580437,
+              "ndcg@20": 0.10267574479148164,
+              "mrr@5": 0.08444010416666667,
+              "mrr@10": 0.08666139632936508,
+              "mrr@20": 0.08852478681489541,
+              "ItemHit@5": 0.10546875,
+              "ItemNDCG@5": 0.08877010296837945,
+              "ItemHit@10": 0.12109375,
+              "ItemNDCG@10": 0.09385821041694023,
+              "ItemHit@20": 0.15234375,
+              "ItemNDCG@20": 0.10177107124334044,
+              "users": 512,
+              "candidates": 10240,
+              "anomalies": {
+                "invalid_complete_sid_candidates": 23,
+                "duplicate_candidate_occurrences": 0,
+                "colliding_sid_candidate_occurrences": 94,
+                "targets_with_colliding_sid": 2
+              },
+              "seconds": 332.6828623916954,
+              "generation_seconds": 305.8098919894546,
+              "allocator_peak_allocated_bytes": 19676341248,
+              "allocator_peak_reserved_bytes": 22762487808
+            }
+          },
+          "predictions": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/validation-000128/native/Normal/predictions.jsonl"
+        }
+      },
+      "checkpoint": {
+        "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000192/last.pt",
+        "bytes": 3476667263,
+        "sha256": "8e81f11f84edbe9b97ec67892b5d2908f5c9eb25294439cfe605470a9c5b4c0a",
+        "step": 192
+      },
+      "windows_consumed": 768,
+      "schedule_sha256": "f914da2042dd1c5c77ae544940957990625377bb12321925a0d032fd57ec4c53",
+      "reference_audit": {
+        "reference_calls": 256,
+        "reference_initial_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "reference_final_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "a0_fa2_calls": {
+          "flash_attn_func": 1927936,
+          "flash_attn_varlen_kvpacked_func": 0,
+          "native_dense": 502336,
+          "native_varlen": 0,
+          "extension_dense": 502336,
+          "extension_varlen": 0
+        },
+        "candidate_companion_check": {
+          "history_items": 20,
+          "positions": 4,
+          "singleton_and_joint_duplicates_equal": true
+        }
+      }
+    },
+    "validation-000192": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "validation",
+        "step": 192,
+        "condition": null,
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000192/last.pt",
+          "bytes": 3476667263,
+          "sha256": "8e81f11f84edbe9b97ec67892b5d2908f5c9eb25294439cfe605470a9c5b4c0a",
+          "step": 192
+        }
+      },
+      "metrics": {
+        "Normal": {
+          "hit@1": 0.068359375,
+          "hit@5": 0.107421875,
+          "hit@10": 0.123046875,
+          "hit@20": 0.15625,
+          "ndcg@5": 0.09011111783505225,
+          "ndcg@10": 0.09514972613214752,
+          "ndcg@20": 0.1033466669695036,
+          "mrr@5": 0.08427734375,
+          "mrr@10": 0.08634672619047619,
+          "mrr@20": 0.08849575405983229,
+          "ItemHit@5": 0.107421875,
+          "ItemNDCG@5": 0.08939027750999651,
+          "ItemHit@10": 0.123046875,
+          "ItemNDCG@10": 0.09433747136867991,
+          "ItemHit@20": 0.15625,
+          "ItemNDCG@20": 0.10245852126103303,
+          "users": 512,
+          "candidates": 10240,
+          "anomalies": {
+            "invalid_complete_sid_candidates": 30,
+            "duplicate_candidate_occurrences": 0,
+            "colliding_sid_candidate_occurrences": 118,
+            "targets_with_colliding_sid": 2
+          },
+          "seconds": 333.4569472586736,
+          "generation_seconds": 305.96643473394215,
+          "allocator_peak_allocated_bytes": 19676341248,
+          "allocator_peak_reserved_bytes": 22762487808
+        }
+      },
+      "predictions": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/validation-000192/native/Normal/predictions.jsonl",
+      "recomputed_metrics": {
+        "hit@1": 0.068359375,
+        "hit@5": 0.107421875,
+        "hit@10": 0.123046875,
+        "hit@20": 0.15625,
+        "ndcg@5": 0.09011111783505225,
+        "ndcg@10": 0.09514972613214752,
+        "ndcg@20": 0.1033466669695036,
+        "mrr@5": 0.08427734375,
+        "mrr@10": 0.08634672619047619,
+        "mrr@20": 0.08849575405983229,
+        "ItemHit@5": 0.107421875,
+        "ItemNDCG@5": 0.08939027750999651,
+        "ItemHit@10": 0.123046875,
+        "ItemNDCG@10": 0.09433747136867991,
+        "ItemHit@20": 0.15625,
+        "ItemNDCG@20": 0.10245852126103303
+      },
+      "native_binding": {
+        "split": "validation",
+        "step": 192,
+        "condition": "Normal",
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000192/last.pt",
+          "bytes": 3476667263,
+          "sha256": "8e81f11f84edbe9b97ec67892b5d2908f5c9eb25294439cfe605470a9c5b4c0a",
+          "step": 192
+        },
+        "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+        "limit": 512,
+        "gpu_uuid": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae"
+      },
+      "measurement": {
+        "model_loaded_monotonic_ns": 7542510919177447,
+        "start_monotonic_ns": 7542514746609256,
+        "end_monotonic_ns": 7542848204497565
+      }
+    },
+    "train-000256": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "train",
+        "step": 256,
+        "condition": null,
+        "previous": {
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000192/last.pt",
+            "bytes": 3476667263,
+            "sha256": "8e81f11f84edbe9b97ec67892b5d2908f5c9eb25294439cfe605470a9c5b4c0a",
+            "step": 192
+          },
+          "score": 0.107421875,
+          "metric": "hit@5",
+          "previous_best": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+            "bytes": 3476665599,
+            "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+            "step": 64,
+            "score": 0.109375
+          },
+          "best": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+            "bytes": 3476665599,
+            "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+            "step": 64,
+            "score": 0.109375
+          },
+          "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+          "metrics": {
+            "Normal": {
+              "hit@1": 0.068359375,
+              "hit@5": 0.107421875,
+              "hit@10": 0.123046875,
+              "hit@20": 0.15625,
+              "ndcg@5": 0.09011111783505225,
+              "ndcg@10": 0.09514972613214752,
+              "ndcg@20": 0.1033466669695036,
+              "mrr@5": 0.08427734375,
+              "mrr@10": 0.08634672619047619,
+              "mrr@20": 0.08849575405983229,
+              "ItemHit@5": 0.107421875,
+              "ItemNDCG@5": 0.08939027750999651,
+              "ItemHit@10": 0.123046875,
+              "ItemNDCG@10": 0.09433747136867991,
+              "ItemHit@20": 0.15625,
+              "ItemNDCG@20": 0.10245852126103303,
+              "users": 512,
+              "candidates": 10240,
+              "anomalies": {
+                "invalid_complete_sid_candidates": 30,
+                "duplicate_candidate_occurrences": 0,
+                "colliding_sid_candidate_occurrences": 118,
+                "targets_with_colliding_sid": 2
+              },
+              "seconds": 333.4569472586736,
+              "generation_seconds": 305.96643473394215,
+              "allocator_peak_allocated_bytes": 19676341248,
+              "allocator_peak_reserved_bytes": 22762487808
+            }
+          },
+          "predictions": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/validation-000192/native/Normal/predictions.jsonl"
+        }
+      },
+      "checkpoint": {
+        "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000256/last.pt",
+        "bytes": 3476667263,
+        "sha256": "f2aeec7ea68c496d05ffc154f2aa50ea652323d4ba50c4a1e741bc33a5d079ac",
+        "step": 256
+      },
+      "windows_consumed": 1024,
+      "schedule_sha256": "f914da2042dd1c5c77ae544940957990625377bb12321925a0d032fd57ec4c53",
+      "reference_audit": {
+        "reference_calls": 256,
+        "reference_initial_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "reference_final_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "a0_fa2_calls": {
+          "flash_attn_func": 1908576,
+          "flash_attn_varlen_kvpacked_func": 0,
+          "native_dense": 497888,
+          "native_varlen": 0,
+          "extension_dense": 497888,
+          "extension_varlen": 0
+        },
+        "candidate_companion_check": {
+          "history_items": 20,
+          "positions": 4,
+          "singleton_and_joint_duplicates_equal": true
+        }
+      }
+    },
+    "validation-000256": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "validation",
+        "step": 256,
+        "condition": null,
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000256/last.pt",
+          "bytes": 3476667263,
+          "sha256": "f2aeec7ea68c496d05ffc154f2aa50ea652323d4ba50c4a1e741bc33a5d079ac",
+          "step": 256
+        }
+      },
+      "metrics": {
+        "Normal": {
+          "hit@1": 0.068359375,
+          "hit@5": 0.103515625,
+          "hit@10": 0.1171875,
+          "hit@20": 0.15234375,
+          "ndcg@5": 0.08807239957169512,
+          "ndcg@10": 0.09231698916514185,
+          "ndcg@20": 0.1012901250567238,
+          "mrr@5": 0.08287760416666666,
+          "mrr@10": 0.08452923487103174,
+          "mrr@20": 0.08703918865308669,
+          "ItemHit@5": 0.103515625,
+          "ItemNDCG@5": 0.08735155924663937,
+          "ItemHit@10": 0.1171875,
+          "ItemNDCG@10": 0.0915679557128952,
+          "ItemHit@20": 0.150390625,
+          "ItemNDCG@20": 0.10002102245175318,
+          "users": 512,
+          "candidates": 10240,
+          "anomalies": {
+            "invalid_complete_sid_candidates": 26,
+            "duplicate_candidate_occurrences": 0,
+            "colliding_sid_candidate_occurrences": 122,
+            "targets_with_colliding_sid": 2
+          },
+          "seconds": 332.5094323819503,
+          "generation_seconds": 305.84926092717797,
+          "allocator_peak_allocated_bytes": 19676341248,
+          "allocator_peak_reserved_bytes": 22762487808
+        }
+      },
+      "predictions": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/validation-000256/native/Normal/predictions.jsonl",
+      "recomputed_metrics": {
+        "hit@1": 0.068359375,
+        "hit@5": 0.103515625,
+        "hit@10": 0.1171875,
+        "hit@20": 0.15234375,
+        "ndcg@5": 0.08807239957169512,
+        "ndcg@10": 0.09231698916514185,
+        "ndcg@20": 0.1012901250567238,
+        "mrr@5": 0.08287760416666666,
+        "mrr@10": 0.08452923487103174,
+        "mrr@20": 0.08703918865308669,
+        "ItemHit@5": 0.103515625,
+        "ItemNDCG@5": 0.08735155924663937,
+        "ItemHit@10": 0.1171875,
+        "ItemNDCG@10": 0.0915679557128952,
+        "ItemHit@20": 0.150390625,
+        "ItemNDCG@20": 0.10002102245175318
+      },
+      "native_binding": {
+        "split": "validation",
+        "step": 256,
+        "condition": "Normal",
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000256/last.pt",
+          "bytes": 3476667263,
+          "sha256": "f2aeec7ea68c496d05ffc154f2aa50ea652323d4ba50c4a1e741bc33a5d079ac",
+          "step": 256
+        },
+        "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+        "limit": 512,
+        "gpu_uuid": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae"
+      },
+      "measurement": {
+        "model_loaded_monotonic_ns": 7558807356472196,
+        "start_monotonic_ns": 7558811105259440,
+        "end_monotonic_ns": 7559143615645050
+      }
+    },
+    "train-000320": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "train",
+        "step": 320,
+        "condition": null,
+        "previous": {
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000256/last.pt",
+            "bytes": 3476667263,
+            "sha256": "f2aeec7ea68c496d05ffc154f2aa50ea652323d4ba50c4a1e741bc33a5d079ac",
+            "step": 256
+          },
+          "score": 0.103515625,
+          "metric": "hit@5",
+          "previous_best": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+            "bytes": 3476665599,
+            "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+            "step": 64,
+            "score": 0.109375
+          },
+          "best": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+            "bytes": 3476665599,
+            "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+            "step": 64,
+            "score": 0.109375
+          },
+          "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+          "metrics": {
+            "Normal": {
+              "hit@1": 0.068359375,
+              "hit@5": 0.103515625,
+              "hit@10": 0.1171875,
+              "hit@20": 0.15234375,
+              "ndcg@5": 0.08807239957169512,
+              "ndcg@10": 0.09231698916514185,
+              "ndcg@20": 0.1012901250567238,
+              "mrr@5": 0.08287760416666666,
+              "mrr@10": 0.08452923487103174,
+              "mrr@20": 0.08703918865308669,
+              "ItemHit@5": 0.103515625,
+              "ItemNDCG@5": 0.08735155924663937,
+              "ItemHit@10": 0.1171875,
+              "ItemNDCG@10": 0.0915679557128952,
+              "ItemHit@20": 0.150390625,
+              "ItemNDCG@20": 0.10002102245175318,
+              "users": 512,
+              "candidates": 10240,
+              "anomalies": {
+                "invalid_complete_sid_candidates": 26,
+                "duplicate_candidate_occurrences": 0,
+                "colliding_sid_candidate_occurrences": 122,
+                "targets_with_colliding_sid": 2
+              },
+              "seconds": 332.5094323819503,
+              "generation_seconds": 305.84926092717797,
+              "allocator_peak_allocated_bytes": 19676341248,
+              "allocator_peak_reserved_bytes": 22762487808
+            }
+          },
+          "predictions": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/validation-000256/native/Normal/predictions.jsonl"
+        }
+      },
+      "checkpoint": {
+        "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000320/last.pt",
+        "bytes": 3476667263,
+        "sha256": "7f226680bd8589dfe3dbe40aa758d62f65301054fc6a952be96c9c6efb6f8c63",
+        "step": 320
+      },
+      "windows_consumed": 1280,
+      "schedule_sha256": "f914da2042dd1c5c77ae544940957990625377bb12321925a0d032fd57ec4c53",
+      "reference_audit": {
+        "reference_calls": 256,
+        "reference_initial_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "reference_final_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "a0_fa2_calls": {
+          "flash_attn_func": 1888640,
+          "flash_attn_varlen_kvpacked_func": 0,
+          "native_dense": 493792,
+          "native_varlen": 0,
+          "extension_dense": 493792,
+          "extension_varlen": 0
+        },
+        "candidate_companion_check": {
+          "history_items": 20,
+          "positions": 4,
+          "singleton_and_joint_duplicates_equal": true
+        }
+      }
+    },
+    "validation-000320": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "validation",
+        "step": 320,
+        "condition": null,
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000320/last.pt",
+          "bytes": 3476667263,
+          "sha256": "7f226680bd8589dfe3dbe40aa758d62f65301054fc6a952be96c9c6efb6f8c63",
+          "step": 320
+        }
+      },
+      "metrics": {
+        "Normal": {
+          "hit@1": 0.0703125,
+          "hit@5": 0.1015625,
+          "hit@10": 0.12109375,
+          "hit@20": 0.150390625,
+          "ndcg@5": 0.087902270660108,
+          "ndcg@10": 0.09403018659516565,
+          "ndcg@20": 0.10126117869550237,
+          "mrr@5": 0.08330078125,
+          "mrr@10": 0.08571971106150794,
+          "mrr@20": 0.08761627792041818,
+          "ItemHit@5": 0.1015625,
+          "ItemNDCG@5": 0.08718143033505225,
+          "ItemHit@10": 0.1171875,
+          "ItemNDCG@10": 0.09210061196745743,
+          "ItemHit@20": 0.1484375,
+          "ItemNDCG@20": 0.09995185037163812,
+          "users": 512,
+          "candidates": 10240,
+          "anomalies": {
+            "invalid_complete_sid_candidates": 29,
+            "duplicate_candidate_occurrences": 0,
+            "colliding_sid_candidate_occurrences": 124,
+            "targets_with_colliding_sid": 2
+          },
+          "seconds": 332.6095609338954,
+          "generation_seconds": 305.3121530432254,
+          "allocator_peak_allocated_bytes": 19676341248,
+          "allocator_peak_reserved_bytes": 22762487808
+        }
+      },
+      "predictions": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/validation-000320/native/Normal/predictions.jsonl",
+      "recomputed_metrics": {
+        "hit@1": 0.0703125,
+        "hit@5": 0.1015625,
+        "hit@10": 0.12109375,
+        "hit@20": 0.150390625,
+        "ndcg@5": 0.087902270660108,
+        "ndcg@10": 0.09403018659516565,
+        "ndcg@20": 0.10126117869550237,
+        "mrr@5": 0.08330078125,
+        "mrr@10": 0.08571971106150794,
+        "mrr@20": 0.08761627792041818,
+        "ItemHit@5": 0.1015625,
+        "ItemNDCG@5": 0.08718143033505225,
+        "ItemHit@10": 0.1171875,
+        "ItemNDCG@10": 0.09210061196745743,
+        "ItemHit@20": 0.1484375,
+        "ItemNDCG@20": 0.09995185037163812
+      },
+      "native_binding": {
+        "split": "validation",
+        "step": 320,
+        "condition": "Normal",
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000320/last.pt",
+          "bytes": 3476667263,
+          "sha256": "7f226680bd8589dfe3dbe40aa758d62f65301054fc6a952be96c9c6efb6f8c63",
+          "step": 320
+        },
+        "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+        "limit": 512,
+        "gpu_uuid": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae"
+      },
+      "measurement": {
+        "model_loaded_monotonic_ns": 7574591014643639,
+        "start_monotonic_ns": 7574594901304872,
+        "end_monotonic_ns": 7574927511893954
+      }
+    },
+    "train-000384": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "train",
+        "step": 384,
+        "condition": null,
+        "previous": {
+          "checkpoint": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000320/last.pt",
+            "bytes": 3476667263,
+            "sha256": "7f226680bd8589dfe3dbe40aa758d62f65301054fc6a952be96c9c6efb6f8c63",
+            "step": 320
+          },
+          "score": 0.1015625,
+          "metric": "hit@5",
+          "previous_best": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+            "bytes": 3476665599,
+            "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+            "step": 64,
+            "score": 0.109375
+          },
+          "best": {
+            "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000064/last.pt",
+            "bytes": 3476665599,
+            "sha256": "90b7ca79fb3852b4bd318d22f9fdf7cd7bdad10bbadfc3e50d2b91866ead132b",
+            "step": 64,
+            "score": 0.109375
+          },
+          "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+          "metrics": {
+            "Normal": {
+              "hit@1": 0.0703125,
+              "hit@5": 0.1015625,
+              "hit@10": 0.12109375,
+              "hit@20": 0.150390625,
+              "ndcg@5": 0.087902270660108,
+              "ndcg@10": 0.09403018659516565,
+              "ndcg@20": 0.10126117869550237,
+              "mrr@5": 0.08330078125,
+              "mrr@10": 0.08571971106150794,
+              "mrr@20": 0.08761627792041818,
+              "ItemHit@5": 0.1015625,
+              "ItemNDCG@5": 0.08718143033505225,
+              "ItemHit@10": 0.1171875,
+              "ItemNDCG@10": 0.09210061196745743,
+              "ItemHit@20": 0.1484375,
+              "ItemNDCG@20": 0.09995185037163812,
+              "users": 512,
+              "candidates": 10240,
+              "anomalies": {
+                "invalid_complete_sid_candidates": 29,
+                "duplicate_candidate_occurrences": 0,
+                "colliding_sid_candidate_occurrences": 124,
+                "targets_with_colliding_sid": 2
+              },
+              "seconds": 332.6095609338954,
+              "generation_seconds": 305.3121530432254,
+              "allocator_peak_allocated_bytes": 19676341248,
+              "allocator_peak_reserved_bytes": 22762487808
+            }
+          },
+          "predictions": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/validation-000320/native/Normal/predictions.jsonl"
+        }
+      },
+      "checkpoint": {
+        "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000384/last.pt",
+        "bytes": 3476667263,
+        "sha256": "da9ebb30a91270ff1b96d10180fab5bd81b8aea8656ca89b00a5a2d2eefc2d16",
+        "step": 384
+      },
+      "windows_consumed": 1536,
+      "schedule_sha256": "f914da2042dd1c5c77ae544940957990625377bb12321925a0d032fd57ec4c53",
+      "reference_audit": {
+        "reference_calls": 256,
+        "reference_initial_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "reference_final_sha256": "eef389800994c3f0fd66601ed816dbaf35037211496600fdd0eda2df87393fc5",
+        "a0_fa2_calls": {
+          "flash_attn_func": 1877408,
+          "flash_attn_varlen_kvpacked_func": 0,
+          "native_dense": 490208,
+          "native_varlen": 0,
+          "extension_dense": 490208,
+          "extension_varlen": 0
+        },
+        "candidate_companion_check": {
+          "history_items": 20,
+          "positions": 4,
+          "singleton_and_joint_duplicates_equal": true
+        }
+      }
+    },
+    "validation-000384": {
+      "request": {
+        "job_id": "llama-letter-instruments-a0-42-pu",
+        "config_sha256": "a2e2d0cea94b881e6452f60f14c2b1fca4b9f18b5a38c66f3008ea7a5bd91d5d",
+        "phase": "validation",
+        "step": 384,
+        "condition": null,
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000384/last.pt",
+          "bytes": 3476667263,
+          "sha256": "da9ebb30a91270ff1b96d10180fab5bd81b8aea8656ca89b00a5a2d2eefc2d16",
+          "step": 384
+        }
+      },
+      "metrics": {
+        "Normal": {
+          "hit@1": 0.0703125,
+          "hit@5": 0.10546875,
+          "hit@10": 0.123046875,
+          "hit@20": 0.140625,
+          "ndcg@5": 0.09077303205253522,
+          "ndcg@10": 0.0963014689194962,
+          "ndcg@20": 0.10075944632509197,
+          "mrr@5": 0.0857421875,
+          "mrr@10": 0.08793092757936508,
+          "mrr@20": 0.08915924649926259,
+          "ItemHit@5": 0.103515625,
+          "ItemNDCG@5": 0.08929661983834951,
+          "ItemHit@10": 0.123046875,
+          "ItemNDCG@10": 0.09541300591559171,
+          "ItemHit@20": 0.140625,
+          "ItemNDCG@20": 0.09981323773608512,
+          "users": 512,
+          "candidates": 10240,
+          "anomalies": {
+            "invalid_complete_sid_candidates": 30,
+            "duplicate_candidate_occurrences": 0,
+            "colliding_sid_candidate_occurrences": 119,
+            "targets_with_colliding_sid": 2
+          },
+          "seconds": 337.95124237053096,
+          "generation_seconds": 309.5651951339096,
+          "allocator_peak_allocated_bytes": 19676341248,
+          "allocator_peak_reserved_bytes": 22762487808
+        }
+      },
+      "predictions": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-002/stages/validation-000384/native/Normal/predictions.jsonl",
+      "recomputed_metrics": {
+        "hit@1": 0.0703125,
+        "hit@5": 0.10546875,
+        "hit@10": 0.123046875,
+        "hit@20": 0.140625,
+        "ndcg@5": 0.09077303205253522,
+        "ndcg@10": 0.0963014689194962,
+        "ndcg@20": 0.10075944632509197,
+        "mrr@5": 0.0857421875,
+        "mrr@10": 0.08793092757936508,
+        "mrr@20": 0.08915924649926259,
+        "ItemHit@5": 0.103515625,
+        "ItemNDCG@5": 0.08929661983834951,
+        "ItemHit@10": 0.123046875,
+        "ItemNDCG@10": 0.09541300591559171,
+        "ItemHit@20": 0.140625,
+        "ItemNDCG@20": 0.09981323773608512
+      },
+      "native_binding": {
+        "split": "validation",
+        "step": 384,
+        "condition": "Normal",
+        "checkpoint": {
+          "file": "/data/bwwu/ipa-eight-20261209/formal-runs/ipa-72-grid-1-pu-20261210/jobs/llama-letter-instruments-a0-42-pu/attempt-001/stages/train-000384/last.pt",
+          "bytes": 3476667263,
+          "sha256": "da9ebb30a91270ff1b96d10180fab5bd81b8aea8656ca89b00a5a2d2eefc2d16",
+          "step": 384
+        },
+        "validation_axis_sha256": "5b8706a2cc46fc9dd95256ba8175495fddfcc88d8eb5754ab37c490810cd54f3",
+        "limit": 512,
+        "gpu_uuid": "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae"
+      },
+      "measurement": {
+        "model_loaded_monotonic_ns": 7590347854595722,
+        "start_monotonic_ns": 7590351912239080,
+        "end_monotonic_ns": 7590689864669691
+      }
+    }
+  }
+}

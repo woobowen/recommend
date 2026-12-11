@@ -1,0 +1,59 @@
+{
+  "fixture_cases": [
+    "actual marked CPU child",
+    "atomic spec and claim",
+    "terminal receipt",
+    "automatic next job",
+    "existing queue refused",
+    "both GPU slot caps",
+    "global first train start order",
+    "phase gate slot retention",
+    "GRID drain and two-slot refill",
+    "next LLaMA after terminal"
+  ],
+  "simulated_admission_sequence": [
+    [
+      "llama",
+      "PU",
+      "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae"
+    ],
+    [
+      "grid",
+      "PU",
+      "GPU-59cac3bd-3645-668b-79c8-839e0d878893"
+    ],
+    [
+      "grid",
+      "PU",
+      "GPU-59cac3bd-3645-668b-79c8-839e0d878893"
+    ],
+    [
+      "llama",
+      "QU",
+      "GPU-59cac3bd-3645-668b-79c8-839e0d878893"
+    ],
+    [
+      "grid",
+      "PU",
+      "GPU-59cac3bd-3645-668b-79c8-839e0d878893"
+    ],
+    [
+      "llama",
+      "Beam-QU",
+      "GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae"
+    ]
+  ],
+  "migration_fixture": {
+    "preserved": 73,
+    "new": 7,
+    "inherited_idle_llama_gate": true,
+    "inherited_paused_grid_checkpoint": true
+  },
+  "recovery_fixture": {
+    "unverified_cleanup_refused": true,
+    "verified_cleanup_preserved_attempt": true,
+    "fallback_to_prior_checkpoint_verified": true,
+    "lost_progress_no_b0_restart": true
+  },
+  "formal_updates": 0
+}
