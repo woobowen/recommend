@@ -1,4 +1,4 @@
-"""Execute one PU-LLaMA train, validation, or test stage in a fresh process."""
+"""Execute one IPA LLaMA train, validation, or test stage in a fresh process."""
 
 import argparse
 import gc
@@ -17,7 +17,7 @@ import torch
 from experiments.experiment_e.llama_route import evaluate_checkpoint
 from experiments.experiment_e.runtime import Stages, require_disk, restore, save
 
-from .config import read_json
+from .config import METHODS, read_json
 from .formal_llama import atomic_json, config_digest
 from .lifecycle.compile_workers import close_compile_workers
 from .probe import file_hash, frozen_versions, make_optimizer, receipt, route_module, seed_all, train_update
@@ -88,7 +88,7 @@ def train(config, request, output):
         "host": platform.node(), "cwd": os.getcwd(), "torch": str(torch.__version__),
         "cuda": torch.version.cuda, "gpu_uuid": os.environ.get("CUDA_VISIBLE_DEVICES"),
         "gpu_name": torch.cuda.get_device_name(), "job_id": config["job_id"],
-        "source_commit": config["source_commit"], "schedule_indices": indices,
+        "source_commit": config["source_commit"], "method": config["method"], "schedule_indices": indices,
         "schedule_sha256": schedule_sha, "source_rows": len(rows), "seed": config["seed"],
         "diagnostic_mode": "single-backward, full replay-ratio checks, per-update formal health",
     })
@@ -149,6 +149,14 @@ def train(config, request, output):
     if frozen != frozen_versions(route.model):
         raise RuntimeError("A frozen LETTER parameter was mutated during training")
 
+    with (output / "updates.jsonl").open(encoding="utf-8") as stream:
+        for step, line in zip(range(start + 1, end + 1), stream, strict=True):
+            update = json.loads(line)
+            begin = (step - 1) * config["batch"]
+            if (update["step"] != step or update["windows"] != config["batch"]
+                    or update["training_row_indices"] != indices[begin:begin + config["batch"]]):
+                raise ValueError("Recorded optimizer updates differ from the committed training cursor")
+
     workers_progress(output, "saving", end)
     checkpoint = output / "last.pt"
     require_disk(output, config["disk_floor_gib"])
@@ -160,6 +168,8 @@ def train(config, request, output):
     # The exact fixed B0 digest and A0 deterministic FA2/prefix witness were
     # verified by this route before launch and are checked after each segment.
     audit = route.audit()
+    if audit["reference_calls"] != (end - start) * config["batch"]:
+        raise ValueError("Fixed B0 reference call count differs from the training windows")
     atomic_json(output / "route_audit.json", audit)
     workers_progress(output, "committed", end, windows_consumed=end * config["batch"])
     return {"checkpoint": saved, "windows_consumed": end * config["batch"],
@@ -205,7 +215,7 @@ def evaluate(config, request, output):
     cursor = state["continuation"]
     if (state["format"] != 1 or state["mode"] != config["mode"] or state["config"] != config
             or state["step"] != step
-            or cursor != continuation(config, cursor["schedule_sha256"], step)):
+            or cursor != continuation(config, config["training_schedule_sha256"], step)):
         raise ValueError("Native beam checkpoint belongs to a different formal run")
     eval_config = dict(config, checkpoint_identity=state["identity"])
     saved = state["parameters"]
@@ -242,11 +252,12 @@ def main():
     request = read_json(args.request)
     output = args.request.resolve().parent
     phase = request["phase"]
-    if (request["job_id"] != config["job_id"] or request["config_sha256"] != config_digest(config)
+    if (config["method"] not in METHODS or request["job_id"] != config["job_id"]
+            or request["config_sha256"] != config_digest(config)
             or phase not in {"train", "validation", "evaluation"}):
         raise ValueError("Stage request differs from its resolved formal experiment")
     if torch.cuda.device_count() != 1 or not os.environ.get("CUDA_VISIBLE_DEVICES", "").startswith("GPU-"):
-        raise RuntimeError("PU-LLaMA requires exactly one UUID-bound GPU")
+        raise RuntimeError("Formal LLaMA requires exactly one UUID-bound GPU")
     require_disk(output, config["disk_floor_gib"])
     try:
         with close_compile_workers():

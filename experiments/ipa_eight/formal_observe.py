@@ -73,7 +73,8 @@ def e_evaluation():
 def worker_record(path):
     metadata = {}
     for name in ("progress.json", "status.json", "result.json", "failure.json", "first-update-audit.json",
-                 "resume.json", "phase_request.json", "phase_admit.json", "selected.json"):
+                 "resume.json", "phase_request.json", "phase_admit.json", "selected.json",
+                 "pipeline.json"):
         value = read(path / name)
         if value is not None:
             metadata[name] = value
@@ -88,17 +89,27 @@ def worker_record(path):
     validation = [{"file": str(file), "contents": read(file)}
                   for file in sorted([*path.glob("validation-*/validation.json"),
                                       *path.glob("stages/validation-*/receipt.json")])]
-    return {"metadata": metadata, "logs": logs, "checkpoint_stat": checkpoints, "validation": validation}
+    prediction_progress = {}
+    stage = metadata.get("status.json", {})
+    if stage.get("phase") == "evaluation" and stage.get("stage_dir"):
+        prediction = Path(stage["stage_dir"]) / "native" / stage["condition"] / "predictions.jsonl"
+        sample = tail(prediction, 1)
+        if sample and sample["raw_complete_lines"]:
+            index = json.loads(sample["raw_complete_lines"][-1])["row_idx"]
+            prediction_progress[stage["condition"]] = {"users": index + 1, "sample": sample}
+    return {"metadata": metadata, "logs": logs, "checkpoint_stat": checkpoints,
+            "validation": validation, "prediction_progress": prediction_progress}
 
 
-def observe(job_id):
+def observe(job_id, *, active_only=False):
     started = utc()
     job_dir = Path(JOB_ROOT, job_id)
     queue = read(CAMPAIGN / "queue.json")
     active = {}
     if queue and queue["job_id"] == job_id:
         for name, item in queue["jobs"].items():
-            if item["state"] in {"ACTIVE", "COMPLETE", "FAILED", "RETRY"}:
+            if (item["state"] in {"ACTIVE", "FAILED", "RETRY"}
+                    or (item["state"] == "COMPLETE" and (not active_only or name.startswith("llama-")))):
                 active[name] = worker_record(Path(item["attempts"][-1]["path"]))
     fresh_gpus = gpu_snapshot()
     locks = subprocess.check_output(["lslocks", "--noheadings", "--output", "PID,TYPE,MODE,PATH"],
@@ -119,10 +130,12 @@ def observe(job_id):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("job")
+    parser.add_argument("--active-only", action="store_true",
+                        help="omit detailed completed GRID observations, retaining all queue states")
     args = parser.parse_args()
     if not re.fullmatch(r"ipa-formal-[a-z0-9-]+", args.job):
         parser.error("invalid formal campaign job ID")
-    print(json.dumps(observe(args.job), indent=2, allow_nan=False))
+    print(json.dumps(observe(args.job, active_only=args.active_only), indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

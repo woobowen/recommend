@@ -15,7 +15,8 @@ def build():
     grid_units = json.loads((HERE / "grid_units.json").read_text())
     expected = [(f"grid-{dataset.lower()}-{framework}-42", "grid", framework, dataset, method)
                 for framework in FRAMEWORKS for method in METHODS for dataset in DATASETS]
-    expected.append(("llama-letter-instruments-a0-42", "llama", "llama", "Instruments", "PU"))
+    expected.extend(("llama-letter-instruments-a0-42", "llama", "llama", "Instruments", method)
+                    for method in METHODS)
     jobs = []
     for unit, family, framework, dataset, method in expected:
         matches = [row for row in historical if (row["unit"], row["method"]) == (unit, method)]
@@ -45,9 +46,9 @@ def build():
         "windows": sum(job["optimizer_updates"] * job["batch"] for job in jobs),
         "candidates": sum(job["optimizer_updates"] * job["batch"] * job["group"] for job in jobs),
     }
-    if budgets != {"updates": 43584, "windows": 692736, "candidates": 6942720}:
+    if budgets != {"updates": 46272, "windows": 703488, "candidates": 7157760}:
         raise ValueError(f"Unexpected formal training budgets: {budgets}")
-    if len({job["id"] for job in jobs}) != 73:
+    if len({job["id"] for job in jobs}) != 80:
         raise ValueError("Duplicate formal experiment identity")
     return {"schema": 1, "budgets": budgets, "jobs": jobs}
 

@@ -1,4 +1,4 @@
-"""Run the single approved formal IPA LETTER A0 job and commit complete stages."""
+"""Run one formal IPA LETTER A0 method and commit its complete stages."""
 
 import argparse
 import fcntl
@@ -12,7 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
-from .config import CONDITIONS, E, read_json
+from .config import CONDITIONS, E, HERE, METHODS, read_json
 
 UNIT = "llama-letter-instruments-a0-42"
 VALIDATION_USERS = 512
@@ -41,22 +41,27 @@ def config_digest(config):
 
 
 def effective_config(spec):
-    expected = {"family": "llama", "framework": "llama", "dataset": "Instruments",
-                "seed": 42, "method": "PU"}
+    expected = {"family": "llama", "framework": "llama", "dataset": "Instruments", "seed": 42}
     if any(spec.get(field) != value for field, value in expected.items()):
-        raise ValueError("Only the approved Instruments PU-LLaMA seed-42 job is supported")
-    if (spec["id"] != UNIT + "-pu"
-            or not re.fullmatch(r"[0-9a-f]{40}", spec["commit"])):
-        raise ValueError("Unique PU experiment ID and complete source commit are required")
+        raise ValueError("Expected the approved Instruments LETTER A0 seed-42 route")
+    method = spec.get("method")
+    commit = spec.get("commit", "")
+    if (method not in METHODS or spec.get("id") != f"{UNIT}-{method.lower()}"
+            or not re.fullmatch(r"[0-9a-f]{40}", commit)
+            or spec.get("source_commit", commit) != commit):
+        raise ValueError("Expected a matching IPA method, experiment ID, and complete source commit")
     metadata = {"unit": UNIT, "b0_step": 8240, "test_users": TEST_USERS,
                 "optimizer_updates": 384, "batch": 4, "group": 20}
     if any(spec.get(key, value) != value for key, value in metadata.items()):
         raise ValueError("Job matrix entry differs from the effective formal experiment")
 
     config = read_json(E / "llama.json")
-    assets = read_json(E / config.pop("asset_file"))
+    asset_path = E / config.pop("asset_file")
+    if (HERE / spec.get("b0", asset_path)).resolve() != asset_path.resolve():
+        raise ValueError("Formal experiment requires the original LETTER A0 B0 manifest")
+    assets = read_json(asset_path)
     axis_path = E / config.pop("validation_axis_file")
-    if Path(spec.get("validation_axis", axis_path)).resolve() != axis_path.resolve():
+    if (HERE / spec.get("validation_axis", axis_path)).resolve() != axis_path.resolve():
         raise ValueError("Job matrix requested a different frozen validation axis")
     axis_raw = axis_path.read_bytes()
     axis = json.loads(axis_raw)
@@ -88,7 +93,7 @@ def effective_config(spec):
             or len({row["user_id"] for row in rows}) != VALIDATION_USERS):
         raise ValueError("Original LETTER A0 B0 or frozen seed-42 validation axis differs")
     config.update(
-        assets=assets, mode="ipa-formal", unit=UNIT, method="PU",
+        assets=assets, mode="ipa-formal", unit=UNIT, method=method,
         dataset=spec["dataset"], framework=spec["framework"],
         source_commit=spec["commit"], job_id=spec["id"],
         replay_ratio_tolerance=0.001, record_reward_histogram=True,
@@ -111,10 +116,11 @@ def select_checkpoint(best, checkpoint, score):
 
 
 class PhaseProcessError(RuntimeError):
-    def __init__(self, message, *, kind, retryable=False):
+    def __init__(self, message, *, kind, retryable=False, exit_code=None):
         super().__init__(message)
         self.kind = kind
         self.retryable = retryable
+        self.exit_code = exit_code
 
 
 class Pipeline:
@@ -125,23 +131,63 @@ class Pipeline:
         self.identity = {"job_id": config["job_id"], "config_sha256": config_digest(config)}
         self.record_file = output / "pipeline.json"
         self.effective_path = output / "effective.json"
+        self.previous = None
         if self.record_file.is_file():
             self.record = read_json(self.record_file)
         elif resume_from is not None:
             previous = resume_from.resolve(strict=True)
-            if previous == output or (previous / "result.json").exists():
+            if (previous == output or previous.parent != output.parent
+                    or (previous / "result.json").exists()):
                 raise ValueError("Cannot retry the same attempt or retry an already completed run")
-            with (previous / "pipeline.lock").open("rb") as lock:
-                fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
-                self.record = read_json(previous / "pipeline.json")
+            self.record = self.read_predecessor(previous)
+            self.previous = previous
         else:
             self.record = {**self.identity, "stages": {}}
         if any(self.record.get(key) != value for key, value in self.identity.items()):
             raise ValueError("Retry changed the effective experiment or execution commit")
         if self.effective_path.is_file() and read_json(self.effective_path) != config:
             raise ValueError("Attempt configuration changed")
+        if self.previous is not None:
+            self.record_resume()
         atomic_json(self.effective_path, config)
         atomic_json(self.record_file, self.record)
+
+    def record_resume(self):
+        stages = self.record["stages"]
+        committed_steps = [item["checkpoint"]["step"] for name, item in stages.items()
+                           if name.startswith("train-")]
+        unfinished = []
+        for path in sorted((self.previous / "stages").glob("*")):
+            if path.name in stages:
+                continue
+            progress = path / "worker_progress.json"
+            updates = path / "updates.jsonl"
+            outcome = path / "stage_exit.json"
+            unfinished.append({
+                "directory": str(path), "progress": read_json(progress) if progress.is_file() else None,
+                "updates_log": str(updates) if updates.is_file() else None,
+                "exit_receipt": str(outcome) if outcome.is_file() else None,
+            })
+        cursor = max(committed_steps, default=0)
+        atomic_json(self.output / "resume.json", {
+            **self.identity, "previous_attempt": str(self.previous),
+            "committed_stages": list(stages), "last_committed_step": cursor,
+            "last_committed_window": cursor * self.config["batch"],
+            "unfinished_stages": unfinished,
+            "counting": "Only accepted stage receipts contribute update windows or evaluation rows.",
+        })
+
+    def read_predecessor(self, previous):
+        pipeline = previous / "pipeline.json"
+        if pipeline.is_file():
+            with (previous / "pipeline.lock").open("rb") as lock:
+                fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                return read_json(pipeline)
+        spec = read_json(previous / "job.json")
+        if (effective_config(spec) != self.config or spec.get("resume_from")
+                or (previous / "stages").exists()):
+            raise ValueError("Missing predecessor pipeline for an attempt with a continuation or stage history")
+        return {**self.identity, "stages": {}}
 
     def stage(self, phase, step, condition=None, **inputs):
         name = f"{phase}-{step:06d}" + (f"-{condition}" if condition else "")
@@ -150,8 +196,10 @@ class Pipeline:
         if name in self.record["stages"]:
             receipt = self.record["stages"][name]
         else:
-            directory.mkdir(parents=True, exist_ok=False)
-            receipt = self.launch(directory, request)
+            receipt = self.recover_exited_stage(name, request)
+            if receipt is None:
+                directory.mkdir(parents=True, exist_ok=False)
+                receipt = self.launch(directory, request)
         if receipt["request"] != request:
             raise ValueError(f"Stage {name} returned a different effective request")
         if phase == "train":
@@ -174,12 +222,29 @@ class Pipeline:
             atomic_json(self.record_file, self.record)
         return receipt
 
+    def recover_exited_stage(self, name, request):
+        if self.previous is None:
+            return None
+        directory = self.previous / "stages" / name
+        exit_path = directory / "stage_exit.json"
+        if not exit_path.is_file():
+            return None
+        outcome = read_json(exit_path)
+        if outcome["request"] != request:
+            raise ValueError(f"Prior stage {name} was not requested with the same inputs")
+        if outcome["exit_code"] != 0 or outcome["timed_out"]:
+            return None
+        receipt_path = directory / "receipt.json"
+        return {**read_json(receipt_path), "adopted_from": {
+            "stage_exit": str(exit_path), "stage_receipt": str(receipt_path),
+        }}
+
     def launch(self, directory, request):
         phase = request["phase"]
         token = uuid.uuid4().hex
         permit = {
             **self.identity, "token": token, "phase": phase, "step": request["step"],
-            "condition": request["condition"], "min_free_mib": MIN_FREE_MIB[phase],
+            "condition": request["condition"], "min_free_mib": self.config["phase_min_free_mib"][phase],
             "requested_unix": time.time(),
         }
         gate = self.output / "phase_request.json"
@@ -208,25 +273,30 @@ class Pipeline:
                     launch_receipt["pid"] = child.pid
                     atomic_json(directory / "launch.json", launch_receipt)
                     atomic_json(self.output / "status.json", launch_receipt)
+                    timed_out = False
                     try:
-                        code = child.wait(timeout=TIMEOUT_SECONDS[phase])
-                    except subprocess.TimeoutExpired as exc:
+                        code = child.wait(timeout=self.config["phase_timeout_seconds"][phase])
+                    except subprocess.TimeoutExpired:
+                        timed_out = True
                         child.terminate()
                         try:
-                            child.wait(timeout=15)
+                            code = child.wait(timeout=15)
                         except subprocess.TimeoutExpired:
                             child.kill()
-                            child.wait()
-                        raise PhaseProcessError(
-                            f"{phase} step {request['step']} timed out after {TIMEOUT_SECONDS[phase]}s",
-                            kind="PHASE_TIMEOUT", retryable=True,
-                        ) from exc
+                            code = child.wait()
+            atomic_json(directory / "stage_exit.json", {
+                "request": request, "pid": launch_receipt["pid"], "exit_code": code,
+                "timed_out": timed_out, "ended_unix": time.time(),
+            })
+            if timed_out:
+                raise PhaseProcessError(f"{phase} step {request['step']} timed out",
+                                        kind="PHASE_TIMEOUT", retryable=True, exit_code=code)
             if code:
                 details = directory / "failure.json"
                 retryable = details.is_file() and read_json(details).get("kind") == "CUDA_OUT_OF_MEMORY"
                 raise PhaseProcessError(f"{phase} step {request['step']} exited {code}. See {directory}",
                                         kind="CUDA_OOM" if retryable else "WORKER_FAILURE",
-                                        retryable=retryable)
+                                        retryable=retryable, exit_code=code)
             return read_json(directory / "receipt.json")
         finally:
             if self.supervised:
@@ -258,7 +328,8 @@ class Pipeline:
                  for condition in self.config["evaluation_conditions"]}
         result = {
             "status": "COMPLETE", "id": self.config["job_id"], **self.identity,
-            "source_commit": self.config["source_commit"], "updates": self.config["updates"],
+            "source_commit": self.config["source_commit"], "method": self.config["method"],
+            "updates": self.config["updates"],
             "training_windows": self.config["updates"] * self.config["batch"],
             "selected": selected, "test": tests, "completed_unix": time.time(),
         }
@@ -291,6 +362,7 @@ def main():
             failure = {"status": "FAILED", "id": spec["id"], "type": type(exc).__name__,
                        "message": str(exc), "retryable": getattr(exc, "retryable", False),
                        "kind": getattr(exc, "kind", type(exc).__name__),
+                       "stage_exit_code": getattr(exc, "exit_code", None),
                        "resume_safe": (output / "pipeline.json").is_file(),
                        "failed_unix": time.time()}
             atomic_json(output / "failure.json", failure)

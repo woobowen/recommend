@@ -1,4 +1,4 @@
-"""Check PU-LLaMA's formal pipeline on CPU, optionally rechecking live assets."""
+"""Check formal LLaMA config, stage recovery, and optionally the live LETTER assets on CPU."""
 
 import argparse
 import hashlib
@@ -12,12 +12,13 @@ import time
 from unittest.mock import patch
 
 from . import formal_llama
+from .config import METHODS
 
 
-def spec():
+def spec(method="QU"):
     return {
         "family": "llama", "framework": "llama", "dataset": "Instruments", "seed": 42,
-        "method": "PU", "id": formal_llama.UNIT + "-pu", "commit": "f" * 40,
+        "method": method, "id": f"{formal_llama.UNIT}-{method.lower()}", "commit": "f" * 40,
     }
 
 
@@ -71,8 +72,51 @@ def check_pipeline(root, config):
     assert [step for phase, step, _ in calls if phase == "train"] == list(range(64, 385, 64))
     assert calls.count(("validation", 128, None)) == 2
     assert len(resumed.record["stages"]) == 17
+    resume = formal_llama.read_json(retry / "resume.json")
+    assert resume["last_committed_step"] == 128 and resume["last_committed_window"] == 512
     return {"committed_train_segments": 6, "validations": 6, "conditions": 5,
             "retry_reuses_completed_segments": True, "best_tie_step": 64, "retained_last_step": 384}
+
+
+def check_exit_recovery(root, config):
+    first, retry, wrong_method, empty, restart = (root / name for name in
+                                                  ("interrupted", "adopt", "wrong-method", "empty", "restart"))
+    for attempt in (first, retry, wrong_method, empty, restart):
+        attempt.mkdir()
+    (first / "pipeline.lock").touch()
+    original = formal_llama.Pipeline(first, config)
+    stage = first / "stages" / "train-000064"
+    stage.mkdir(parents=True)
+    request = {**original.identity, "phase": "train", "step": 64, "condition": None, "previous": None}
+    checkpoint = stage / "last.pt"
+    checkpoint.write_text("fixture")
+    receipt = {
+        "request": request, "windows_consumed": 256,
+        "checkpoint": {"step": 64, "file": str(checkpoint), "bytes": checkpoint.stat().st_size,
+                       "sha256": hashlib.sha256(checkpoint.read_bytes()).hexdigest()},
+    }
+    exit_receipt = {"request": request, "exit_code": 0, "timed_out": False}
+    formal_llama.atomic_json(stage / "receipt.json", receipt)
+    formal_llama.atomic_json(stage / "stage_exit.json", exit_receipt)
+    resumed = formal_llama.Pipeline(retry, config, first)
+    with patch.object(resumed, "launch", side_effect=AssertionError("committed child was relaunched")):
+        recovered = resumed.stage("train", 64, previous=None)
+    assert recovered["checkpoint"] == receipt["checkpoint"]
+    assert recovered["adopted_from"]["stage_receipt"] == str(stage / "receipt.json")
+    assert not original.record["stages"]
+
+    invalid_config = formal_llama.effective_config(spec("Beam-QU"))
+    try:
+        formal_llama.Pipeline(wrong_method, invalid_config, first)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("cross-method recovery was accepted")
+
+    formal_llama.atomic_json(empty / "job.json", spec())
+    assert not formal_llama.Pipeline(restart, config, empty).record["stages"]
+    return {"adopted_success_after_parent_interruption": True,
+            "cross_method_retry_rejected": True, "empty_first_attempt_recovers": True}
 
 
 def check_phase_gate(root, config):
@@ -85,6 +129,8 @@ def check_phase_gate(root, config):
         "import json, os, pathlib, sys\n"
         "request = pathlib.Path(sys.argv[-1])\n"
         "value = json.loads(request.read_text())\n"
+        "if value.get('force_failure'):\n"
+        "    sys.exit(7)\n"
         "receipt = dict(request=value, process_group=os.getpgrp(), "
         "marker=os.environ['IPA_FORMAL_ATTEMPT'])\n"
         "(request.parent / 'receipt.json').write_text(json.dumps(receipt))\n"
@@ -128,8 +174,76 @@ def check_phase_gate(root, config):
         assert not worker.is_alive() and not gate.exists()
         assert result["receipt"]["process_group"] == os.getpgrp()
         assert result["receipt"]["marker"] == marker
+        failed = output / "failed-stage"
+        failed.mkdir()
+        pipeline.supervised = False
+        try:
+            pipeline.launch(failed, dict(harness, force_failure=True))
+        except formal_llama.PhaseProcessError as error:
+            assert error.exit_code == 7 and not error.retryable
+        else:
+            raise AssertionError("stage subprocess failure was swallowed")
+        assert formal_llama.read_json(failed / "stage_exit.json")["exit_code"] == 7
+        assert not (failed / "receipt.json").exists()
     return {"stale_token_ignored": True, "valid_token_launches_one_child": True,
-            "child_preserves_process_group_and_scheduler_marker": True}
+            "child_preserves_process_group_and_scheduler_marker": True,
+            "subprocess_nonzero_exit_captured": 7}
+
+
+def check_method_routes(root, configs):
+    import torch
+
+    from experiments.experiment_e.runtime import Stages
+    from .check_benchmark_worker import FixtureRoute
+    from .objective import beam, sample
+    from .probe import make_optimizer, train_update
+    from .review_checks import check_candidate_records
+
+    class InstrumentedRoute(FixtureRoute):
+        def __init__(self):
+            super().__init__()
+            self.calls = []
+
+        def beam(self, row, group):
+            self.calls.append("beam")
+            return beam(self, row, group)
+
+        def sample(self, row, group, generator):
+            self.calls.append("sample")
+            return sample(self, row, group, generator)
+
+    checks = []
+    torch.set_num_threads(1)
+    for method, config in configs.items():
+        path = root / method
+        path.mkdir()
+        # The immutable formal effective config is passed unchanged to the
+        # production update. The evidence checker examines this fixture's one
+        # update using a separate receipt with its scoped update count.
+        formal_llama.atomic_json(path / "effective.json", dict(config, updates=1))
+        route = InstrumentedRoute()
+        params = dict(route.model.named_parameters())
+        initial = {name: p.detach().clone() for name, p in params.items()}
+        reference = {name: p.detach().clone() for name, p in route.b0.named_parameters()}
+        optim = make_optimizer(config, params)
+        stages = Stages(path, enabled=False)
+        stages.update = 1
+        rng = torch.Generator().manual_seed(config["candidate_seed"])
+        with (patch.object(torch.cuda, "max_memory_allocated", return_value=0),
+              patch.object(torch.cuda, "max_memory_reserved", return_value=0),
+              patch("builtins.print")):
+            update = train_update(route, [(0, 3), (1, 5), (2, 9), (3, 11)], [0, 1, 2, 3],
+                                  optim, params, rng, config, stages, path)
+        rollout = "beam" if method.startswith("Beam-") else "sample"
+        assert route.calls == [rollout] * config["batch"]
+        assert update["candidate_chunk"] == 5 and update["candidates_per_group"] == 20
+        assert any(not torch.equal(initial[name], p) for name, p in params.items())
+        assert all(torch.equal(reference[name], p) and p.grad is None for name, p in route.b0.named_parameters())
+        check_candidate_records(path, (route.catalog, None))
+        checks.append({"method": method, "rollout": rollout, "max_abs_ratio_delta": update["max_abs_ratio_delta"],
+                       "candidate_groups": update["groups"], "checked_independent_credit_oracle": True,
+                       "actor_parameter_update_and_reference_frozen": True})
+    return checks
 
 
 def check_assets(config):
@@ -171,21 +285,33 @@ def check_assets(config):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", action="store_true", help="also check actual LETTER assets and schedule on CPU")
+    parser.add_argument("--method-routes", action="store_true", help="run one CPU fixture update per method with Torch")
     args = parser.parse_args()
     target = spec()
-    config = formal_llama.effective_config(target)
-    for changed in ({"method": "QU"}, {"seed": 43}, {"dataset": "Beauty"}, {"b0_step": 8192}):
+    configs = {method: formal_llama.effective_config(spec(method)) for method in METHODS}
+    config = configs["QU"]
+    for method, effective in configs.items():
+        assert effective == dict(config, method=method, job_id=spec(method)["id"])
+    assert len({formal_llama.config_digest(effective) for effective in configs.values()}) == 8
+    for changed in ({"method": "PU"}, {"method": "unsupported"}, {"seed": 43}, {"dataset": "Beauty"},
+                    {"b0_step": 8192}, {"b0": "other.json"}, {"validation_axis": "other.json"},
+                    {"source_commit": "a" * 40}):
         try:
             formal_llama.effective_config({**target, **changed})
         except ValueError:
             continue
         raise AssertionError(f"invalid formal experiment accepted: {changed}")
-    with tempfile.TemporaryDirectory(prefix="ipa-pu-formal-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="ipa-llama-formal-") as tmp:
         root = Path(tmp)
         checks = {"formal_config": {"updates": config["updates"], "training_windows": 1536,
                                     "metric": config["select_metric"], "b0_step": 8240,
-                                    "validation_axis_sha256": config["validation_axis_sha256"]},
-                  "fixture_pipeline": check_pipeline(root, config), "fixture_gate": check_phase_gate(root, config)}
+                                    "validation_axis_sha256": config["validation_axis_sha256"],
+                                    "method_config_sha256": {method: formal_llama.config_digest(effective)
+                                                             for method, effective in configs.items()}},
+                  "fixture_pipeline": check_pipeline(root, config), "fixture_gate": check_phase_gate(root, config),
+                  "fixture_exit_recovery": check_exit_recovery(root, config)}
+        if args.method_routes:
+            checks["cpu_fixture_method_routes"] = check_method_routes(root, configs)
     if args.assets:
         checks["cpu_live_assets"] = check_assets(config)
     print(json.dumps(checks, indent=2, ensure_ascii=False, allow_nan=False))

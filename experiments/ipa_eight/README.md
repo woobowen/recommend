@@ -1,6 +1,6 @@
 # GRID 与 LETTER A0 八项 IPA 有界预跑
 
-第一轮 72 GRID + 1 PU-LLaMA 的正式协议和续行入口见 [FORMAL_LAUNCH.md](FORMAL_LAUNCH.md)，现场证据见 [正式启动回执](formal_evidence/README.md)。本文记录先前有界预跑。
+现行 80 格矩阵、双卡派发和恢复入口见 [八方法正式扩展](FORMAL_LAUNCH.md#八方法正式扩展)。第一轮 72 GRID + 1 PU-LLaMA 的历史协议见 [FORMAL_LAUNCH.md](FORMAL_LAUNCH.md)，现场证据见 [正式启动回执](formal_evidence/README.md)。本文记录先前有界预跑。
 
 本实验承接 [Experiment E](../experiment_e/README.md) 的训练和评价实现。原始设计与历史报告覆盖 13 个 B0 单元的 104 格。用户已取消 Beauty decoder-only 和 token-causal ED 各自第二个 B0 的共 16 格，现行有效范围为已验收的 88 格。历史报告继续记录这 16 格的原状态。每个可执行的预跑格从原生 B0 开始，独立进行两次实际更新。每个单元复用模型装载和训练窗口排程，每种方法恢复完全相同的起始参数并单独创建 Adam/AdamW、候选 RNG 和训练 RNG。固定数据轴和独立 B0 参见 `grid_units.json`、`grid_axes.json`、`llama_unit.json`。普通 GRID Instruments 绑定原生 10,611 商品轴，LETTER A0 使用作者发布的 9,922 商品轴。
 

@@ -14,7 +14,9 @@ from .formal_dispatch import DATA, OUTER_SECONDS
 
 RUNNER_SOURCE = "tools/sid-extensions-prep/runner.py"
 FORMAL_ID = "ipa-formal-20261210-01"
+EXPANDED_ID = "ipa-formal-eight-20261211-01"
 CAMPAIGN = DATA / "formal-runs" / "ipa-72-grid-1-pu-20261210"
+MIGRATION_RECEIPT = CAMPAIGN / "cutover" / "handoff.json"
 
 
 def source_names(commit):
@@ -96,7 +98,7 @@ fi
     print(f"{release}: {len(hashes)} files verified; runner {runner}")
 
 
-def submit(commit, job, kind, shared_uid=None):
+def submit(commit, job, kind, *, shared_uid=None, previous_job=None):
     runner = verified_runner(commit)
     release = DATA / "releases" / commit
     listing = ssh(["bash", "-c", 'set -eu; cd "$1"; sha256sum --quiet -c SOURCE.sha256; cat SOURCE.sha256',
@@ -122,6 +124,18 @@ def submit(commit, job, kind, shared_uid=None):
                 raise RuntimeError(f"Requested GPU0 authorization UID does not match yychen: {name_uid}")
             argv += ["--share-gpu0-uid", str(shared_uid)]
         timeout = OUTER_SECONDS
+    elif kind == "recover":
+        argv = [*base, "experiments.ipa_eight.formal_dispatch", "--commit", commit,
+                "--recover-from", previous_job]
+        timeout = OUTER_SECONDS
+    elif kind in {"expand", "resume-handoff"}:
+        receipt = (MIGRATION_RECEIPT if kind == "expand"
+                   else MIGRATION_RECEIPT.with_name(f"handoff-{job}.json"))
+        argv = [*base, "experiments.ipa_eight.formal_handoff", "--commit", commit,
+                "--migration-receipt", str(receipt)]
+        if kind == "resume-handoff":
+            argv += ["--previous-handoff", previous_job]
+        timeout = OUTER_SECONDS
     else:
         argv = [*base, "experiments.ipa_eight.formal_dispatch_check", "--detached"]
         timeout = 180
@@ -145,18 +159,24 @@ def main():
     deploy_cmd = commands.add_parser("deploy")
     deploy_cmd.add_argument("commit")
     deploy_cmd.add_argument("receipt", type=Path)
-    for mode in ("launch", "fixture", "query", "observe", "permit-gpu0-grid"):
+    for mode in ("launch", "expand", "resume-handoff", "recover", "fixture", "query", "observe", "permit-gpu0-grid"):
         item = commands.add_parser(mode)
         item.add_argument("commit")
         if mode == "launch":
             item.add_argument("--share-gpu0-uid", type=int)
             item.add_argument("--authorize-formal", action="store_true", required=True)
+        elif mode == "expand":
+            item.add_argument("--authorize-formal", action="store_true", required=True)
         else:
             item.add_argument("job")
+        if mode == "observe":
+            item.add_argument("--active-only", action="store_true")
+        if mode in {"resume-handoff", "recover"}:
+            item.add_argument("previous_job")
         if mode == "permit-gpu0-grid":
             item.add_argument("--lab-sharing-confirmed", action="store_true", required=True)
     args = parser.parse_args()
-    job = getattr(args, "job", FORMAL_ID)
+    job = getattr(args, "job", EXPANDED_ID if args.action == "expand" else FORMAL_ID)
     if not re.fullmatch("[0-9a-f]{40}", args.commit) or not re.fullmatch(r"ipa-formal-[a-z0-9-]+", job):
         parser.error("use a full commit and a fixed ipa-formal job identity")
     if args.action == "deploy":
@@ -166,8 +186,9 @@ def main():
                    "query", Path(JOB_ROOT) / job]), end="")
     elif args.action == "observe":
         release = DATA / "releases" / args.commit
-        print(ssh(["bash", "-c", 'cd "$1" && exec /usr/bin/python3 -B -m experiments.ipa_eight.formal_observe "$2"',
-                   "ipa-formal-observe", release, job]), end="")
+        flag = ["--active-only"] if args.active_only else []
+        print(ssh(["bash", "-c", 'cd "$1" && shift && exec /usr/bin/python3 -B -m experiments.ipa_eight.formal_observe "$@"',
+                   "ipa-formal-observe", release, job, *flag]), end="")
     elif args.action == "permit-gpu0-grid":
         release = DATA / "releases" / args.commit
         verified_runner(args.commit)
@@ -176,8 +197,12 @@ def main():
                 "print(json.dumps(authorize_gpu0_share(Path(sys.argv[1]),sys.argv[2]),indent=2))")
         print(ssh(["bash", "-c", 'cd "$1" && exec /usr/bin/python3 -B -c "$2" "$3" "$4"',
                    "ipa-formal-permit-gpu0", release, code, CAMPAIGN, job]), end="")
+    elif args.action in {"resume-handoff", "recover"}:
+        if not re.fullmatch(r"ipa-formal-[a-z0-9-]+", args.previous_job) or args.previous_job == job:
+            parser.error("recovery requires a distinct verified predecessor job ID")
+        submit(args.commit, job, args.action, previous_job=args.previous_job)
     else:
-        submit(args.commit, job, args.action, getattr(args, "share_gpu0_uid", None))
+        submit(args.commit, job, args.action, shared_uid=getattr(args, "share_gpu0_uid", None))
 
 
 if __name__ == "__main__":

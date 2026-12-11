@@ -4,6 +4,7 @@ import csv
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,8 @@ import time
 import uuid
 
 from .benchmark_coordinator import host_counters, proc_identity, proc_usage
-from .config import units
+from .config import CONDITIONS, units
+from .formal_llama import MIN_FREE_MIB
 from .formal_matrix import FRAMEWORKS, HERE, build
 from .run_queue import DATA, LOCKS, worker_env
 
@@ -28,8 +30,8 @@ GRID_MIB = 1472
 FREE_MIB = 256
 LIVE_BF16_FREE_MIB = 128
 SHARED_FREE_MIB = 4096
-PU_START_MIB = 20500
 GIB = 1024 ** 3
+LLAMA_LOAD_HOST_GIB = 32  # Existing 16 GiB host floor plus one 7B BF16 model load.
 GRID_LIMIT_SECONDS = 16 * 3600
 OUTER_SECONDS = 21 * 24 * 3600
 DISK_START_GIB = 256
@@ -201,14 +203,15 @@ class Device:
     owned: dict = field(default_factory=dict)
     cooldown: float = 0
     grid_mib: int = GRID_MIB
-    pu_extra_mib: int = 0
+    llama_extra_mib: int = 0
     previous_reason: str | None = None
 
 
 class Queue:
     """Single writer for the matrix, attempts and physical GPU leases."""
 
-    def __init__(self, plan, output, commit, interval, shared_uid, *, require_gpu_regression=False):
+    def __init__(self, plan, output, commit, interval, shared_uid, *, require_gpu_regression=False,
+                 inherit=None, recover=None):
         self.plan = plan
         self.jobs = {job["id"]: job for job in plan["jobs"]}
         self.output, self.commit, self.interval = output, commit, interval
@@ -217,19 +220,236 @@ class Queue:
         self.children = {}
         self.devices = {gpu: Device() for gpu in DEVICES}
         self.resources_safe = True
+        self.host_available_bytes = 0
         self.started = utc()
         self.stop_signal = None
         self.state = {
             "schema": 1, "commit": commit, "job_id": os.environ.get("GRID_JOB_ID"),
             "started_at": self.started, "coordinator": proc_identity(os.getpid()),
             "grid_share_gpu0_uid": shared_uid, "jobs": {
-                name: {"state": "PENDING", "attempts": []} for name in self.jobs
+                name: {"state": "PENDING", "attempts": [], "source_commit": commit,
+                       "source_release": str(HERE.parents[1])} for name in self.jobs
             }, "grid_preflight": {"status": "PENDING" if require_gpu_regression else "FIXTURE_SUPPLIED"},
         }
-        if (output / "queue.json").exists():
+        if inherit is not None:
+            self.inherit(inherit)
+        elif recover is not None:
+            self.recover(recover)
+        elif (output / "queue.json").exists() or (output / "matrix.json").exists():
             raise RuntimeError("Existing queue; inspect previous attempts before any recovery")
-        atomic(output / "queue.json", self.state)
         atomic(output / "matrix.json", plan)
+        atomic(output / "queue.json", self.state)
+
+    def inherit(self, receipt):
+        """Import the original campaign only after its runner verified cleanup."""
+        files = {}
+        for filename, field in (("queue.json", "old_queue_sha256"),
+                                ("matrix.json", "old_matrix_sha256")):
+            path = self.output / filename
+            raw = path.read_bytes()
+            # Matrix replacement precedes the queue activation. An interrupted
+            # cutover at that point still has the unchanged original queue.
+            if filename == "matrix.json" and json.loads(raw) == self.plan:
+                raw = (self.output / "cutover" / "original-matrix.json").read_bytes()
+            if hashlib.sha256(raw).hexdigest() != receipt[field]:
+                raise ValueError(f"Original {filename} changed after verified drain")
+            files[filename] = raw
+        old = json.loads(files["queue.json"])
+        old_matrix = json.loads(files["matrix.json"])
+        old_commit = receipt["original_commit"]
+        old_job = receipt["original_job_id"]
+        terminal = receipt["old_runner_terminal"]
+        if (receipt["schema"] != 1 or receipt["cleanup_verified"] is not True
+                or old["job_id"] != old_job or old["commit"] != old_commit
+                or receipt.get("new_job_id") != self.state["job_id"]
+                or receipt.get("new_commit") != self.commit
+                or terminal.get("job_id") != old_job
+                or terminal.get("status") not in {"INTERRUPTED", "SUCCEEDED", "FAILED"}
+                or not self.runner_cleanup_verified(terminal)
+                or not re.fullmatch(r"[0-9a-f]{40}", old_commit) or old_commit == self.commit):
+            raise ValueError("Migration input belongs to a different campaign")
+        if (len(old_matrix["jobs"]) != 73 or self.plan["jobs"][:73] != old_matrix["jobs"]
+                or set(old["jobs"]) != {item["id"] for item in old_matrix["jobs"]}):
+            raise ValueError("Original 73 cells do not match the expanded matrix")
+        if old["grid_preflight"]["status"] != "PASSED":
+            raise ValueError("Missing previously verified formal GRID preflight")
+        active = {name for name, status in old["jobs"].items()
+                  if status["state"] in {"ACTIVE", "CLAIMED"}}
+        if active != set(receipt["drained"]):
+            raise ValueError("Drain receipt does not cover all and only active original attempts")
+        old_release = (DATA / "releases" / old_commit).resolve(strict=True)
+        if not (old_release / "experiments/ipa_eight/formal_dispatch.py").is_file():
+            raise ValueError("Original immutable worker source is unavailable")
+        for name, status in old["jobs"].items():
+            if name in active:
+                record = receipt["drained"][name]
+                attempt = status["attempts"][-1]
+                path = Path(attempt["path"])
+                if (path.parent.resolve() != (self.output / "jobs" / name).resolve()
+                        or marked_members(attempt["token"])):
+                    raise ValueError(f"Unverified original attempt identity or live worker for {name}")
+                self.verify_drained_attempt(name, attempt, record)
+                attempt.update(migration_observation=record, exit_code=record["exit_code"])
+                status.update(state=record["state"], reason=record["reason"])
+            if self.jobs[name]["family"] == "llama" and status["attempts"]:
+                first = sorted(Path(status["attempts"][0]["path"]).glob("stages/train-*/launch.json"))
+                if first:
+                    self.record_first_start(status, read(first[0]), emit=False)
+                if status["state"] == "RETRY":
+                    status["retry_gpu"] = status["attempts"][-1]["gpu"]
+            status.update(source_commit=old_commit, source_release=str(old_release))
+            self.state["jobs"][name] = status
+        self.shared_uid = old["grid_share_gpu0_uid"]
+        self.state.update(grid_preflight=old["grid_preflight"], grid_share_gpu0_uid=self.shared_uid,
+                          previous_job_id=old_job, migration=receipt)
+        history = self.output / "cutover"
+        history.mkdir(exist_ok=True)
+        for filename, original in files.items():
+            saved = history / f"original-{filename}"
+            if saved.is_file():
+                if saved.read_bytes() != original:
+                    raise ValueError(f"Inconsistent original snapshot {saved}")
+                continue
+            with saved.open("xb") as stream:
+                stream.write(original)
+                stream.flush()
+                os.fsync(stream.fileno())
+
+    def verify_drained_attempt(self, name, attempt, record):
+        path = Path(attempt["path"])
+        end = read(path / "result.json", {})
+        code = record["exit_code"]
+        state = record["state"]
+        if state == "COMPLETE":
+            valid = code == 0 and self.verified_result(self.jobs[name], end)
+        elif state == "RETRY" and self.jobs[name]["family"] == "grid":
+            valid = code == 0 and self.grid_paused(name, path, end)
+        elif state == "RETRY":
+            gate = read(path / "phase_request.json", {})
+            status = read(path / "status.json", {})
+            ack = read(path / "phase_admit.json", {})
+            pipeline = read(path / "pipeline.json", {})
+            valid = (not end and pipeline.get("job_id") == name
+                     and status.get("status") == "WAITING_PHASE" and gate.get("job_id") == name
+                     and gate["token"] == status.get("token") and gate["token"] != ack.get("token")
+                     and pipeline.get("config_sha256") == gate.get("config_sha256")
+                     and self.llama_boundary_committed(gate, pipeline.get("stages", {})))
+        else:
+            valid = state == "FAILED" and type(code) is int and code != 0
+        if not valid:
+            raise ValueError(f"Original {name} lacks a verified {state} drain boundary")
+
+    @staticmethod
+    def llama_boundary_committed(gate, stages):
+        step = gate["step"]
+        phase = gate["phase"]
+        if phase == "train":
+            return step == 64 or f"validation-{step - 64:06d}" in stages
+        if phase == "validation":
+            return f"train-{step:06d}" in stages
+        if phase == "evaluation" and gate["condition"] in CONDITIONS:
+            index = CONDITIONS.index(gate["condition"])
+            return ("validation-000384" in stages and all(
+                f"evaluation-{step:06d}-{name}" in stages for name in CONDITIONS[:index]))
+        return False
+
+    def recover(self, previous):
+        """Recover after the detached runner proves its former workgroup is empty."""
+        parent_status = read(previous / "status.json", {})
+        if not self.runner_cleanup_verified(parent_status):
+            raise ValueError("Previous runner has not verified an empty workgroup")
+        previous_request = read(previous / "request.json", {})
+        if (previous_request.get("job_id") != previous.name
+                or previous_request.get("capture_version") != self.commit):
+            raise ValueError("Previous runner request identity differs")
+        queue_path = self.output / "queue.json"
+        raw = queue_path.read_bytes()
+        state = json.loads(raw)
+        if (state["job_id"] != previous.name or state["commit"] != self.commit
+                or read(self.output / "matrix.json") != self.plan
+                or set(state["jobs"]) != set(self.jobs) or state.get("outcome") == "COMPLETE"):
+            raise ValueError("Previous runner does not own a recoverable expanded queue")
+        if state["grid_preflight"]["status"] not in {"PASSED", "FAILED"}:
+            raise ValueError("Recovery of an incomplete GPU preflight requires explicit review")
+        patch = {}
+        for name, status in state["jobs"].items():
+            if status["state"] in {"ACTIVE", "CLAIMED"}:
+                patch[name] = self.recover_attempt(name, status)
+        snapshot = self.output / "cutover" / f"recovery-from-{previous.name}.json"
+        snapshot.parent.mkdir(exist_ok=True)
+        if snapshot.exists():
+            if snapshot.read_bytes() != raw:
+                raise ValueError("Prior queue snapshot differs from retained recovery evidence")
+        else:
+            with snapshot.open("xb") as stream:
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+        self.shared_uid = state["grid_share_gpu0_uid"]
+        for name, resolved in patch.items():
+            status = state["jobs"][name]
+            attempt = status["attempts"][-1]
+            attempt["recovery_observation"] = resolved
+            status.update(state=resolved["state"], reason=resolved["reason"])
+            if resolved["state"] == "RETRY":
+                status["resume_from"] = resolved["resume_from"]
+                if self.jobs[name]["family"] == "llama":
+                    status["retry_gpu"] = attempt["gpu"]
+        state.pop("outcome", None)
+        state.pop("ended_at", None)
+        state.update(job_id=self.state["job_id"], coordinator=self.state["coordinator"],
+                     restarted_at=self.started,
+                     recovery={"previous_job_id": previous.name, "snapshot": str(snapshot),
+                               "snapshot_sha256": hashlib.sha256(raw).hexdigest(), "attempts": patch})
+        self.state = state
+
+    @staticmethod
+    def runner_cleanup_verified(status):
+        cleanup = status.get("cleanup", {})
+        observed = cleanup.get("last_observation", {})
+        return (status.get("worker_may_be_live") is False and cleanup.get("verified") is True
+                and observed.get("verified_empty") is True
+                and all(not observed.get(key) for key in ("owned_live", "unconfirmed_live", "unsupported_live")))
+
+    def recover_attempt(self, name, status):
+        attempt = status["attempts"][-1]
+        path = Path(attempt["path"])
+        gpu = attempt["gpu"]
+        if (gpu not in DEVICES or path.parent.resolve() != (self.output / "jobs" / name).resolve()
+                or marked_members(attempt["token"])):
+            raise ValueError(f"Unverified attempt identity or live worker for {name}")
+        if read(path / "result.json", {}).get("status") == "COMPLETE":
+            return {"state": "BLOCKED", "reason": "artifact_exit_code_unavailable_after_coordinator_loss"}
+        safe, resume_from, progress = self.retry_point(self.jobs[name], attempt)
+        if safe:
+            reason = ("coordinator_loss_resume_saved_checkpoint" if resume_from is not None
+                      else "coordinator_loss_before_saved_training_progress")
+            return {"state": "RETRY", "reason": reason, "resume_from": resume_from,
+                    "failed_attempt_has_updates": progress, "exit_code": None}
+        return {"state": "BLOCKED", "reason": "coordinator_loss_no_verified_checkpoint_for_updates"}
+
+    def retry_point(self, job, attempt):
+        path = Path(attempt["path"])
+        previous = attempt.get("resume_from")
+        ran_updates = any(log.stat().st_size for log in [*path.glob("updates.jsonl"),
+                                                       *path.glob("stages/train-*/updates.jsonl")])
+        if job["family"] == "grid":
+            for candidate in (path, Path(previous) if previous else None):
+                checkpoint = candidate / "last.pt" if candidate is not None else None
+                if checkpoint is not None and checkpoint.is_file() and checkpoint.stat().st_size > 0:
+                    return True, str(candidate), ran_updates
+        else:
+            for candidate in (path, Path(previous) if previous else None):
+                if candidate is None:
+                    continue
+                pipeline = self.attempt_receipt(job["id"], candidate / "pipeline.json")
+                stage = candidate / "stages" / "train-000064"
+                exited = self.attempt_receipt(job["id"], stage / "stage_exit.json")
+                saved = (exited.get("exit_code") == 0 and exited.get("timed_out") is False
+                         and (stage / "receipt.json").is_file())
+                if pipeline and (pipeline.get("stages") or saved or not ran_updates):
+                    return True, str(candidate), ran_updates
+        return not ran_updates and previous is None, None, ran_updates
 
     def event(self, event, **parts):
         append(self.output / "events.jsonl", {"event": event, **parts})
@@ -249,8 +469,7 @@ class Queue:
             was_external = device.external
             device.observed = observation
             device.external = [app for app in observation["apps"] if app["marker"] not in tokens]
-            if gpu == GPU0:
-                self.track_external_groups(device)
+            self.track_external_groups(gpu, device)
             device.owned = {}
             for app in observation["apps"]:
                 name = tokens.get(app["marker"])
@@ -263,7 +482,7 @@ class Queue:
             if [app["pid"] for app in was_external] != [app["pid"] for app in device.external]:
                 self.event("external_process_change", gpu=gpu, pids=[app["pid"] for app in device.external])
 
-    def track_external_groups(self, device):
+    def track_external_groups(self, gpu, device):
         # Read only the known GPU producer's process-group leader/parent identity.
         # A live dedicated launcher can be between CUDA children.
         def identity(pid):
@@ -277,7 +496,7 @@ class Queue:
             record = identity(pid)
             if record is None or record["start_ticks"] != old["start_ticks"]:
                 del device.external_groups[pid]
-                self.event("external_gpu0_launcher_gone", pid=pid, start_ticks=old["start_ticks"])
+                self.event("external_launcher_gone", gpu=gpu, pid=pid, start_ticks=old["start_ticks"])
         for app in device.external:
             leader = app.get("pgid")
             if leader is None or leader in (app["pid"], app.get("session")):
@@ -287,37 +506,40 @@ class Queue:
             record = identity(leader)
             if record and record["uid"] == app["uid"] and record["pgid"] == app["pgid"]:
                 device.external_groups[leader] = record
-                self.event("external_gpu0_launcher_observed", identity=record)
+                self.event("external_launcher_observed", gpu=gpu, identity=record)
 
     def launch(self, job, gpu, now):
         name = job["id"]
         status = self.state["jobs"][name]
         previous = status["attempts"]
+        commit, release = status["source_commit"], Path(status["source_release"])
+        source = release / "experiments" / "ipa_eight"
         spec = {
-            **job, "commit": self.commit, "source_commit": self.commit, "gpu_uuid": gpu,
-            "validation_axis": str((HERE / job["validation_axis"]).resolve()),
-            "resume_from": previous[-1]["path"] if previous else None,
+            **job, "commit": commit, "source_commit": commit, "gpu_uuid": gpu,
+            "validation_axis": str((source / job["validation_axis"]).resolve()),
+            "resume_from": status.pop("resume_from", previous[-1]["path"] if previous else None),
             "supervisor_phase_gate": job["family"] == "llama",
             "attempt": len(previous) + 1,
         }
         path = self.output / "jobs" / name / f"attempt-{len(previous) + 1:03}"
-        path.mkdir(parents=True, exist_ok=False)
         token = uuid.uuid4().hex
-        atomic(path / "job.json", spec)
         env = worker_env(job["family"], gpu)
         env.update({MARKER: token}, OMP_NUM_THREADS="2", MKL_NUM_THREADS="2",
                    OPENBLAS_NUM_THREADS="2", NUMEXPR_NUM_THREADS="2",
                    TF_NUM_INTRAOP_THREADS="2", TF_NUM_INTEROP_THREADS="2",
                    PYTHONDONTWRITEBYTECODE="1", TOKENIZERS_PARALLELISM="false")
         argv = self.worker_argv(job, path)
-        attempt = {"path": str(path), "gpu": gpu, "token": token, "started_at": utc(), "argv": argv}
+        attempt = {"path": str(path), "gpu": gpu, "token": token, "started_at": utc(), "argv": argv,
+                   "source_commit": commit, "cwd": str(release), "resume_from": spec["resume_from"]}
         previous.append(attempt)
         status.update(state="CLAIMED", attempt=len(previous), gpu=gpu)
         self.persist()
 
         try:
+            path.mkdir(parents=True, exist_ok=False)
+            atomic(path / "job.json", spec)
             with (path / "worker.log").open("xb") as log:
-                process = subprocess.Popen(argv, env=env, stdin=subprocess.DEVNULL, stdout=log,
+                process = subprocess.Popen(argv, cwd=release, env=env, stdin=subprocess.DEVNULL, stdout=log,
                                            stderr=subprocess.STDOUT, pass_fds=(self.devices[gpu].lease.fileno(),))
         except OSError as error:
             attempt.update(ended_at=utc(), error=repr(error))
@@ -365,8 +587,72 @@ class Queue:
             atomic(child.out / "pause.request", {"reason": reason, "at": utc()})
             self.event("grid_cooperative_pause", id=child.job["id"], reason=reason, gpu=child.device)
 
+    def pause_one(self, grid, reason):
+        if grid and not any(child.pause_reason for child in grid):
+            self.pause(grid[-1], reason)
+
+    @staticmethod
+    def grid_paused(name, path, end):
+        checkpoint = path / "last.pt"
+        return (end.get("id") == name and end.get("status") == "PAUSED"
+                and type(end.get("step")) is int and 1 <= end["step"] <= 600
+                and Path(end.get("checkpoint", "")) == checkpoint and checkpoint.is_file()
+                and checkpoint.stat().st_size > 0)
+
+    @staticmethod
+    def verified_result(job, end):
+        if end.get("id") != job["id"] or end.get("status") != "COMPLETE":
+            return False
+        if job["family"] == "grid":
+            return True  # The frozen GRID worker verifies native outputs before writing this receipt.
+        try:
+            selected = end["selected"]
+            validations = selected["validations"]
+            tests = end["test"]
+            return (end.get("updates") == job["optimizer_updates"]
+                    and end.get("method", "PU") == job["method"]
+                    and end.get("training_windows") == job["optimizer_updates"] * job["batch"]
+                    and [row["checkpoint"]["step"] for row in validations] == list(range(64, 385, 64))
+                    and selected.get("last") == validations[-1]["checkpoint"]
+                    and selected.get("best") == max(
+                        ({**row["checkpoint"], "score": row["score"]} for row in validations),
+                        key=lambda candidate: candidate["score"])
+                    and all(Path(row["checkpoint"]["file"]).stat().st_size == row["checkpoint"]["bytes"]
+                            and 0 <= row["score"] <= 1 for row in validations)
+                    and set(tests) == set(CONDITIONS)
+                    and all(tests[condition]["metrics"][condition]["users"] == job["test_users"]
+                            and tests[condition]["metrics"][condition]["candidates"] == job["test_users"] * 20
+                            and Path(tests[condition]["predictions"]).stat().st_size > 0
+                            for condition in CONDITIONS))
+        except (KeyError, TypeError, IndexError, OSError, ValueError, AttributeError):
+            return False
+
+    def record_first_start(self, status, phase, *, emit):
+        if (phase.get("phase") != "train" or phase.get("step") != 64
+                or type(phase.get("pid")) is not int or type(phase.get("started_unix")) not in {int, float}):
+            raise ValueError("Invalid first formal LLaMA stage launch receipt")
+        status["first_stage_started_unix"] = phase["started_unix"]
+        if emit:
+            self.event("llama_first_train_worker", id=phase["job_id"], pid=phase["pid"],
+                       started_unix=phase["started_unix"])
+
+    def note_first_start(self, child, status):
+        if child.job["family"] != "llama" or "first_stage_started_unix" in status:
+            return
+        receipt = self.attempt_receipt(child.job["id"], child.out / "stages/train-000064/launch.json")
+        if receipt:
+            if receipt.get("job_id") != child.job["id"] or receipt.get("gpu") != child.device:
+                self.event("invalid_llama_launch_receipt", id=child.job["id"], receipt=receipt)
+            else:
+                try:
+                    self.record_first_start(status, receipt, emit=True)
+                except ValueError as error:
+                    self.event("invalid_llama_launch_receipt", id=child.job["id"], error=str(error))
+
     def reap(self, now):
         for name, child in list(self.children.items()):
+            if name in self.state["jobs"]:
+                self.note_first_start(child, self.state["jobs"][name])
             code = child.process.poll()
             budget = {"grid": GRID_LIMIT_SECONDS, "preflight": 1800}.get(child.job["family"])
             timed = budget is not None and now - child.started >= budget
@@ -406,16 +692,19 @@ class Queue:
                 del self.children[name]
                 self.persist()
                 continue
-            end = read(child.out / "result.json", {})
-            failure = read(child.out / "failure.json", {})
+            end = self.attempt_receipt(name, child.out / "result.json")
+            failure = self.attempt_receipt(name, child.out / "failure.json")
             status = self.state["jobs"][name]
             attempt = status["attempts"][-1]
             attempt.update(ended_at=utc(), elapsed_seconds=now - child.started, exit_code=code,
                            result=end.get("status"), cleanup_needed=needed_cleanup)
-            if code == 0 and end.get("id") == name and end.get("status") == "COMPLETE" and not needed_cleanup:
+            intact_source = (child.job["family"] == "grid" or
+                             end.get("source_commit") == attempt["source_commit"])
+            if code == 0 and intact_source and self.verified_result(child.job, end) and not needed_cleanup:
                 state, reason = "COMPLETE", "worker_verified_artifacts"
-            elif (code == 0 and end.get("id") == name and end.get("status") == "PAUSED"
-                  and child.pause_reason and len(status["attempts"]) < 9 and not needed_cleanup):
+            elif (code == 0 and child.job["family"] == "grid"
+                  and self.grid_paused(name, child.out, end)
+                  and child.pause_reason and not needed_cleanup):
                 state, reason = "RETRY", child.pause_reason
             else:
                 with (child.out / "worker.log").open("rb") as stream:
@@ -425,31 +714,49 @@ class Queue:
                 oom = ("torch.OutOfMemoryError:" in log_end or
                        "torch.cuda.OutOfMemoryError:" in log_end or
                        failure.get("kind") in {"CUDA_OOM", "CUDA_OUT_OF_MEMORY"} or
-                       any(read(path, {}).get("kind") == "CUDA_OUT_OF_MEMORY"
+                       any(self.attempt_receipt(name, path).get("kind") == "CUDA_OUT_OF_MEMORY"
                            for path in child.out.glob("stages/*/failure.json")))
                 retryable = oom or failure.get("retryable") is True
                 count = status.get("ordinary_retries", 0)
-                has_progress = ((child.out / "updates.jsonl").exists() or
-                                any(child.out.glob("stages/train-*/updates.jsonl")))
-                safe_restart = (not has_progress or failure.get("resume_safe") is True or
-                                (child.out / "last.pt").is_file() or (child.out / "pipeline.json").is_file())
+                safe_restart, resume_from, has_progress = self.retry_point(child.job, attempt)
                 if retryable and count < 1 and safe_restart:
                     state, reason = "RETRY", "classified_transient_failure"
                     status["ordinary_retries"] = count + 1
+                    status["resume_from"] = resume_from
+                    attempt["retry_boundary"] = {"resume_from": resume_from,
+                                                 "failed_attempt_has_updates": has_progress}
                     device = self.devices[child.device]
                     device.cooldown = now + 90
                     if oom and child.job["family"] == "grid":
                         device.grid_mib += 512
                     elif oom:
-                        device.pu_extra_mib += 512
+                        device.llama_extra_mib += 512
                 else:
-                    state, reason = "FAILED", "timeout" if timed else "worker_or_artifact_failure"
+                    state = "FAILED"
+                    if timed:
+                        reason = "timeout"
+                    elif retryable and not safe_restart:
+                        reason = "no_verified_checkpoint_for_retry"
+                    else:
+                        reason = "worker_or_artifact_failure"
             status.update(state=state, reason=reason)
             if state == "RETRY" and reason == "classified_transient_failure":
-                status["retry_not_before"] = now + 90
+                status["retry_after_unix"] = time.time() + 90
+                if child.job["family"] == "llama":
+                    status["retry_gpu"] = child.device
             del self.children[name]
             self.event("worker_exit", id=name, state=state, reason=reason, **attempt)
             self.persist()
+
+    def attempt_receipt(self, name, path):
+        try:
+            receipt = read(path, {})
+            if not isinstance(receipt, dict):
+                raise ValueError("Attempt receipt must be a JSON object")
+            return receipt
+        except (ValueError, OSError) as error:
+            self.event("invalid_attempt_receipt", id=name, path=str(path), error=repr(error))
+            return {}
 
     def take_lease(self, gpu):
         device = self.devices[gpu]
@@ -469,18 +776,58 @@ class Queue:
         for framework in FRAMEWORKS:
             jobs = [job for job in self.jobs.values() if job["framework"] == framework]
             pending = [job for job in jobs if self.state["jobs"][job["id"]]["state"] in {"PENDING", "RETRY"}
-                       and self.state["jobs"][job["id"]].get("retry_not_before", 0) <= now]
+                       and self.retry_ready(self.state["jobs"][job["id"]], now)]
             if any(self.state["jobs"][job["id"]]["state"] != "COMPLETE" for job in jobs):
                 return pending[0] if pending else None
         return None
+
+    @staticmethod
+    def retry_ready(status, now):
+        return (status.get("retry_not_before", 0) <= now
+                and status.get("retry_after_unix", 0) <= time.time())
+
+    def select_llama(self, gpu, now):
+        statuses = self.state["jobs"]
+        llama_jobs = [job for job in self.jobs.values() if job["family"] == "llama"]
+        for job in llama_jobs:
+            status = statuses[job["id"]]
+            if (status["state"] == "RETRY" and status.get("retry_gpu") == gpu
+                    and "first_stage_started_unix" in status):
+                return job if self.retry_ready(status, now) else None
+        for job in llama_jobs:
+            status = statuses[job["id"]]
+            if ("first_stage_started_unix" in status
+                    or status["state"] in {"COMPLETE", "FAILED", "BLOCKED"}):
+                continue
+            if (status["state"] in {"PENDING", "RETRY"}
+                    and status.get("retry_gpu", gpu) == gpu and self.retry_ready(status, now)):
+                return job
+            # The previous method was claimed but has yet to start a real
+            # train process. Gate the next first launch on its launch receipt.
+            break
+        return None
+
+    def await_llama_retry(self, gpu):
+        return any(self.jobs[name]["family"] == "llama" and status["state"] == "RETRY"
+                   and status.get("retry_gpu") == gpu for name, status in self.state["jobs"].items())
+
+    def quiet(self, device, now):
+        return device.quiet_since is not None and now - device.quiet_since >= QUIET_SECONDS
+
+    def llama_phase_headroom(self, gpu):
+        other_load = any(child.phase_request and not self.devices[child.device].owned.get(child.job["id"])
+                         for child in self.children.values()
+                         if child.job["family"] == "llama" and child.device != gpu)
+        needed = LLAMA_LOAD_HOST_GIB + (LLAMA_LOAD_HOST_GIB - 16 if other_load else 0)
+        return self.host_available_bytes >= needed * GIB
 
     def admit(self, gpu, now, under_lease=False):
         device = self.devices[gpu]
         grid = self.on_gpu(gpu, "grid")
         probes = self.on_gpu(gpu, "preflight")
-        pu = self.jobs["llama-letter-instruments-a0-42-pu"]
-        pu_status = self.state["jobs"][pu["id"]]["state"]
         llama = self.on_gpu(gpu, "llama")
+        if len(grid) > 2 or len(llama) > 1:
+            raise RuntimeError(f"Duplicate claimed experiment slots for {gpu}")
         free = device.observed["free"]
         external = [*device.external, *device.external_groups.values()]
         external_ok = (gpu == GPU0 and self.shared_uid is not None and
@@ -507,56 +854,67 @@ class Queue:
             self.set_reason(gpu, "shared_gpu_memory_pressure")
             return
 
-        # No speculative new GRID claims during the short quiet interval or an
-        # actual PU phase drain. Other GPU keeps taking work from the global queue.
-        pu_clear = not external
-        if gpu == GPU0 and pu_status in {"PENDING", "RETRY"} and pu_clear:
-            if device.quiet_since is None or now - device.quiet_since < QUIET_SECONDS:
+        # Keep a slot available through the train/validation/evaluation pipeline,
+        # including GPU-free preparation and the gaps between child processes.
+        next_llama = self.select_llama(gpu, now) if not llama else None
+        if next_llama and not external:
+            if not self.quiet(device, now):
                 self.set_reason(gpu, "waiting_for_external_gpu_quiet_interval")
                 return
-            if usable < PU_START_MIB + device.pu_extra_mib:
-                if grid:
-                    self.pause(grid[-1], "reserve_gpu0_for_pu_start")
-                self.set_reason(gpu, "reserving_memory_for_pu_start")
+            if not self.llama_phase_headroom(gpu):
+                self.set_reason(gpu, "host_memory_wait_for_llama_load")
+                return
+            if usable < MIN_FREE_MIB["train"] + device.llama_extra_mib:
+                self.pause_one(grid, "reserve_gpu_for_llama_start")
+                self.set_reason(gpu, "reserving_memory_for_llama_start")
                 return
             if not under_lease:
                 self.admit_under_fresh_lease(gpu, now)
                 return
-            self.launch(pu, gpu, now)
-            self.set_reason(gpu, "pu_launched_for_phase_admission")
+            self.launch(next_llama, gpu, now)
+            self.set_reason(gpu, "llama_launched_for_phase_admission")
+            return
+        if not llama and not external and self.await_llama_retry(gpu):
+            self.set_reason(gpu, "llama_attempt_waiting_to_resume")
             return
 
         if llama:
             child = llama[0]
+            name = child.job["id"]
             request = read(child.out / "phase_request.json")
             ack = read(child.out / "phase_admit.json", {})
             if not request:
-                self.set_reason(gpu, "pu_preparation_or_phase_transition")
+                self.set_reason(gpu, "llama_preparation_or_phase_transition")
                 return
-            required = request["min_free_mib"] + device.pu_extra_mib
-            if not isinstance(required, int) or not 20000 <= required <= 24500:
-                raise ValueError("Invalid PU phase memory request")
+            phase = request.get("phase")
+            if (request.get("job_id") != name or phase not in MIN_FREE_MIB
+                    or request.get("min_free_mib") != MIN_FREE_MIB[phase]
+                    or not re.fullmatch(r"[0-9a-f]{32}", request.get("token", ""))):
+                raise ValueError(f"Invalid LLaMA phase memory request for {name}")
+            required = request["min_free_mib"] + device.llama_extra_mib
             if ack.get("token") != request["token"]:
-                if not pu_clear or device.quiet_since is None or now - device.quiet_since < QUIET_SECONDS:
-                    self.set_reason(gpu, "pu_phase_waiting_for_external_gpu_quiet")
+                if external or not self.quiet(device, now):
+                    self.set_reason(gpu, "llama_phase_waiting_for_external_gpu_quiet")
+                    return
+                if not self.llama_phase_headroom(gpu):
+                    self.set_reason(gpu, "host_memory_wait_for_llama_phase")
                     return
                 if usable < required:
-                    if grid:
-                        self.pause(grid[-1], "reserve_gpu0_for_pu_phase")
-                    self.set_reason(gpu, "reserving_memory_for_pu_phase")
+                    self.pause_one(grid, "reserve_gpu_for_llama_phase")
+                    self.set_reason(gpu, "reserving_memory_for_llama_phase")
                     return
                 if not under_lease:
                     self.admit_under_fresh_lease(gpu, now)
                     return
                 atomic(child.out / "phase_admit.json", {"token": request["token"], "at": utc(),
                                                        "gpu_uuid": gpu, "free_mib": free})
-                self.event("pu_phase_admit", id=pu["id"], gpu=gpu, request=request, free_mib=free)
+                self.event("llama_phase_admit", id=name, gpu=gpu, request=request, free_mib=free)
                 child.phase_request = request
                 child.phase_samples.clear()
-                self.set_reason(gpu, f"pu_phase_admitted_{request['phase']}")
+                self.set_reason(gpu, f"llama_phase_admitted_{phase}")
                 return
-            llama_used = device.owned.get(pu["id"], 0)
-            if request["phase"] in {"validation", "evaluation"}:
+            llama_used = device.owned.get(name, 0)
+            if phase in {"validation", "evaluation"}:
                 observed = self.bf16_reservation(child, request, llama_used, now)
                 if observed is not None:
                     required = observed
@@ -564,8 +922,8 @@ class Queue:
                         usable += FREE_MIB - LIVE_BF16_FREE_MIB
             usable -= max(0, required - llama_used)
             if usable < 0 and grid:
-                self.pause(grid[-1], "pu_live_memory_pressure")
-                self.set_reason(gpu, "pu_live_memory_pressure")
+                self.pause_one(grid, "llama_live_memory_pressure")
+                self.set_reason(gpu, "llama_live_memory_pressure")
                 return
         if len(grid) >= 2:
             self.set_reason(gpu, "two_grid_slots_active")
@@ -620,7 +978,7 @@ class Queue:
         # E's long BF16 evaluation used 22,306 MiB per process. Keep
         # that prior and separate margins for measured peaks and free memory.
         peak = max(22306, max(mib for _, mib in child.phase_samples))
-        return peak + 96 + self.devices[child.device].pu_extra_mib
+        return peak + 96 + self.devices[child.device].llama_extra_mib
 
     @staticmethod
     def observe_devices():
@@ -634,9 +992,10 @@ class Queue:
         host = host_counters(self.output)
         fs = os.statvfs(self.output)
         host["output_disk_free_inodes"] = fs.f_favail
-        host["memory_available_bytes"] = int(next(line.split()[1]
+        self.host_available_bytes = int(next(line.split()[1]
             for line in Path("/proc/meminfo").read_text().splitlines()
             if line.startswith("MemAvailable:"))) * 1024
+        host["memory_available_bytes"] = self.host_available_bytes
         self.resources_safe = (host["output_disk_free_bytes"] >= DISK_STOP_GIB * GIB and
                                host["output_disk_free_inodes"] >= 100000 and
                                host["memory_available_bytes"] >= 16 * GIB)
@@ -652,6 +1011,8 @@ class Queue:
             "at": utc(), "unix_seconds": time.time(), "host": host,
             "gpus": observation, "host_safe": self.resources_safe,
             "gpu0_known_external_group_leaders": list(self.devices[GPU0].external_groups.values()),
+            "known_external_group_leaders": {gpu: list(device.external_groups.values())
+                                             for gpu, device in self.devices.items()},
             "workers": {name: {"process": proc_usage(child), "gpu": child.device,
                                "progress": read(child.out / ("progress.json" if child.job["family"] == "grid"
                                                              else "status.json"), {}),
@@ -664,7 +1025,8 @@ class Queue:
     def tick(self, now):
         permit = read(self.output / "gpu0-grid-share.json")
         if permit and self.shared_uid is None:
-            if (permit.get("schema") != 1 or permit.get("job_id") != self.state["job_id"]
+            if (permit.get("schema") != 1 or permit.get("job_id") not in
+                    {self.state["job_id"], self.state.get("previous_job_id")}
                     or permit.get("gpu") != GPU0 or permit.get("scope") != "grid_only"
                     or permit.get("authorizing_operator_uid") != os.getuid()
                     or type(permit.get("external_uid")) is not int):
@@ -673,6 +1035,7 @@ class Queue:
             self.state["grid_share_gpu0_uid"] = self.shared_uid
             self.event("scoped_gpu0_grid_sharing_authorized", permit=permit)
         self.reap(now)
+        self.block_grid_after_failure()
         if self.sample(now):
             for gpu in DEVICES:
                 self.admit(gpu, now)
@@ -683,17 +1046,28 @@ class Queue:
         self.state["gpu_admission"] = {gpu: device.previous_reason for gpu, device in self.devices.items()}
         self.persist()
 
-    def terminal(self):
+    def block_grid_after_failure(self):
         statuses = self.state["jobs"]
+        barrier = "grid_preflight_failed" if self.state["grid_preflight"]["status"] == "FAILED" else None
+        for framework in FRAMEWORKS:
+            current = [statuses[job["id"]] for job in self.jobs.values() if job["framework"] == framework]
+            if barrier:
+                for status in current:
+                    if status["state"] in {"PENDING", "RETRY"}:
+                        status.update(state="BLOCKED", reason=barrier)
+            if all(status["state"] in {"COMPLETE", "FAILED", "BLOCKED"} for status in current):
+                if any(status["state"] != "COMPLETE" for status in current):
+                    barrier = barrier or f"required_grid_framework_{framework}_incomplete"
+            else:
+                break
+
+    def terminal(self):
         if self.children:
             return None
-        grid = [statuses[name]["state"] for name, job in self.jobs.items() if job["family"] == "grid"]
-        pu = statuses["llama-letter-instruments-a0-42-pu"]["state"]
-        if all(state == "COMPLETE" for state in grid) and pu == "COMPLETE":
+        states = {status["state"] for status in self.state["jobs"].values()}
+        if states == {"COMPLETE"}:
             return "COMPLETE"
-        ready = any(status["state"] == "RETRY" for status in statuses.values())
-        if (not ready and pu in {"COMPLETE", "FAILED"} and
-                (self.select_grid(time.monotonic()) is None or self.state["grid_preflight"]["status"] == "FAILED")):
+        if states <= {"COMPLETE", "FAILED", "BLOCKED"}:
             return "BLOCKED"
         return None
 
@@ -718,10 +1092,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--share-gpu0-uid", type=int)
+    parser.add_argument("--migrate-from")
+    parser.add_argument("--migration-receipt", type=Path)
+    parser.add_argument("--recover-from")
     args = parser.parse_args()
     job = os.environ["GRID_JOB_ID"]
     if not re.fullmatch(r"ipa-formal-[a-z0-9-]+", job) or not re.fullmatch(r"[0-9a-f]{40}", args.commit):
         parser.error("invalid release or runner job id")
+    if bool(args.migrate_from) != bool(args.migration_receipt):
+        parser.error("migration requires both original commit and a verified drain receipt")
+    if args.recover_from and (args.migrate_from or args.recover_from == job
+                              or not re.fullmatch(r"ipa-formal-[a-z0-9-]+", args.recover_from)):
+        parser.error("recovery requires a distinct predecessor runner job from the same expanded queue")
     plan = read(HERE / "formal_matrix.json")
     if plan != build():
         raise RuntimeError("Frozen matrix does not match audited historical receipts")
@@ -732,12 +1114,24 @@ def main():
     # The directory claim and the runner request prevent duplicate launches,
     # including launches from another job ID for the same fixed campaign.
     output = root / "ipa-72-grid-1-pu-20261210"
-    output.mkdir(mode=0o700, exist_ok=False)
-    (Path(os.environ["GRID_JOB_DIR"]) / "output" / "ipa-formal").symlink_to(output, target_is_directory=True)
-    queue = Queue(plan, output, args.commit, POLL_SECONDS, args.share_gpu0_uid, require_gpu_regression=True)
-    for sig in (signal.SIGTERM, signal.SIGINT):
-        signal.signal(sig, lambda signum, frame: setattr(queue, "stop_signal", signum))
-    raise SystemExit(queue.run())
+    job_directory = Path(os.environ["GRID_JOB_DIR"])
+    recover = job_directory.parent / args.recover_from if args.recover_from else None
+    if args.migrate_from:
+        inherit = read(args.migration_receipt)
+        if inherit is None or args.migrate_from != inherit.get("original_commit"):
+            raise ValueError("Verified drain receipt does not match the requested original release")
+    else:
+        inherit = None
+        if recover is None:
+            output.mkdir(mode=0o700, exist_ok=False)
+    with (output / ".campaign.lock").open("a+b") as claim:
+        fcntl.flock(claim, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        (job_directory / "output" / "ipa-formal").symlink_to(output, target_is_directory=True)
+        queue = Queue(plan, output, args.commit, POLL_SECONDS, args.share_gpu0_uid,
+                      require_gpu_regression=True, inherit=inherit, recover=recover)
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, lambda signum, frame: setattr(queue, "stop_signal", signum))
+        raise SystemExit(queue.run())
 
 
 if __name__ == "__main__":

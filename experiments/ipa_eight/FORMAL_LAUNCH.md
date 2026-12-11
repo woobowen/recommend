@@ -1,4 +1,25 @@
-# IPA 第一轮正式运行
+# IPA 正式运行
+
+## 八方法正式扩展
+
+2026-12-11 的授权将现行正式矩阵扩为 72 个 GRID 和 8 个 LETTER Instruments LLaMA-7B A0。GRID 保持原三框架、三域、seed 42、原 B0 和完整阶段门槛。LLaMA 在两张 RTX 4090 的可用槽位按 PU、QU、Beam-QU、Beam-PU、PF、QF、PLU、QLU 全局首次派发。PU 属于原有 73 格，每个新方法独立从 A0 step 8240 初始化。
+
+[正式机器矩阵](formal_matrix.json)共 46,272 次训练更新、703,488 个训练窗口、7,157,760 个最终训练候选。新增七格共 2,688 次更新、42 次固定验证、35 个完整测试条件。新工作沿用正式 PU 实际部署的训练与评价配置，包括 Int8 训练、独立 BF16 原生评价、每 64 步验证 512 人、Hit@5 同分取早和 best 的五条件原生 beam-20。有效 LLaMA 配置的梯度裁剪阈值是 1.0。下方历史表的 0.2 对应目标函数 epsilon。训练路由从每格的方法标识读取候选方式和奖励。
+
+新 runner 是 `ipa-formal-eight-20261211-01`。同一实验目录、原 job、旧 attempt 和服务器 canonical UUID 锁均可追溯。原协调器在 LLaMA 接近阶段边界时冻结领取。交接进程等到原 LLaMA 完成该阶段并进入新的未获准入关口，再让 GRID 在正常更新或评价边界保存。原 runner 核实进程组清空后，新协调器读取原 73 格并保存原矩阵、队列和切换回执。PU 和 GRID 从原固定源码恢复，新增七种 LLaMA 使用本轮固定快照。
+
+每卡最多一个完整生命周期的 LLaMA 和两个 GRID。训练、验证、五条件评价和子进程收尾均占用同一 LLaMA 槽。阶段准入使用实测显存预算与主机内存余量。需要暂退时，GRID 在可恢复边界退出，资源允许即补位。技术回执通过或失败终态已安全收尾后，服务器自动派发下一项。
+
+查询用本轮证据页的完整执行 commit。
+
+```bash
+python3 -B -m experiments.ipa_eight.formal_server query <execution-commit> ipa-formal-eight-20261211-01
+python3 -B -m experiments.ipa_eight.formal_server observe <execution-commit> ipa-formal-eight-20261211-01 --active-only
+```
+
+前一续行 runner 的状态必须证实退出且进程组已清空。已建立 80 格队列时用 `recover <execution-commit> <new-runner-id> <previous-runner-id>`。仍处于原 73 格交接时用 `resume-handoff <execution-commit> <new-runner-id> <previous-runner-id>`。两者保留前一请求与原始终态。
+
+## 第一轮正式运行（历史）
 
 本轮延续八种 IPA 方法的预跑和单卡 benchmark。以 2026-12-10 的用户批准任务为准，正式运行 72 个 GRID 和 1 个 PU-LLaMA，全部 seed 42。历史矩阵和预跑原件保留在原位置。
 
@@ -9,7 +30,7 @@
 | GRID ED、token-causal ED、decoder-only | 每个数据集和框架各自原始 B0，共九个单元。八方法分别重新初始化 | Adam FP32，600 updates，16 × 10，candidate chunk 10，9,600 个 Normal 窗口，LR 5e-5，warmup 30，NTP 0.025，KL 0.04，clip 0.2 | 100 至 600 步，每 100 步使用冻结的 512 个本域 Normal 记录。最大 Recall@5，同分取最早 | 原生 beam 10。best 和 step 600 各完成 Normal/S2/S3a/S3b/S4。权重相同时复用一次测试 |
 | LETTER Instruments PU-LLaMA | 原始 LLaMA-7B A0 best step 8240，绑定 LETTER 作者数据与 SID | AdamW，384 updates，4 × 20，candidate chunk 5，1,536 个 Normal 窗口，LR 1e-5，warmup 24，NTP 0.1，KL 0.04，clip 0.2。六段各 64 步 | 每段结束进程退出并释放训练模型。独立 BF16 进程在冻结的 512 个 Normal 用户上验证。最大 Hit@5，同分取最早 | BF16 原生 beam 20、LETTER V2 置换与碰撞评价。best 完整五条件，step 384 作为训练终点保留 |
 
-[机器矩阵](formal_matrix.json)从旧矩阵的 VERIFIED_PREPROBE 记录逐格构建，登记 43,584 次更新、692,736 个窗口、6,942,720 条最终训练候选。GRID 在每个框架内按 PU、QU、Beam-QU、Beam-PU、PF、QF、PLU、QLU 派发，每个方法依次领取 Beauty、Instruments、Toys。完整技术验收后自动切换框架。矩阵只有一条 LLaMA 实验。
+[第一轮机器矩阵](https://github.com/woobowen/recommend/blob/e73fd021ef48fcf033692c18a43312c65c304713/experiments/ipa_eight/formal_matrix.json)从旧矩阵的 VERIFIED_PREPROBE 记录逐格构建，登记 43,584 次更新、692,736 个窗口、6,942,720 条最终训练候选。GRID 在每个框架内按 PU、QU、Beam-QU、Beam-PU、PF、QF、PLU、QLU 派发，每个方法依次领取 Beauty、Instruments、Toys。完整技术验收后自动切换框架。矩阵只有一条 LLaMA 实验。
 
 正式入口复用 E 的优化器、学习率、checkpoint 和原生评价基础设施，以及 IPA 已审核的候选、奖励与系数路径。GRID 冻结三套验证轴与完整训练排程，独立记录 native test 分母、逐用户预测和聚合。PU 继承 E 正式配置覆盖、LETTER 原生提示词和验证／测试 Target 偏移。一条 formal 更新记录真实的 ratio/replay、KL、NTP、梯度、候选有效率、重复、奖励分布和非零系数，首步记录参数变化和 reference 或冻结检查。奖励、模型和 evaluation 细节见正式入口及其调用链。
 
