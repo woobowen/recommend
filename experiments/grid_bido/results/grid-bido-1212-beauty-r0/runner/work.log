@@ -1,0 +1,111 @@
+WARNING:tensorflow:From /data/bwwu/grid-bido-20261212/releases/30146a36d137314e1391a1fa7ffea67d2bb1fdc3/experiments/experiment_e/grid_route.py:98: tf_record_iterator (from tensorflow.python.lib.io.tf_record) is deprecated and will be removed in a future version.
+Instructions for updating:
+Use eager execution and: 
+`tf.data.TFRecordDataset(path)`
+Seed set to 42
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+HPU available: False, using: 0 HPUs
+beauty {'architecture': 'grid-bidirectional-history-do-v1', 'dataset': 'beauty', 'purpose': 'engineering-only', 'sid_sha256': 'd41adcfb22a9a47d5e0424c068f4c74f33cc9fdbaf5db08540fbfa0e3d720e18'} 57650f2445fdd0afb2126b7465f8e7d7fb09403d208984aa4d9d4bfec362c734
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae]
+WARNING:root:num_workers is set to 0, persistent_workers will be set to False as persistent workers require num_workers > 0
+/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:425: The 'train_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=79` in the `DataLoader` to improve performance.
+WARNING:root:num_workers is set to 0, persistent_workers will be set to False as persistent workers require num_workers > 0
+/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:425: The 'val_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=79` in the `DataLoader` to improve performance.
+update 1 23.40758788585663 3.0410832120105624 2394267648
+update 10 17.280447721481323 1.786749443039298 4488253440
+update 20 16.293789386749268 1.8404226172715425 4489880576
+update 30 16.361022293567657 1.825133734382689 4514580992
+update 40 16.670162558555603 1.761681780219078 4447847424
+update 50 16.13502138853073 1.698995478451252 4302891520
+update 60 16.230665683746338 1.9353603571653366 4485961216
+update 70 16.21454018354416 2.1220011077821255 4414506496
+update 80 16.34912472963333 2.0248449966311455 4487728128
+update 90 16.075646817684174 2.1817521704360843 4510865408
+update 100 16.4826158285141 1.9690884985029697 4512852992
+Metric val/recall@5 improved. New best score: 0.000
+Epoch 0, global step 100: 'val/recall@5' reached 0.00000 (best 0.00000), saving model to '/data/bwwu/grid-bido-20261212/outputs/grid-bido-1212-beauty-r0/checkpoints/checkpoint_epoch=000_step=000100.ckpt' as top 1
+{'phase': 'val-100', 'step': 100, 'rows': 2048, 'batches': 256, 'seconds': 29.181312485598028, 'metrics': {'val/loss': 15.954280853271484, 'val/ndcg@5': 0.0, 'val/ndcg@10': 0.0, 'val/recall@5': 0.0, 'val/recall@10': 0.0}, 'allocated': 434508288, 'reserved': 10403971072}
+`Trainer.fit` stopped: `max_steps=100` reached.
+Seed set to 2026
+Restoring states from the checkpoint path at /data/bwwu/grid-bido-20261212/outputs/grid-bido-1212-beauty-r0/checkpoints/checkpoint_epoch=000_step=000100.ckpt
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae]
+Loaded model weights from the checkpoint at /data/bwwu/grid-bido-20261212/outputs/grid-bido-1212-beauty-r0/checkpoints/checkpoint_epoch=000_step=000100.ckpt
+WARNING:root:num_workers is set to 0, persistent_workers will be set to False as persistent workers require num_workers > 0
+/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:425: The 'test_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=79` in the `DataLoader` to improve performance.
+{'phase': 'Normal', 'step': 100, 'rows': 1024, 'batches': 128, 'seconds': 13.87783607840538, 'metrics': {'test/loss': 15.988012313842773, 'test/ndcg@5': 0.0, 'test/ndcg@10': 0.0, 'test/recall@5': 0.0, 'test/recall@10': 0.0}, 'allocated': 450341888, 'reserved': 666894336}
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Test metric        ┃       DataLoader 0        ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│         test/loss         │    15.988012313842773     │
+│       test/ndcg@10        │            0.0            │
+│        test/ndcg@5        │            0.0            │
+│      test/recall@10       │            0.0            │
+│       test/recall@5       │            0.0            │
+└───────────────────────────┴───────────────────────────┘
+Seed set to 2026
+Restoring states from the checkpoint path at /data/bwwu/grid-bido-20261212/outputs/grid-bido-1212-beauty-r0/checkpoints/checkpoint_epoch=000_step=000100.ckpt
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae]
+Loaded model weights from the checkpoint at /data/bwwu/grid-bido-20261212/outputs/grid-bido-1212-beauty-r0/checkpoints/checkpoint_epoch=000_step=000100.ckpt
+WARNING:root:num_workers is set to 0, persistent_workers will be set to False as persistent workers require num_workers > 0
+/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:425: The 'test_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=79` in the `DataLoader` to improve performance.
+{'phase': 'S2', 'step': 100, 'rows': 1024, 'batches': 128, 'seconds': 15.535713633522391, 'metrics': {'test/loss': 15.987974166870117, 'test/ndcg@5': 0.0, 'test/ndcg@10': 0.0, 'test/recall@5': 0.0, 'test/recall@10': 0.0}, 'allocated': 450341888, 'reserved': 666894336}
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Test metric        ┃       DataLoader 0        ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│         test/loss         │    15.987974166870117     │
+│       test/ndcg@10        │            0.0            │
+│        test/ndcg@5        │            0.0            │
+│      test/recall@10       │            0.0            │
+│       test/recall@5       │            0.0            │
+└───────────────────────────┴───────────────────────────┘
+Seed set to 2026
+Restoring states from the checkpoint path at /data/bwwu/grid-bido-20261212/outputs/grid-bido-1212-beauty-r0/checkpoints/checkpoint_epoch=000_step=000100.ckpt
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae]
+Loaded model weights from the checkpoint at /data/bwwu/grid-bido-20261212/outputs/grid-bido-1212-beauty-r0/checkpoints/checkpoint_epoch=000_step=000100.ckpt
+WARNING:root:num_workers is set to 0, persistent_workers will be set to False as persistent workers require num_workers > 0
+/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:425: The 'test_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=79` in the `DataLoader` to improve performance.
+{'phase': 'S3a', 'step': 100, 'rows': 1024, 'batches': 128, 'seconds': 13.792170240543783, 'metrics': {'test/loss': 15.987921714782715, 'test/ndcg@5': 0.0, 'test/ndcg@10': 0.0, 'test/recall@5': 0.0, 'test/recall@10': 0.0}, 'allocated': 450341888, 'reserved': 666894336}
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Test metric        ┃       DataLoader 0        ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│         test/loss         │    15.987921714782715     │
+│       test/ndcg@10        │            0.0            │
+│        test/ndcg@5        │            0.0            │
+│      test/recall@10       │            0.0            │
+│       test/recall@5       │            0.0            │
+└───────────────────────────┴───────────────────────────┘
+Seed set to 2026
+Restoring states from the checkpoint path at /data/bwwu/grid-bido-20261212/outputs/grid-bido-1212-beauty-r0/checkpoints/checkpoint_epoch=000_step=000100.ckpt
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae]
+Loaded model weights from the checkpoint at /data/bwwu/grid-bido-20261212/outputs/grid-bido-1212-beauty-r0/checkpoints/checkpoint_epoch=000_step=000100.ckpt
+WARNING:root:num_workers is set to 0, persistent_workers will be set to False as persistent workers require num_workers > 0
+/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:425: The 'test_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=79` in the `DataLoader` to improve performance.
+{'phase': 'S3b', 'step': 100, 'rows': 1024, 'batches': 128, 'seconds': 13.75029896851629, 'metrics': {'test/loss': 15.98804759979248, 'test/ndcg@5': 0.0, 'test/ndcg@10': 0.0, 'test/recall@5': 0.0, 'test/recall@10': 0.0}, 'allocated': 450341888, 'reserved': 666894336}
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Test metric        ┃       DataLoader 0        ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│         test/loss         │     15.98804759979248     │
+│       test/ndcg@10        │            0.0            │
+│        test/ndcg@5        │            0.0            │
+│      test/recall@10       │            0.0            │
+│       test/recall@5       │            0.0            │
+└───────────────────────────┴───────────────────────────┘
+Seed set to 2026
+Restoring states from the checkpoint path at /data/bwwu/grid-bido-20261212/outputs/grid-bido-1212-beauty-r0/checkpoints/checkpoint_epoch=000_step=000100.ckpt
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [GPU-dfff0e95-1db6-e2f4-3431-55bb852fa0ae]
+Loaded model weights from the checkpoint at /data/bwwu/grid-bido-20261212/outputs/grid-bido-1212-beauty-r0/checkpoints/checkpoint_epoch=000_step=000100.ckpt
+WARNING:root:num_workers is set to 0, persistent_workers will be set to False as persistent workers require num_workers > 0
+/data/bwwu/envs/grid-20261009-e61baf3/lib/python3.10/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:425: The 'test_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=79` in the `DataLoader` to improve performance.
+{'phase': 'S4', 'step': 100, 'rows': 1024, 'batches': 128, 'seconds': 13.791787420399487, 'metrics': {'test/loss': 15.987813949584961, 'test/ndcg@5': 0.0, 'test/ndcg@10': 0.0, 'test/recall@5': 0.0, 'test/recall@10': 0.0}, 'allocated': 450341888, 'reserved': 666894336}
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Test metric        ┃       DataLoader 0        ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│         test/loss         │    15.987813949584961     │
+│       test/ndcg@10        │            0.0            │
+│        test/ndcg@5        │            0.0            │
+│      test/recall@10       │            0.0            │
+│       test/recall@5       │            0.0            │
+└───────────────────────────┴───────────────────────────┘
+Seed set to 42
+finished beauty 321.72223830223083
