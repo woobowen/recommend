@@ -1,0 +1,61 @@
+--- a/verify_qf.py
++++ b/verify_qf.py
+@@ -268,6 +268,8 @@
+         apps = list(csv.reader(snap["gpu_apps"].splitlines()[1:], skipinitialspace=True))
+         require(len(cards) == 2 and cards[0][1] == gpu and
+                 all("RTX 4090" in c[2] for c in cards), "devices")
++        on_card = {int(pid):int(mib.split()[0]) for pid,device,mib in apps if device == gpu}
++        other_pids = {pid:mib for pid,mib in on_card.items() if pid != run["worker"]}
+         if runner["status"] == "RUNNING":
+             require(runner["supervisor_alive"] and runner["worker_alive"] and runner["workgroup_live"]
+                     and runner["exit_code"] is None, "live runner", path)
+@@ -282,8 +284,11 @@
+                         and proc["fds"][1].endswith(".log"), "detached process", path, pid)
+                 if pid != run["supervisor"]:
+                     require(any(x.endswith(gpu+".lock") for x in proc["locks"]), "lease", path)
+-            require([int(pid) for pid,device,_ in apps if device == gpu] == [run["worker"]],
+-                    "unexpected GPU0 process", path)
++            # The canonical lease coordinates participating jobs. Physical co-use
++            # must still be reported independently from task health and progress.
++            require(on_card.get(run["worker"],0) > 0, "QF worker absent from GPU0", path)
++            require(not (set(other_pids) & {m["pid"] for m in members}),
++                    "unexpected process from QF workgroup on GPU0", path)
+         else:
+             require(runner["status"] == "SUCCEEDED" and runner["exit_code"] == 0
+                     and runner["cleanup_verified"] and not runner["workgroup_live"],
+@@ -298,11 +303,18 @@
+                             phase=progress["phase"], selection=progress.get("selection"),
+                             condition=progress.get("condition"), finished_receipts=len(snap["conditions"]),
+                             predictions_bytes=output_bytes, loss=update["total_loss"],
++                            worker_MiB=on_card.get(run["worker"]), other_gpu0_MiB=other_pids,
++                            free_MiB=[int(c[5].split()[0]) for c in cards],
+                             memory_MiB=[int(c[4].split()[0]) for c in cards],
+                             utilization_pct=[int(c[6].split()[0]) for c in cards]))
+     require(history, "no monitor records")
++    shared = [sample for sample in history if sample["other_gpu0_MiB"]]
++    growth = [b["predictions_bytes"] - a["predictions_bytes"] for a,b in zip(history,history[1:])
++              if a["other_gpu0_MiB"] and b["other_gpu0_MiB"]]
+     return dict(snapshots=history, elapsed_seconds=previous, largest_gap_seconds=max_gap,
+-                observed_30min=previous >= 1800)
++                observed_30min=previous >= 1800, physical_isolation_observed=not shared,
++                shared_samples=len(shared), prediction_growth_between_shared_samples_B=growth,
++                first_shared_at=shared[0]["utc"] if shared else None)
+ 
+ 
+ def verify(evidence, sid_file):
+@@ -418,10 +430,15 @@
+     parser.add_argument("sid", type=Path)
+     parser.add_argument("--require-complete", action="store_true")
+     parser.add_argument("--require-30min", action="store_true")
++    parser.add_argument("--require-physical-isolation", action="store_true",
++                        help="Additional diagnostic, independent of the requested health check.")
+     args = parser.parse_args()
+     report = verify(args.evidence,args.sid)
+     if args.require_30min:
+         require(report["monitor"]["observed_30min"], "monitoring incomplete")
++    if args.require_physical_isolation:
++        require(report["monitor"]["physical_isolation_observed"], "unexpected GPU0 process",
++                report["monitor"]["first_shared_at"])
+     if args.require_complete:
+         require(report["terminal_result_verified"], "formal result still pending")
+     print(json.dumps(report, indent=2, allow_nan=False))

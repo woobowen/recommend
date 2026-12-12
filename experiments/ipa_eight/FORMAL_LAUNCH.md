@@ -1,5 +1,9 @@
 # IPA 正式运行
 
+## Instruments Causal DO QF 单元恢复（2026-12-12）
+
+[恢复、观察与正式结果](formal_evidence/qf-recovery-20261212/README.md)记录独立 attempt-002，承接下方旧矩阵的失败单元。该次恢复沿用 seed 42、B0 step 5300 和原选模协议，不改写历史队列。
+
 ## 当前执行范围
 
 本轮继续 72 个 GRID 和 PU／QU 两项 LLaMA，共 74 格。其余六项 LLaMA 由用户暂缓，原 80 格矩阵和下文历史说明保留。[现行范围、生产控制与读回](formal_evidence/scope-20261211/README.md)提供当前 runner、验证和接续入口。
