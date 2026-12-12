@@ -208,7 +208,11 @@ def evaluation(route, config, job, out, params, options, attempts):
     for name, selected in options.items():
         checkpoint = Path(selected["checkpoint"])
         state = torch.load(checkpoint, map_location="cpu", weights_only=False)
-        if state["config"] != config or state["step"] != selected["step"]:
+        expected_config = config
+        if job.get("qf_reconstruction") and selected["step"] < 555:
+            from .qf_recovery import verified_parent
+            expected_config = verified_parent(config, checkpoint, selected["step"])
+        if state["config"] != expected_config or state["step"] != selected["step"]:
             raise ValueError("selected GRID checkpoint belongs to another step or configuration")
         restore_parameters(route, params, state, config)
         del state
@@ -290,13 +294,28 @@ def run(job, config, out):
     previous = job.get("resume_from")
     if previous:
         checkpoint = Path(previous).resolve() / "last.pt"
+        resume_config = config
+        if job.get("qf_reconstruction"):
+            from .qf_recovery import verified_parent
+            checkpoint = Path(previous) / "reconstructed-554.pt"
+            resume_config = verified_parent(config, checkpoint, 554)
         if checkpoint.is_file():
             record_progress(out, job, "restoring", 0)
             metadata = torch.load(checkpoint, map_location="cpu", weights_only=False)
             resume_step = metadata["step"]
             del metadata
-            completed, state = restore(checkpoint, route, params, optimizer, generator, config,
-                                       continuation(resume_step), audit=True)
+            cursor = continuation(resume_step)
+            cursor["source_commit"] = resume_config["source_commit"]
+            completed, state = restore(checkpoint, route, params, optimizer, generator, resume_config,
+                                       cursor, audit=True)
+            if job.get("qf_reconstruction"):
+                if completed != 554:
+                    raise ValueError("Expected verified state immediately before update 555")
+                json_file(out / "recovery-audit.json", {
+                    "parent": file_record(checkpoint), "parent_commit": resume_config["source_commit"],
+                    "execution_commit": config["source_commit"], "cursor": cursor, "restore_audit": True,
+                    "parameter_tensors": len(params), "optimizer_states": len(optimizer.state),
+                })
             expected_validations = list(range(config["validate_every"], completed + 1, config["validate_every"]))
             if [record["step"] for record in state["validations"]] != expected_validations:
                 raise ValueError("GRID resume validation history does not match the saved cursor")
@@ -307,6 +326,8 @@ def run(job, config, out):
                 raise ValueError("GRID resume state has wrong validation winner")
             save(out / "last.pt", route, params, optimizer, generator, completed, config, state,
                  continuation(completed))
+        elif job.get("qf_reconstruction"):
+            raise FileNotFoundError(checkpoint)
         history = Path(previous) / "resume.json"
         attempts = [str(Path(previous).resolve()), *(read_json(history)["prior_attempts"] if history.is_file() else [])]
         json_file(out / "resume.json", {"previous": previous, "prior_attempts": attempts,

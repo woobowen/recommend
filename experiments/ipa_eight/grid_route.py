@@ -188,6 +188,15 @@ class Route(e_grid.Route):
         return self._active.output_heads if self.is_decoder_only else self._active.decoder.decoder_mlp
 
     def action_logits(self, row, ids):
+        if (self.config.get("id") == "grid-instruments-decoder-42-qf"
+                and self.is_decoder_only and self.config["method"] == "QF"
+                and self.config["mode"] == "ipa-grid-formal"):
+            # Score the fixed actions with the same causal lengths as sample().
+            # Recompute all 256 logits, independently for current and B0, without drawing.
+            if ids.shape != (self.config["group"], 4):
+                raise ValueError("Instruments QF replay requires the full candidate group")
+            next_logits = self.rollout_step(row)
+            return tuple(next_logits(ids[:, :i]) for i in range(4))
         states = self._decode(self._encode(row), ids[:, :3], ids.shape[0])
         return tuple(head(states[:, i]) for i, head in enumerate(self._heads()[:states.shape[1]]))
 

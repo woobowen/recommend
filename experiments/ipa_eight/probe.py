@@ -162,6 +162,14 @@ def train_update(route, rows, indexes, optimizer, params, generator, config, sta
                     row_actor += float(actor.detach())
                     row_kl += float(kl.detach())
                     row_delta = max(row_delta, float((ratio - 1).abs().max()))
+                    if (config.get("id") == "grid-instruments-decoder-42-qf"
+                            and stages.update == 555 and row_index == 124774):
+                        json_file(out / "replay-555.json", {
+                            "step": stages.update, "row": row_index, "slot": slot,
+                            "candidates": candidate_ids, "old_logp": old.tolist(),
+                            "ratio": ratio.tolist(), "max_delta": row_delta,
+                            "rewards": rewards.tolist(), "coefficients": coefficients.tolist(),
+                        })
                     if row_delta > config["replay_ratio_tolerance"]:
                         raise ValueError(f"old/current candidate replay differs by {row_delta} at row {row_index}")
                     offset = end
