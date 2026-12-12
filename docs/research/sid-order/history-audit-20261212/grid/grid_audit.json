@@ -1,0 +1,4843 @@
+{
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "machine": "x86_64",
+  "yaml": "6.0.1",
+  "inputs": {
+    "do": "86642e8f976b09d695827e0092b3229390232593",
+    "ed": "a614d9f13871a90c7f4629bf1bf1f7cecfecdee2",
+    "main": "3632b0524ebf6ac09b87b53945025bf4334aaff1"
+  },
+  "round_0_note": "Exploratory discovery included test-only prior_suffix CSV and encountered KeyError val/recall@5. Explicitly select training jobs below; supplement jobs are checked separately.",
+  "runs": {
+    "beauty-ED-42": {
+      "run": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_42",
+      "config": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_42/.hydra/config.yaml",
+      "config_sha": "bd3f25888cc7a290e0a92598a5d17c8c9a2017144bc7797b12394eae68fc0b0e",
+      "hparams_sha": "91dd919cfc03e2d3fd9e8c78cfdf21034013b3d6a9afd9ebd531ebd292c9ed0f",
+      "manifest_path": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_42/source_manifest.json",
+      "manifest_sha": "5b43f4a88e1fe2c0baa0ad1dc11fc8824eee000dc0791f78de94f38a571e8af1",
+      "source_check": {
+        "root": "ed/5seed Results/delivery/source_snapshots/34057c896494feb596c98236916014c02438298d34b91b06727f9c2b7c0beaca",
+        "entries": 87,
+        "exact": 87,
+        "exceptions": {}
+      },
+      "seed": 42,
+      "model": "codex.plan_v1_1.protocol.ShuffleModel",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "bab56336b6b8e6c4d99981a320d0d0aac8d34992a0be0abac91790b202477e9d",
+        "validation_rows": 75,
+        "first_max_step": 6500,
+        "best_value": 0.060680586844682693,
+        "ties": [
+          6500
+        ],
+        "saved_step": 6500,
+        "final_step": 7500,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1664000
+      },
+      "batch_size_samples": {
+        "count": 2059,
+        "min": 70,
+        "max": 128,
+        "first": 82
+      },
+      "val_event_count": 75,
+      "val_csv_equals_events": true
+    },
+    "beauty-ED-43": {
+      "run": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_43",
+      "config": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_43/.hydra/config.yaml",
+      "config_sha": "2b8031b06b865a5a017bad4ddfde4bb96fb8fb239de1165d071c3bb21cdeaba7",
+      "hparams_sha": "cb1aedf0db94ca4f149dc324993979fe4844ab5554f8208fe657929b5a603a8d",
+      "manifest_path": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_43/source_manifest.json",
+      "manifest_sha": "6de8a026b6a605a112458eced2e4324cbc0ed80bb5f2384dc6fbc0d3d0367476",
+      "source_check": {
+        "root": "ed/5seed Results/delivery/source_snapshots/692a04c933b4fba75919fd8f3b6b9c5e4c367c71feeec6aa84abc163a2ac7cc2",
+        "entries": 90,
+        "exact": 90,
+        "exceptions": {}
+      },
+      "seed": 43,
+      "model": "codex.plan_v1_1.protocol.ShuffleModel",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "11e8123445b9e6e115c9bec10d0a84d141616bb808518e3c3766780ccbcdbb64",
+        "validation_rows": 86,
+        "first_max_step": 7600,
+        "best_value": 0.059204936027526855,
+        "ties": [
+          7600
+        ],
+        "saved_step": 7600,
+        "final_step": 8600,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1945600
+      },
+      "batch_size_samples": {
+        "count": 2310,
+        "min": 57,
+        "max": 128,
+        "first": 101
+      },
+      "val_event_count": 86,
+      "val_csv_equals_events": true
+    },
+    "beauty-ED-44": {
+      "run": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_44",
+      "config": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_44/.hydra/config.yaml",
+      "config_sha": "f2223d92a3e6a265a28860fa695aaecb1f5ed61e109cf5ae44446bface8ed29a",
+      "hparams_sha": "e2ede28e1f70944faea4e81a3d8375c2320960a316d4f9c1381ae28ccb528fb0",
+      "manifest_path": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_44/source_manifest.json",
+      "manifest_sha": "a7d62098d19861688d1ccd7c0f5442cdd8810b82575be06f96ae5a599a501481",
+      "source_check": {
+        "root": "ed/5seed Results/delivery/source_snapshots/7a3f406c1c4af947405ecb4f4dd0d341f9d00f6a73a7ef80eea79b7be1781c79",
+        "entries": 91,
+        "exact": 91,
+        "exceptions": {}
+      },
+      "seed": 44,
+      "model": "codex.plan_v1_1.protocol.ShuffleModel",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "45c602601b1059b74f296379be2a8aaa54ac4b1ede70c3d7e93c55360b1b8763",
+        "validation_rows": 101,
+        "first_max_step": 9100,
+        "best_value": 0.06014398857951164,
+        "ties": [
+          9100
+        ],
+        "saved_step": 9100,
+        "final_step": 10100,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 2329600
+      },
+      "batch_size_samples": {
+        "count": 2720,
+        "min": 60,
+        "max": 128,
+        "first": 89
+      },
+      "val_event_count": 101,
+      "val_csv_equals_events": true
+    },
+    "beauty-ED-45": {
+      "run": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_45",
+      "config": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_45/.hydra/config.yaml",
+      "config_sha": "e3f73dba283b1a17d61dd01ee3aa6d364b9fbe90d7cd031d62a46355cf73c69d",
+      "hparams_sha": "da59d9034346dac54b6b3592c8c078055c920563c5aa9d512ea4e5d2e0ca2ea0",
+      "manifest_path": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_45/source_manifest.json",
+      "manifest_sha": "81b4a39fdd146924f888c8a0cd0fa2196ab7f67a0422468cce923443461b4607",
+      "source_check": {
+        "root": "ed/5seed Results/delivery/source_snapshots/2b6ed86a8ebb1ad5b77c9f2ecd94677a8aaa08553addbc2a460779c56ea16eb9",
+        "entries": 92,
+        "exact": 92,
+        "exceptions": {}
+      },
+      "seed": 45,
+      "model": "codex.plan_v1_1.protocol.ShuffleModel",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "e7f70c5959bb0d14775e1597659c83f605ccfa003d5b54372e97f4691d9662e9",
+        "validation_rows": 69,
+        "first_max_step": 5900,
+        "best_value": 0.06059115380048752,
+        "ties": [
+          5900
+        ],
+        "saved_step": 5900,
+        "final_step": 6900,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1510400
+      },
+      "batch_size_samples": {
+        "count": 2255,
+        "min": 74,
+        "max": 128,
+        "first": 100
+      },
+      "val_event_count": 69,
+      "val_csv_equals_events": true
+    },
+    "beauty-ED-46": {
+      "run": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_46",
+      "config": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_46/.hydra/config.yaml",
+      "config_sha": "8a0c9bc78f1e79f31f9b5c3962c0708bf539af0f81e007db20ddab8d44553822",
+      "hparams_sha": "c9cb5f346ac47a6750cc05a7205d52140d1c7467ae7e4831565af4ee2e1adf47",
+      "manifest_path": "ed/5seed Results/delivery/runtime_records/beauty/shuffle/seed_46/source_manifest.json",
+      "manifest_sha": "81b4a39fdd146924f888c8a0cd0fa2196ab7f67a0422468cce923443461b4607",
+      "source_check": {
+        "root": "ed/5seed Results/delivery/source_snapshots/2b6ed86a8ebb1ad5b77c9f2ecd94677a8aaa08553addbc2a460779c56ea16eb9",
+        "entries": 92,
+        "exact": 92,
+        "exceptions": {}
+      },
+      "seed": 46,
+      "model": "codex.plan_v1_1.protocol.ShuffleModel",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "5ddd3f83775dd29f47660faa93d82d4721db5b5b36681711566f4d53fd5b30db",
+        "validation_rows": 86,
+        "first_max_step": 7600,
+        "best_value": 0.06018870323896408,
+        "ties": [
+          7600
+        ],
+        "saved_step": 7600,
+        "final_step": 8600,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1945600
+      },
+      "batch_size_samples": {
+        "count": 2319,
+        "min": 63,
+        "max": 128,
+        "first": 82
+      },
+      "val_event_count": 86,
+      "val_csv_equals_events": true
+    },
+    "toys-ED-42": {
+      "run": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_42",
+      "config": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_42/.hydra/config.yaml",
+      "config_sha": "1173f27f23967ef2530b7cbb45cc2860886f0a241b7919d9e24d2d5a8920c7be",
+      "hparams_sha": "734c44a85d1bc4d4cf78461d40b27fafbdd1d26bb25219d69aec92f0da8889e2",
+      "manifest_path": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_42/source_manifest.json",
+      "manifest_sha": "5b43f4a88e1fe2c0baa0ad1dc11fc8824eee000dc0791f78de94f38a571e8af1",
+      "source_check": {
+        "root": "ed/5seed Results/delivery/source_snapshots/34057c896494feb596c98236916014c02438298d34b91b06727f9c2b7c0beaca",
+        "entries": 87,
+        "exact": 87,
+        "exceptions": {}
+      },
+      "seed": 42,
+      "model": "codex.plan_v1_1.protocol.ShuffleModel",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "d13eee7bcb37f46f669aa77a3aac6e5bf3df8b03674cb876904038ac895f7531",
+        "validation_rows": 74,
+        "first_max_step": 6400,
+        "best_value": 0.05826292932033539,
+        "ties": [
+          6400
+        ],
+        "saved_step": 6400,
+        "final_step": 7400,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1638400
+      },
+      "batch_size_samples": {
+        "count": 2011,
+        "min": 70,
+        "max": 128,
+        "first": 105
+      },
+      "val_event_count": 74,
+      "val_csv_equals_events": true
+    },
+    "toys-ED-43": {
+      "run": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_43",
+      "config": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_43/.hydra/config.yaml",
+      "config_sha": "33066ee1cd5587253c54780a99d9a9768b9f221f3bc73c14ea66e5407bee413d",
+      "hparams_sha": "186aeed8aa0e78464f9704d1316f900355e4a389dded28125948efd0f1f4c8b2",
+      "manifest_path": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_43/source_manifest.json",
+      "manifest_sha": "6de8a026b6a605a112458eced2e4324cbc0ed80bb5f2384dc6fbc0d3d0367476",
+      "source_check": {
+        "root": "ed/5seed Results/delivery/source_snapshots/692a04c933b4fba75919fd8f3b6b9c5e4c367c71feeec6aa84abc163a2ac7cc2",
+        "entries": 90,
+        "exact": 90,
+        "exceptions": {}
+      },
+      "seed": 43,
+      "model": "codex.plan_v1_1.protocol.ShuffleModel",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "1846e0ac096b75638f223cbb698da0add33ba89b75db84b4bfc0845998f66154",
+        "validation_rows": 63,
+        "first_max_step": 5300,
+        "best_value": 0.051926642656326294,
+        "ties": [
+          5300
+        ],
+        "saved_step": 5300,
+        "final_step": 6300,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1356800
+      },
+      "batch_size_samples": {
+        "count": 2145,
+        "min": 75,
+        "max": 128,
+        "first": 85
+      },
+      "val_event_count": 63,
+      "val_csv_equals_events": true
+    },
+    "toys-ED-44": {
+      "run": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_44",
+      "config": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_44/.hydra/config.yaml",
+      "config_sha": "8f4849bd7ca392a538bb9e6d77266aee1c465e48f86d032bda77aae540f02035",
+      "hparams_sha": "fee6c774b8715e3a8589ce4100d4947923896b2c3b8496b1c34c87e543f383f4",
+      "manifest_path": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_44/source_manifest.json",
+      "manifest_sha": "a7d62098d19861688d1ccd7c0f5442cdd8810b82575be06f96ae5a599a501481",
+      "source_check": {
+        "root": "ed/5seed Results/delivery/source_snapshots/7a3f406c1c4af947405ecb4f4dd0d341f9d00f6a73a7ef80eea79b7be1781c79",
+        "entries": 91,
+        "exact": 91,
+        "exceptions": {}
+      },
+      "seed": 44,
+      "model": "codex.plan_v1_1.protocol.ShuffleModel",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "5fcbe1b75ad8b9543442044817331e3c70535c5f5b103e8740b2b9fe10c1bc51",
+        "validation_rows": 62,
+        "first_max_step": 5200,
+        "best_value": 0.05707809701561928,
+        "ties": [
+          5200
+        ],
+        "saved_step": 5200,
+        "final_step": 6200,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1331200
+      },
+      "batch_size_samples": {
+        "count": 1634,
+        "min": 72,
+        "max": 128,
+        "first": 89
+      },
+      "val_event_count": 62,
+      "val_csv_equals_events": true
+    },
+    "toys-ED-45": {
+      "run": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_45",
+      "config": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_45/.hydra/config.yaml",
+      "config_sha": "39497433b5dc0b0ca07eda6490def8d5a9dacb6b79fefe8f064119ad3b5df572",
+      "hparams_sha": "590d19f8c3b32a2a65cc05f5e0b311890d46bef93b28b341c61e9b8165bcbbc7",
+      "manifest_path": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_45/source_manifest.json",
+      "manifest_sha": "81b4a39fdd146924f888c8a0cd0fa2196ab7f67a0422468cce923443461b4607",
+      "source_check": {
+        "root": "ed/5seed Results/delivery/source_snapshots/2b6ed86a8ebb1ad5b77c9f2ecd94677a8aaa08553addbc2a460779c56ea16eb9",
+        "entries": 92,
+        "exact": 92,
+        "exceptions": {}
+      },
+      "seed": 45,
+      "model": "codex.plan_v1_1.protocol.ShuffleModel",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "143e3a868738050958e7f73494843b71aa399733c9f5f211ae8c45bfe9a15003",
+        "validation_rows": 88,
+        "first_max_step": 7800,
+        "best_value": 0.05548114702105522,
+        "ties": [
+          7800
+        ],
+        "saved_step": 7800,
+        "final_step": 8800,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1996800
+      },
+      "batch_size_samples": {
+        "count": 2362,
+        "min": 57,
+        "max": 128,
+        "first": 111
+      },
+      "val_event_count": 88,
+      "val_csv_equals_events": true
+    },
+    "toys-ED-46": {
+      "run": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_46",
+      "config": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_46/.hydra/config.yaml",
+      "config_sha": "b6a65845cd54f6e4cbeb50cf3de0d4f2c1acc9e0ae1cf9205125dfcbb8e2a0b9",
+      "hparams_sha": "9b3c567342e12ae3a8e684e6631c32038cac95a05721c383f74f283461be83f1",
+      "manifest_path": "ed/5seed Results/delivery/runtime_records/toys/shuffle/seed_46/source_manifest.json",
+      "manifest_sha": "81b4a39fdd146924f888c8a0cd0fa2196ab7f67a0422468cce923443461b4607",
+      "source_check": {
+        "root": "ed/5seed Results/delivery/source_snapshots/2b6ed86a8ebb1ad5b77c9f2ecd94677a8aaa08553addbc2a460779c56ea16eb9",
+        "entries": 92,
+        "exact": 92,
+        "exceptions": {}
+      },
+      "seed": 46,
+      "model": "codex.plan_v1_1.protocol.ShuffleModel",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "5be2b412b16391a36b13230e567bae5014bbf084c8aa21168539a886f223de97",
+        "validation_rows": 57,
+        "first_max_step": 4700,
+        "best_value": 0.05450236797332764,
+        "ties": [
+          4700,
+          5000,
+          5400
+        ],
+        "saved_step": 4700,
+        "final_step": 5700,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1203200
+      },
+      "batch_size_samples": {
+        "count": 1566,
+        "min": 70,
+        "max": 128,
+        "first": 110
+      },
+      "val_event_count": 57,
+      "val_csv_equals_events": true
+    },
+    "instruments-ED-42": {
+      "run": "do/Baseline Results/Instruments GRID Qwen/run/formal",
+      "config": "do/Baseline Results/Instruments GRID Qwen/run/formal/.hydra/config.yaml",
+      "config_sha": "595d452ae9dab850b702aaa1d4c81b415df396b6d0366a0db96090b28454197c",
+      "hparams_sha": "2292ef03def08c828b04bced6add83a90d7e3796d3afb47409d691c077cbd961",
+      "manifest_path": "do/Baseline Results/Instruments GRID Qwen/run/source_manifest.json",
+      "manifest_sha": "108b1d699f1b98ed80f72c2a5f80b4ab743fbaa700daab8d4203114c40ce0413",
+      "source_check": {
+        "root": "do/Baseline Results/Instruments GRID Qwen/run",
+        "entries": 89,
+        "exact": 89,
+        "exceptions": {}
+      },
+      "seed": 42,
+      "model": "src.models.modules.semantic_id.tiger_generation_model.SemanticIDEncoderDecoder",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": false,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": false,
+        "data_loading": false,
+        "trainer": false,
+        "callbacks": false
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": "tiger_generation_model.py: default 10",
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "aa515cd12516c8218e5c11fe2b3e4e02abb6879583db741446b2ea9412d331c5",
+        "validation_rows": 71,
+        "first_max_step": 6100,
+        "best_value": 0.13174718618392944,
+        "ties": [
+          6100
+        ],
+        "saved_step": 6100,
+        "final_step": 7100,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": null,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1561600
+      }
+    },
+    "instruments-ED-43": {
+      "run": "main/Baseline Results/Instruments GRID Qwen/Seeds 43 and 44/run/seed_43/formal",
+      "config": "main/Baseline Results/Instruments GRID Qwen/Seeds 43 and 44/run/seed_43/formal/.hydra/config.yaml",
+      "config_sha": "20a169bc8475815efa55abe03a0583a6e5140454f22d7b485dd0af40d96b3331",
+      "hparams_sha": "db945631cf21c7e36a1582776570e31dc3b3d5ba90f4e252b35672fb48340208",
+      "manifest_path": "main/Baseline Results/Instruments GRID Qwen/Seeds 43 and 44/run/source_manifest.json",
+      "manifest_sha": "3f8e5f69558155f801c3629f5944965a2617a11ba4178fbd91b63858625c57e6",
+      "source_check": {
+        "root": "main/Baseline Results/Instruments GRID Qwen/Seeds 43 and 44/run",
+        "entries": 89,
+        "exact": 89,
+        "exceptions": {}
+      },
+      "seed": 43,
+      "model": "src.models.modules.semantic_id.tiger_generation_model.SemanticIDEncoderDecoder",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": false,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": false,
+        "data_loading": false,
+        "trainer": false,
+        "callbacks": false
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": "tiger_generation_model.py: default 10",
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "8edc4377d402fc8ecf2110689caaaff777ae51d0b3a2b667396579666c2871ed",
+        "validation_rows": 73,
+        "first_max_step": 6300,
+        "best_value": 0.1309480518102646,
+        "ties": [
+          6300
+        ],
+        "saved_step": 6300,
+        "final_step": 7300,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": null,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1612800
+      }
+    },
+    "instruments-ED-44": {
+      "run": "main/Baseline Results/Instruments GRID Qwen/Seeds 43 and 44/run/seed_44/formal",
+      "config": "main/Baseline Results/Instruments GRID Qwen/Seeds 43 and 44/run/seed_44/formal/.hydra/config.yaml",
+      "config_sha": "dbfd116cdb8f6769bf0e621b04993c08102da72f5cb94cc30d5495645519b712",
+      "hparams_sha": "f4654a3429bbb785f96e43157062c258a38ae0f59ade38dc77dcb15e1d742488",
+      "manifest_path": "main/Baseline Results/Instruments GRID Qwen/Seeds 43 and 44/run/source_manifest.json",
+      "manifest_sha": "3f8e5f69558155f801c3629f5944965a2617a11ba4178fbd91b63858625c57e6",
+      "source_check": {
+        "root": "main/Baseline Results/Instruments GRID Qwen/Seeds 43 and 44/run",
+        "entries": 89,
+        "exact": 89,
+        "exceptions": {}
+      },
+      "seed": 44,
+      "model": "src.models.modules.semantic_id.tiger_generation_model.SemanticIDEncoderDecoder",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": false,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": false,
+        "data_loading": false,
+        "trainer": false,
+        "callbacks": false
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": "tiger_generation_model.py: default 10",
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "554c43af4592b1180abdc02a8891d45fdd0d6caf3947f337a00805fcebd1cbde",
+        "validation_rows": 74,
+        "first_max_step": 6400,
+        "best_value": 0.13033054769039154,
+        "ties": [
+          6400
+        ],
+        "saved_step": 6400,
+        "final_step": 7400,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": null,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1638400
+      }
+    },
+    "beauty-causal-42": {
+      "run": "do/Baseline Results/GRID SID Order/causal-beauty/formal/run",
+      "config": "do/Baseline Results/GRID SID Order/causal-beauty/formal/run/config.yaml",
+      "config_sha": "65e20cafb5d60ce859b6eb8f90ced3f53e6d4dc26422f94ac181d726b50e51c4",
+      "hparams_sha": "8308ed7aab3e4a4d3d2185730b85246db09cea4402e27e7ed1b4ace29344abb2",
+      "manifest_path": "do/Baseline Results/GRID SID Order/causal-beauty/formal/run/source_manifest.json",
+      "manifest_sha": "b09dc5ec521a25c3a5be6539aa93646201f914efb489a32b78faa0702caf9a93",
+      "source_check": {
+        "root": "do/Baseline Results/GRID SID Order/causal-beauty/runtime",
+        "entries": 92,
+        "exact": 92,
+        "exceptions": {}
+      },
+      "preflight": {
+        "path": "do/Baseline Results/GRID SID Order/causal-beauty/attempts/beauty_preflight_v1/run/attention_checks.json",
+        "same_manifest_bytes": true,
+        "same_manifest_fields": true,
+        "observed_checks": {
+          "all_encoder_layers_block_future": true,
+          "same_item_future_sid_intervention": true,
+          "decoder_cross_attention_keeps_all_valid_keys": true
+        }
+      },
+      "suffix": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/prior_suffix/causal-beauty/formal_v1/run",
+        "same_manifest": true,
+        "same_config_hash": true,
+        "eval_check": {
+          "root": "do/Baseline Results/GRID SID Order/Follow-up/prior_suffix/runtime_v2",
+          "entries": 3,
+          "exact": 3,
+          "exceptions": {}
+        }
+      },
+      "seed": 42,
+      "model": "causal_encoder.TokenCausalEncoder",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "7fbb130fd1affa5dc1a447c3d44a62a6c4ba4e3f1019c0cdb1f462fbbecbcc73",
+        "validation_rows": 119,
+        "first_max_step": 10900,
+        "best_value": 0.061351340264081955,
+        "ties": [
+          10900
+        ],
+        "saved_step": 10900,
+        "final_step": 11900,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 2790400
+      },
+      "batch_size_samples": null,
+      "val_event_count": 119,
+      "val_csv_equals_events": true
+    },
+    "beauty-decoder-42": {
+      "run": "do/Baseline Results/Beauty GRID Decoder Only/formal_v1/run",
+      "config": "do/Baseline Results/Beauty GRID Decoder Only/formal_v1/run/config.yaml",
+      "config_sha": "34d688faec83d848e496dbc556b3cd5faccf0e454f7e4c13e453fcd144e5c888",
+      "hparams_sha": "591f0f8ba4ba05eac46324bb4a3e53d0e460fd740785bb9b2eca1768322805bf",
+      "manifest_path": "do/Baseline Results/Beauty GRID Decoder Only/formal_v1/run/source_manifest.json",
+      "manifest_sha": "bfbcfb8a20646fb891b5da498deede41d5030a23bc61ceb2c6e44e3a82668938",
+      "source_check": {
+        "root": "do/Baseline Results/Beauty GRID Decoder Only/runtime_v3",
+        "entries": 92,
+        "exact": 92,
+        "exceptions": {}
+      },
+      "preflight": {
+        "path": "do/Baseline Results/Beauty GRID Decoder Only/preflight_v3/run/generation_checks.json",
+        "same_manifest_bytes": true,
+        "same_manifest_fields": true,
+        "observed_checks": {
+          "cache_matches_uncached": true,
+          "target_causality": true,
+          "mixed_length_batch_matches_single": true
+        }
+      },
+      "suffix": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/prior_suffix/decoder-beauty/formal_v1/run",
+        "same_manifest": true,
+        "same_config_hash": true,
+        "eval_check": {
+          "root": "do/Baseline Results/GRID SID Order/Follow-up/prior_suffix/runtime_v2",
+          "entries": 3,
+          "exact": 3,
+          "exceptions": {}
+        }
+      },
+      "seed": 42,
+      "model": "decoder_only.GridDecoderOnly",
+      "params": {
+        "model/params/total": 12340800,
+        "model/params/trainable": 12340800,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": null,
+      "decoder": {
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 8,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "3a9cb5d4a6aa66195791d66c94a983f9a93f83c28480e12d328905b72ea8d58c",
+        "validation_rows": 69,
+        "first_max_step": 5900,
+        "best_value": 0.059920404106378555,
+        "ties": [
+          5900
+        ],
+        "saved_step": 5900,
+        "final_step": 6900,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1510400
+      },
+      "batch_size_samples": null,
+      "val_event_count": 69,
+      "val_csv_equals_events": true
+    },
+    "instruments-causal-42": {
+      "run": "do/Baseline Results/GRID SID Order/causal-instruments/formal/run",
+      "config": "do/Baseline Results/GRID SID Order/causal-instruments/formal/run/config.yaml",
+      "config_sha": "39bed37ea7d5369ce778e70b03624522f7fcfb7fad23f5f75fbaeb6c1ca6f571",
+      "hparams_sha": "643845d8fc3d833f5ac766c28bd55c437f8bba0c4d9581f8a85d9ba4fc188b90",
+      "manifest_path": "do/Baseline Results/GRID SID Order/causal-instruments/formal/run/source_manifest.json",
+      "manifest_sha": "eee764a539f2c9508a22641c8dd91e2cf67dc50f72243f635ae05cc8fd58159f",
+      "source_check": {
+        "root": "do/Baseline Results/GRID SID Order/causal-instruments/runtime",
+        "entries": 92,
+        "exact": 92,
+        "exceptions": {}
+      },
+      "preflight": {
+        "path": "do/Baseline Results/GRID SID Order/causal-instruments/attempts/instruments_preflight_v1/run/attention_checks.json",
+        "same_manifest_bytes": true,
+        "same_manifest_fields": true,
+        "observed_checks": {
+          "all_encoder_layers_block_future": true,
+          "same_item_future_sid_intervention": true,
+          "decoder_cross_attention_keeps_all_valid_keys": true
+        }
+      },
+      "suffix": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/prior_suffix/causal-instruments/formal_v1/run",
+        "same_manifest": true,
+        "same_config_hash": true,
+        "eval_check": {
+          "root": "do/Baseline Results/GRID SID Order/Follow-up/prior_suffix/runtime_v2",
+          "entries": 3,
+          "exact": 3,
+          "exceptions": {}
+        }
+      },
+      "seed": 42,
+      "model": "causal_encoder.TokenCausalEncoder",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": false,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "28f08b66590ed177c2b76af6d3e156417c05d5bf894c1d74a0d3ff4ac4f07abe",
+        "validation_rows": 86,
+        "first_max_step": 7600,
+        "best_value": 0.12528151273727417,
+        "ties": [
+          7600
+        ],
+        "saved_step": 7600,
+        "final_step": 8600,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1945600
+      },
+      "batch_size_samples": null,
+      "val_event_count": 86,
+      "val_csv_equals_events": true
+    },
+    "instruments-decoder-42": {
+      "run": "do/Baseline Results/GRID SID Order/decoder-instruments/formal/run",
+      "config": "do/Baseline Results/GRID SID Order/decoder-instruments/formal/run/config.yaml",
+      "config_sha": "eb9713f60a5dce6adea814506e68d8fe6ad9782025038f335a40533e4284fb70",
+      "hparams_sha": "074bf458455f49257734a6c57bd94aadb93ad5acaeadd725d9c6f39b462f3c75",
+      "manifest_path": "do/Baseline Results/GRID SID Order/decoder-instruments/formal/run/source_manifest.json",
+      "manifest_sha": "edb7c235e99c2db10a2cccbf36cb46e6e5839d7499098016e28b2e32b9aecb9a",
+      "source_check": {
+        "root": "do/Baseline Results/GRID SID Order/decoder-instruments/runtime",
+        "entries": 92,
+        "exact": 92,
+        "exceptions": {}
+      },
+      "preflight": {
+        "path": "do/Baseline Results/GRID SID Order/decoder-instruments/attempts/preflight_v1/run/generation_checks.json",
+        "same_manifest_bytes": true,
+        "same_manifest_fields": true,
+        "observed_checks": {
+          "cache_matches_uncached": true,
+          "target_causality": true,
+          "mixed_length_batch_matches_single": true
+        }
+      },
+      "suffix": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/prior_suffix/decoder-instruments/formal_v1/run",
+        "same_manifest": true,
+        "same_config_hash": true,
+        "eval_check": {
+          "root": "do/Baseline Results/GRID SID Order/Follow-up/prior_suffix/runtime_v2",
+          "entries": 3,
+          "exact": 3,
+          "exceptions": {}
+        }
+      },
+      "seed": 42,
+      "model": "decoder_only.GridDecoderOnly",
+      "params": {
+        "model/params/total": 12340800,
+        "model/params/trainable": 12340800,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": null,
+      "decoder": {
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 8,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "cf602374c679c6ab6a53dbd3c2116a8a716038cf98a691d8b65fc7f1a61621e3",
+        "validation_rows": 63,
+        "first_max_step": 5300,
+        "best_value": 0.1313476264476776,
+        "ties": [
+          5300
+        ],
+        "saved_step": 5300,
+        "final_step": 6300,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1356800
+      },
+      "batch_size_samples": null,
+      "val_event_count": 63,
+      "val_csv_equals_events": true
+    },
+    "instruments-causal-seed43": {
+      "run": "do/Baseline Results/GRID SID Order/Follow-up/followup/instruments-causal-seed43/formal_v1/run",
+      "config": "do/Baseline Results/GRID SID Order/Follow-up/followup/instruments-causal-seed43/formal_v1/run/config.yaml",
+      "config_sha": "81f4a9f1dc56ed5f04272bd836b9e78b0760635e08fb30ea2a908a0d0c497d8f",
+      "hparams_sha": "b212035f618a1e279a98bf855faaacd3fd61b6bde81c4bab49fd6005d67b3161",
+      "manifest_path": "do/Baseline Results/GRID SID Order/Follow-up/followup/instruments-causal-seed43/formal_v1/run/source_manifest.json",
+      "manifest_sha": "3b5de65c05dccb00dfc4dc576798a3a7b776d4c039181c893f73e017d0a998f5",
+      "source_check": {
+        "root": "do/Baseline Results/GRID SID Order/Follow-up/followup/runtime_v2",
+        "entries": 188,
+        "exact": 188,
+        "exceptions": {}
+      },
+      "preflight": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/followup/instruments-causal-seed43/preflight_v2/run/attention_checks.json",
+        "same_manifest_bytes": true,
+        "same_manifest_fields": true,
+        "observed_checks": {
+          "all_encoder_layers_block_future": true,
+          "same_item_future_sid_intervention": true,
+          "decoder_cross_attention_keeps_all_valid_keys": true
+        }
+      },
+      "suffix": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/followup/instruments-causal-seed43/keep1_formal_v1/run",
+        "same_manifest": true,
+        "same_config_hash": true,
+        "eval_check": {
+          "root": "do/Baseline Results/GRID SID Order/Follow-up/followup/keep1_runtime_v1",
+          "entries": 3,
+          "exact": 3,
+          "exceptions": {}
+        }
+      },
+      "seed": 43,
+      "model": "causal_encoder.TokenCausalEncoder",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": false,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "14ff47b97dc31d85b248880fba00189e3a95cda23a28a3e3d191e8d2309748e9",
+        "validation_rows": 101,
+        "first_max_step": 9100,
+        "best_value": 0.12891390919685364,
+        "ties": [
+          9100
+        ],
+        "saved_step": 9100,
+        "final_step": 10100,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 2329600
+      },
+      "batch_size_samples": null,
+      "val_event_count": 101,
+      "val_csv_equals_events": true
+    },
+    "instruments-decoder-seed43": {
+      "run": "do/Baseline Results/GRID SID Order/Follow-up/followup/instruments-decoder-seed43/formal_v1/run",
+      "config": "do/Baseline Results/GRID SID Order/Follow-up/followup/instruments-decoder-seed43/formal_v1/run/config.yaml",
+      "config_sha": "9e3e74aeb490c66b2320aadf09272a248aa5d3f623e689056b643e1b92b6e9a5",
+      "hparams_sha": "664919167be7d3f6af630ebb1a41aac18fb05f4889f6561c363fcd6751c92e22",
+      "manifest_path": "do/Baseline Results/GRID SID Order/Follow-up/followup/instruments-decoder-seed43/formal_v1/run/source_manifest.json",
+      "manifest_sha": "3b5de65c05dccb00dfc4dc576798a3a7b776d4c039181c893f73e017d0a998f5",
+      "source_check": {
+        "root": "do/Baseline Results/GRID SID Order/Follow-up/followup/runtime_v2",
+        "entries": 188,
+        "exact": 188,
+        "exceptions": {}
+      },
+      "preflight": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/followup/instruments-decoder-seed43/preflight_v2/run/generation_checks.json",
+        "same_manifest_bytes": true,
+        "same_manifest_fields": true,
+        "observed_checks": {
+          "cache_matches_uncached": true,
+          "target_causality": true,
+          "mixed_length_batch_matches_single": true
+        }
+      },
+      "suffix": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/followup/instruments-decoder-seed43/keep1_formal_v1/run",
+        "same_manifest": true,
+        "same_config_hash": true,
+        "eval_check": {
+          "root": "do/Baseline Results/GRID SID Order/Follow-up/followup/keep1_runtime_v1",
+          "entries": 3,
+          "exact": 3,
+          "exceptions": {}
+        }
+      },
+      "seed": 43,
+      "model": "decoder_only.GridDecoderOnly",
+      "params": {
+        "model/params/total": 12340800,
+        "model/params/trainable": 12340800,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": null,
+      "decoder": {
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 8,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "38ff77dd791271d64da38ca2b957c0e49fde3fee5498a23ff6f4212e6839a97e",
+        "validation_rows": 59,
+        "first_max_step": 4900,
+        "best_value": 0.13189248740673065,
+        "ties": [
+          4900
+        ],
+        "saved_step": 4900,
+        "final_step": 5900,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1254400
+      },
+      "batch_size_samples": null,
+      "val_event_count": 59,
+      "val_csv_equals_events": true
+    },
+    "toys-causal-seed42": {
+      "run": "do/Baseline Results/GRID SID Order/Follow-up/followup/toys-causal-seed42/formal_v1/run",
+      "config": "do/Baseline Results/GRID SID Order/Follow-up/followup/toys-causal-seed42/formal_v1/run/config.yaml",
+      "config_sha": "2088db3d13f659ff2299fe9a5edde3026466fb69e6480fc4acf88fc6b47d8da4",
+      "hparams_sha": "42cbe1c740151ce1261d07a7f1abf19b44f52555ffa8453646553ee9d0f836b1",
+      "manifest_path": "do/Baseline Results/GRID SID Order/Follow-up/followup/toys-causal-seed42/formal_v1/run/source_manifest.json",
+      "manifest_sha": "3b5de65c05dccb00dfc4dc576798a3a7b776d4c039181c893f73e017d0a998f5",
+      "source_check": {
+        "root": "do/Baseline Results/GRID SID Order/Follow-up/followup/runtime_v2",
+        "entries": 188,
+        "exact": 188,
+        "exceptions": {}
+      },
+      "preflight": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/followup/toys-causal-seed42/preflight_v2/run/attention_checks.json",
+        "same_manifest_bytes": true,
+        "same_manifest_fields": true,
+        "observed_checks": {
+          "all_encoder_layers_block_future": true,
+          "same_item_future_sid_intervention": true,
+          "decoder_cross_attention_keeps_all_valid_keys": true
+        }
+      },
+      "suffix": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/followup/toys-causal-seed42/keep1_formal_v1/run",
+        "same_manifest": true,
+        "same_config_hash": true,
+        "eval_check": {
+          "root": "do/Baseline Results/GRID SID Order/Follow-up/followup/keep1_runtime_v1",
+          "entries": 3,
+          "exact": 3,
+          "exceptions": {}
+        }
+      },
+      "seed": 42,
+      "model": "causal_encoder.TokenCausalEncoder",
+      "params": {
+        "model/params/total": 13128064,
+        "model/params/trainable": 13128064,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": {
+        "_target_": "transformers.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4
+      },
+      "decoder": {
+        "_target_": "transformers.models.t5.configuration_t5.T5Config",
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 4,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "e2acca98745366def72178abb3b8bf06de46a26a007b3a24a83fbd9455dab2cf",
+        "validation_rows": 80,
+        "first_max_step": 7000,
+        "best_value": 0.050741810351610184,
+        "ties": [
+          7000
+        ],
+        "saved_step": 7000,
+        "final_step": 8000,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1792000
+      },
+      "batch_size_samples": null,
+      "val_event_count": 80,
+      "val_csv_equals_events": true
+    },
+    "toys-decoder-seed42": {
+      "run": "do/Baseline Results/GRID SID Order/Follow-up/followup/toys-decoder-seed42/formal_v1/run",
+      "config": "do/Baseline Results/GRID SID Order/Follow-up/followup/toys-decoder-seed42/formal_v1/run/config.yaml",
+      "config_sha": "5bb2731bc7a6506211f344d356a81f55dfb229ff7b8534c988a982421b6994f6",
+      "hparams_sha": "91f48000d5a4a3bfca513322c11385eeabf207ff9dfd05f01cfadf7b3eb3f2b3",
+      "manifest_path": "do/Baseline Results/GRID SID Order/Follow-up/followup/toys-decoder-seed42/formal_v1/run/source_manifest.json",
+      "manifest_sha": "6a725cfd67d08bc65af7979d9326530bcff1f9ffd2713a0832806d59bb5aa2a1",
+      "source_check": {
+        "root": "do/Baseline Results/GRID SID Order/Follow-up/followup/runtime_v3",
+        "entries": 188,
+        "exact": 188,
+        "exceptions": {}
+      },
+      "preflight": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/followup/toys-decoder-seed42/preflight_v3/run/generation_checks.json",
+        "same_manifest_bytes": true,
+        "same_manifest_fields": true,
+        "observed_checks": {
+          "cache_matches_uncached": true,
+          "target_causality": true,
+          "mixed_length_batch_matches_single": true
+        }
+      },
+      "suffix": {
+        "path": "do/Baseline Results/GRID SID Order/Follow-up/followup/toys-decoder-seed42/keep1_formal_v1/run",
+        "same_manifest": true,
+        "same_config_hash": true,
+        "eval_check": {
+          "root": "do/Baseline Results/GRID SID Order/Follow-up/followup/keep1_runtime_v1",
+          "entries": 3,
+          "exact": 3,
+          "exceptions": {}
+        }
+      },
+      "seed": 42,
+      "model": "decoder_only.GridDecoderOnly",
+      "params": {
+        "model/params/total": 12340800,
+        "model/params/trainable": 12340800,
+        "model/params/non_trainable": 0
+      },
+      "trainer": {
+        "precision": "32-true",
+        "deterministic": true,
+        "devices": 1,
+        "max_epochs": 10,
+        "max_steps": 320000,
+        "val_check_interval": 1600,
+        "accumulate_grad_batches": 16,
+        "num_sanity_val_steps": 0
+      },
+      "checkpoint": {
+        "monitor": "val/recall@5",
+        "mode": "max",
+        "save_top_k": 1,
+        "save_weights_only": false
+      },
+      "stop": {
+        "monitor": "val/recall@5",
+        "patience": 10,
+        "min_delta": 0.0,
+        "mode": "max"
+      },
+      "no_resume": true,
+      "resolved_cfg_vs_logged_equal": {
+        "seed": true,
+        "model": true,
+        "data_loading": true,
+        "trainer": true,
+        "callbacks": true
+      },
+      "optimizer": {
+        "_target_": "torch.optim.Adam",
+        "_partial_": true,
+        "lr": 0.001,
+        "weight_decay": 0.0001
+      },
+      "scheduler": null,
+      "loss": {
+        "_target_": "torch.nn.CrossEntropyLoss"
+      },
+      "evaluator": {
+        "_target_": "src.components.eval_metrics.SIDRetrievalEvaluator",
+        "top_k_list": [
+          5,
+          10
+        ],
+        "metrics": {
+          "ndcg": {
+            "_target_": "src.components.eval_metrics.NDCG",
+            "_partial_": true
+          },
+          "recall": {
+            "_target_": "src.components.eval_metrics.Recall",
+            "_partial_": true
+          }
+        }
+      },
+      "beam": 10,
+      "encoder": null,
+      "decoder": {
+        "vocab_size": 256,
+        "d_model": 128,
+        "num_heads": 6,
+        "dropout_rate": 0.15,
+        "d_ff": 1024,
+        "d_kv": 64,
+        "num_layers": 8,
+        "is_decoder": true,
+        "is_encoder_decoder": false
+      },
+      "mlp_layers": 2,
+      "user_bins": null,
+      "train": {
+        "batch_size_per_device": 16,
+        "num_workers": 0,
+        "sequence_length": 120,
+        "padding_token": -1,
+        "masking_token": -1,
+        "drop_last": true,
+        "should_shuffle_rows": true,
+        "collate_fn": {
+          "_target_": "src.data.loading.components.collate_functions.collate_with_sid_causal_duplicate",
+          "_partial_": true,
+          "sequence_length": 120,
+          "padding_token": -1,
+          "sequence_field_name": "sequence_data",
+          "sid_hierarchy": 4,
+          "max_batch_size": 128
+        }
+      },
+      "sid_same_path_by_split": {
+        "train": true,
+        "val": true,
+        "test": true
+      },
+      "datamodule_normalized_sha256": "b952820b133f2bf3ed97de2997ee2a24889d8308c98c7e9fc8769b8d93de787a",
+      "selection": {
+        "csv_sha256": "d2a37dfc646446ca128235866e0a5f92e94486889f2dfa416f8439f02241ed50",
+        "validation_rows": 73,
+        "first_max_step": 6300,
+        "best_value": 0.05831444635987282,
+        "ties": [
+          6300
+        ],
+        "saved_step": 6300,
+        "final_step": 7300,
+        "grid_100": true,
+        "step_matches": true,
+        "score_matches": true,
+        "end_after_ten_checks": true,
+        "nominal_source_rows_to_best_if_all_full": 1612800
+      },
+      "batch_size_samples": null,
+      "val_event_count": 73,
+      "val_csv_equals_events": true
+    }
+  },
+  "shared_module_sha256_to_runs": {
+    "causal_encoder.py": {
+      "22284cfc1c8818e74c39aafad83721f0f0ddbaa147841d58d9cb40210dd4dff4": [
+        "beauty-causal-42",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-seed43",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "codex/plan_v1_1/protocol.py": {
+      "02f5ac9d1c6a28bdbcbbaa2e5b965252696e8146899e816c6125185d748ee588": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "codex/plan_v1_1/verify_protocol.py": {
+      "985040e869f84412aa1b42e69b21e966585b080fc5c95f09e3e75d54609ca59a": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "codex/sid_order_launch/sid_order_shuffle_model.py": {
+      "b8eb6872695f32d7b81c7e0edd0c8a084a232dd93e677770d4a90d8716f27d53": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "decoder_only.py": {
+      "3d0a1c9f19dc8739ad1492667ece3288e164402b65af03bdaf3b414dc2c38377": [
+        "beauty-decoder-42"
+      ],
+      "2d158f2d7a003dec498fee0b4a69cf5385216056d256b38271cb14d8899c6935": [
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/components/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/components/clustering_initializers.py": {
+      "ef2530a78de24b878c2d5a1705e9a0c1ad18b43a2cf3101db5167a642679acde": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/components/distance_functions.py": {
+      "9ffdf67160455d4abf9c1f7b1cf75112a4aa0c02497062893e2375264e46f71c": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/components/eval_metrics.py": {
+      "36881aa8349b07c83eda8e0d45ea495ee213f5022403ecb7490b3fab7e66c5bb": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/components/loss_functions.py": {
+      "d0072bdff77527fa09226b3122217aff11050f4e01440d386ead53d4cf88ceb9": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/components/network_blocks/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/components/network_blocks/hf_language_model.py": {
+      "782093cdba4a18ac86d05dd3ad8b8510ec0236a5e884bf4c51a83cffcd4bbf65": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/components/quantization_strategies.py": {
+      "441a17ca2388557ef65c3b449310ad196b0f526ee7d08746c3723e06e638cda7": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/components/scheduler.py": {
+      "541814232e418886219bd885ade969af6a350dfbc88efc5fd4034c8797a96832": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/components/training_loop_functions.py": {
+      "ea79330140e1fabf7a44ac22c4462df415972d59ce75de798bd2418e7bc1a820": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/components/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/components/collate_functions.py": {
+      "a4692ce68705ea6a10ed500245f5c5acc99468f7e5d3f2d41e1ff0970fa9a73c": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/components/custom_dataloader.py": {
+      "f2b4fbbe3a8fe4f1a8bcd510784565563f74a9cd1095fc837d7985a1a3463d28": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/components/dataloading.py": {
+      "b01e09751878fefeb276092897ce69c2a4e89540284fc765bcb82e839ecf1282": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/components/interfaces.py": {
+      "00c824f0261590e7f2c34209f601ec5a49f7a42a183ec962f8c5c06fb0a579c4": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/components/iterators.py": {
+      "8b59b319ea9c05da504e483f4e20b9ea464ff723b9cc00c3c2b78e8d4203295f": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/components/label_function.py": {
+      "1cf9968416723a87bb77f54e53cc0d3143e2e4bd4f7ebde103e0878ef9f020c7": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/components/pre_processing.py": {
+      "31f89a77b4881c1130f83e1572b25fe273de1e641855d6a199cd0b9a84984391": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/datamodules/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/datamodules/sequence_datamodule.py": {
+      "fdc81fe1dabf871f7286bf5c07aab73da706b4b47b2a1d199cf148fc884086c5": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/data/loading/utils.py": {
+      "b3d0c8f9f77d5218e1cac3ee7caa3ef735d0eac0f6422485daf87420f3b5d7a9": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/inference.py": {
+      "b24358c9089bccfcc9384a3b3df894bf1dc94761f30dbbb26ba85d5245a500d2": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/components/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/components/interfaces.py": {
+      "f93b1fa92039a89e00c43f3f06cc4a2b1b8bda834a3bf877b75c7a3adabe5231": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/components/network_blocks/aggregation_strategy.py": {
+      "243f0bec138a1cb1e0f57dbed7dc060330e0d8050a2ee68a76e30201a5a794c1": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/components/network_blocks/embedding_aggregator.py": {
+      "51aa0200c54c0622d3a74d315bf55a7754c3b5db48904d2a6d8cea66a8a9fb0c": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/components/network_blocks/mlp.py": {
+      "3a1c0618b2ed3a488c35947667d5ecde1c80b2a78242ed64121125f4d1def79a": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/components/network_blocks/normalize_layer.py": {
+      "01b78da67e6934e7d8dfcb1f01d40bacb6e0f7e1e67a846cbcd44efb4ff1f10e": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/modules/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/modules/base_module.py": {
+      "029dc55aa499147c55a915c9523291c6b331076afb5cd7a18459968aaff16b73": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/modules/clustering/base_clustering_module.py": {
+      "27add2ad06f3e83e0d64926563755a9c2f5429c70ed9f446671c6b78b35b8bf9": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/modules/clustering/mini_batch_kmeans.py": {
+      "0a3292fe0e23fcf75b130671b133eb7c9eff4560c6999f91daa7a1f11b592659": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/modules/huggingface/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/modules/huggingface/transformer_base_module.py": {
+      "2135503c66efb71e16a57578b39359dfd668c5c84b57146f68aac5e264d863a5": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/modules/semantic_id/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/models/modules/semantic_id/tiger_generation_model.py": {
+      "c61606b4a03d6fc8cfa6cb3bca093a36bbf9a1846334d39cb8dbcb67b32c296e": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/modules/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/modules/clustering/__init__.py": {
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/modules/clustering/residual_quantization.py": {
+      "ccdb9a56197e83282a0d7ff1b0dcfe3e0e92c3a7acc3e225d341b57554f9a307": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/modules/clustering/vector_quantization.py": {
+      "2d47be919c530a74b82b52e30f6b873e9c3553fd02d3a16dd70b577051e7ce23": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/modules/semantic_embedding_inference_module.py": {
+      "7515505f1b152396eace22d1816970ad2a3ae2e98c965072c9a12c4a646ae03d": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/train.py": {
+      "7bf26a7cc027783b99cc7f81c37a9f237cfb504df76dcbc202072ba5fc9565d5": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/__init__.py": {
+      "d2fdda89ba6ae6ab57f77efd317c78ba6cd3fc1da3cec3d2b612b3a59bf262ff": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/custom_hydra_resolvers.py": {
+      "d26096e30efdfff7425ab1bb146f0277b1efd933356610b8223be5d5715bf72a": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/decorators.py": {
+      "293c370c340c359eaf9b497f4f311354e6862d7fef126ec2895f0eeeb755f1c6": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/file_utils.py": {
+      "eabe5b1300431136a07e1935e9626070b10fa51dd2f8db84d09c5dc89a332c16": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/inference_utils.py": {
+      "8a498d5fa77196b28ea9328cd7c31ccece241e24c0be1934fdee27abb299252a": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/instantiators.py": {
+      "8b5e4053c0f8fb4129a82f93ca4ac9f1bb058b3c9999a5b36ef8496cabbfc78e": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/launcher_utils.py": {
+      "49cb7af22596e6215848708cba4ef06a1032e3051ae38681524eb7fc45399837": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/logging_utils.py": {
+      "592af9694a38a65cf37f76db0d6de6507e70e8bc94effdaab0337b8628c83b8d": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/masking_utils.py": {
+      "cfb0b03cd3978723dc99075b69737b8f22a7eeef0d48c71177034698b8a2aef5": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/pylogger.py": {
+      "6b9b477e91056ec773c34be1431b78049e827d35dac72bb0ce80c5872372e0a2": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/restart_job.py": {
+      "697e997acc6a381caf58fda671e9f1308581fc8b5ef242542aca888989b3c83c": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/restart_job_utils.py": {
+      "a9250a1e4ed8a7d1917590bdfb8c95d378b9c3c9b69007dd2aedbe874b4546ad": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/rich_utils.py": {
+      "40bf705ac9b9374a16857fb0770c0135e9fcfbe30f58ae224e0a0a50ad0bc7ac": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/tensor_utils.py": {
+      "93b88bc47a6569f89453d90a7cb60fd690469762eaf1743d3a89b287deeaa26d": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    },
+    "src/utils/utils.py": {
+      "8e4c4b9d5078e0e1eacd3cb878844eca6b1424bc1ee27e5f148dd1f15633d788": [
+        "beauty-ED-42",
+        "beauty-ED-43",
+        "beauty-ED-44",
+        "beauty-ED-45",
+        "beauty-ED-46",
+        "beauty-causal-42",
+        "beauty-decoder-42",
+        "instruments-ED-42",
+        "instruments-ED-43",
+        "instruments-ED-44",
+        "instruments-causal-42",
+        "instruments-causal-seed43",
+        "instruments-decoder-42",
+        "instruments-decoder-seed43",
+        "toys-ED-42",
+        "toys-ED-43",
+        "toys-ED-44",
+        "toys-ED-45",
+        "toys-ED-46",
+        "toys-causal-seed42",
+        "toys-decoder-seed42"
+      ]
+    }
+  },
+  "native42_control_matches_all_Normal_floats": true,
+  "DO_equal_except_error_message": true,
+  "time_seconds": 1.0783567750004295
+}

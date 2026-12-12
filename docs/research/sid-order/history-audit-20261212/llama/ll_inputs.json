@@ -1,0 +1,174 @@
+{
+  "python": "3.12.3",
+  "argv": [
+    "ll_inputs.py",
+    "../../../recommend-support",
+    "../ll/lc_rec"
+  ],
+  "models": {
+    "Beauty-A′": {
+      "imported_files": {
+        "lc_rec/a0_beauty/checkpoint_receipt.py": "672f7962b6c1f38f5169de1b280dbf4d09ee2e6ee6ef83a025244e60e1bd9c6a",
+        "lc_rec/a0_beauty/g3_identity.py": "0068f928c95f8cd2314da752c252faaa91f14eda7e18fe959bc43e21247d4ce8",
+        "lc_rec/a0_beauty/single_gpu_training.py": "41b3106f85e029dac7bd18380b4afded6fa9a4c6f92951db1cf72a0f0332d560",
+        "lc_rec/a0_beauty/trainer_loop_patch.py": "1c9115d499b5f707d355613a4f2dc8eb78ce1a144c8a2f8832380ea6647edb4b",
+        "lc_rec/a0_beauty/training_rows.py": "a6023c3a7bd0d17871a56ddf32bbf9679c6a5d40f9cb48354aea3e4f0a7c20a2",
+        "lc_rec/a0_beauty/zero2_partial_state.py": "7754e3983748111e550baef2401bf4b07858b4e160bf1596378e147504a23113",
+        "lc_rec/beauty_history_attention/attention.py": "4d63487a6f995cd4288c58a5ee194c24344d826e9611401e5ad487861898a917",
+        "lc_rec/beauty_history_attention/identity.py": "f218972cf92e0c1a55a14474f21c9267d0c03fe0976cceb9837d2688fc56e5bb",
+        "lc_rec/beauty_history_attention/inputs.py": "364073d63f2636a5c77a14cd85c0bf55df6d99f8d50e18b870ccabef05bbfded",
+        "lc_rec/beauty_history_attention/train.py": "d4ee51ab7de3e32496910c4353af14889344ecbe5c869ed91a184244122c7927",
+        "lc_rec/letter/evidence/formal_20261111/precision_approval.json": "b44e910f4fb9bf08aa0f2fb574dfedc475d1f3eed96e039c2808befdea2312f3",
+        "lc_rec/letter/scripts/compat.py": "c8135e5eeda3c1f528065cbe717a31582cbb4b5043ea13bfa76f01b370604a20",
+        "lc_rec/letter/scripts/formal_bnb_reload.py": "cb3d3e7a827950f9db30c81204ed66a2cb1fe70b7d538bfd237b212bc88b7ce2",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/collator.py": "e1ec6dec9aadf3c123ea45656fe2c58dc102ac075ca78bf9dff7df47cb5c29b8",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/data.py": "cfd7733325670792c0da32393752c49116cd2b0ce097ffd629cda1c224bddecc",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/modeling_letter.py": "c4798e82bfd0c5a16acebb551e08d0e421765d028981288ee6680cdc7f49c9fc",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/utils.py": "8c1139a496cd74479e862472a57dd5c5eccb3870e17fb64b2f4d02063fd252e5"
+      },
+      "rank_status": "TRAINING_COMPLETE",
+      "rank_sha": "300d2783753933a001f95bbeb124583ce91e1bd3dc868bd53f4016c52ef41784",
+      "data": {
+        "train_rows": 131413,
+        "valid_rows": 44726,
+        "author_valid_rows": 44726,
+        "validation_subset_preflight_only": false,
+        "tokenizer_vocab": 32965,
+        "validation_weighting": "Historical token-mean loss per eight-row batch, replicated per true row; last batch is padded with initial examples as in the historical rank sampler."
+      },
+      "optimizer": 290037760,
+      "attention": {
+        "mode": "causal",
+        "cuda_backend": "EFFICIENT_ATTENTION only",
+        "cpu_backend": "MATH only",
+        "layer_calls": 4921216,
+        "q1_calls": 0,
+        "prefill_calls": 88076,
+        "cached_calls": 0,
+        "qkv_dtypes": {
+          "torch.bfloat16/torch.bfloat16/torch.bfloat16": 4921216
+        },
+        "layer_count": 32
+      }
+    },
+    "Beauty-B": {
+      "imported_files": {
+        "lc_rec/a0_beauty/checkpoint_receipt.py": "672f7962b6c1f38f5169de1b280dbf4d09ee2e6ee6ef83a025244e60e1bd9c6a",
+        "lc_rec/a0_beauty/g3_identity.py": "0068f928c95f8cd2314da752c252faaa91f14eda7e18fe959bc43e21247d4ce8",
+        "lc_rec/a0_beauty/single_gpu_training.py": "41b3106f85e029dac7bd18380b4afded6fa9a4c6f92951db1cf72a0f0332d560",
+        "lc_rec/a0_beauty/trainer_loop_patch.py": "1c9115d499b5f707d355613a4f2dc8eb78ce1a144c8a2f8832380ea6647edb4b",
+        "lc_rec/a0_beauty/training_rows.py": "a6023c3a7bd0d17871a56ddf32bbf9679c6a5d40f9cb48354aea3e4f0a7c20a2",
+        "lc_rec/a0_beauty/zero2_partial_state.py": "7754e3983748111e550baef2401bf4b07858b4e160bf1596378e147504a23113",
+        "lc_rec/beauty_history_attention/attention.py": "4d63487a6f995cd4288c58a5ee194c24344d826e9611401e5ad487861898a917",
+        "lc_rec/beauty_history_attention/identity.py": "f218972cf92e0c1a55a14474f21c9267d0c03fe0976cceb9837d2688fc56e5bb",
+        "lc_rec/beauty_history_attention/inputs.py": "364073d63f2636a5c77a14cd85c0bf55df6d99f8d50e18b870ccabef05bbfded",
+        "lc_rec/beauty_history_attention/train.py": "bdd183f8b5a62570e5a44a3e92cf5be4a11d807141acaccc538a2629012ff7b4",
+        "lc_rec/letter/evidence/formal_20261111/precision_approval.json": "b44e910f4fb9bf08aa0f2fb574dfedc475d1f3eed96e039c2808befdea2312f3",
+        "lc_rec/letter/scripts/compat.py": "c8135e5eeda3c1f528065cbe717a31582cbb4b5043ea13bfa76f01b370604a20",
+        "lc_rec/letter/scripts/formal_bnb_reload.py": "cb3d3e7a827950f9db30c81204ed66a2cb1fe70b7d538bfd237b212bc88b7ce2",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/collator.py": "e1ec6dec9aadf3c123ea45656fe2c58dc102ac075ca78bf9dff7df47cb5c29b8",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/data.py": "cfd7733325670792c0da32393752c49116cd2b0ce097ffd629cda1c224bddecc",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/modeling_letter.py": "c4798e82bfd0c5a16acebb551e08d0e421765d028981288ee6680cdc7f49c9fc",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/utils.py": "8c1139a496cd74479e862472a57dd5c5eccb3870e17fb64b2f4d02063fd252e5"
+      },
+      "rank_status": "TRAINING",
+      "rank_sha": "0caae421c0f6af2cf93f81581a3d7d8d422fcdbc645712871f8492b8dab50aa4",
+      "data": {
+        "train_rows": 131413,
+        "valid_rows": 44726,
+        "author_valid_rows": 44726,
+        "validation_subset_preflight_only": false,
+        "tokenizer_vocab": 32965,
+        "validation_weighting": "Historical token-mean loss per eight-row batch, replicated per true row; last batch is padded with initial examples as in the historical rank sampler."
+      },
+      "optimizer": 290037760,
+      "attention": {
+        "mode": "bidirectional",
+        "cuda_backend": "EFFICIENT_ATTENTION only",
+        "cpu_backend": "MATH only",
+        "layer_calls": 512,
+        "q1_calls": 0,
+        "prefill_calls": 8,
+        "cached_calls": 0,
+        "qkv_dtypes": {
+          "torch.bfloat16/torch.bfloat16/torch.bfloat16": 512
+        },
+        "layer_count": 32
+      }
+    },
+    "Instruments-B": {
+      "imported_files": {
+        "lc_rec/a0_beauty/checkpoint_receipt.py": "672f7962b6c1f38f5169de1b280dbf4d09ee2e6ee6ef83a025244e60e1bd9c6a",
+        "lc_rec/a0_beauty/g3_identity.py": "0068f928c95f8cd2314da752c252faaa91f14eda7e18fe959bc43e21247d4ce8",
+        "lc_rec/a0_beauty/single_gpu_training.py": "41b3106f85e029dac7bd18380b4afded6fa9a4c6f92951db1cf72a0f0332d560",
+        "lc_rec/a0_beauty/trainer_loop_patch.py": "1c9115d499b5f707d355613a4f2dc8eb78ce1a144c8a2f8832380ea6647edb4b",
+        "lc_rec/a0_beauty/training_rows.py": "a6023c3a7bd0d17871a56ddf32bbf9679c6a5d40f9cb48354aea3e4f0a7c20a2",
+        "lc_rec/a0_beauty/zero2_partial_state.py": "7754e3983748111e550baef2401bf4b07858b4e160bf1596378e147504a23113",
+        "lc_rec/beauty_history_attention/attention.py": "4d63487a6f995cd4288c58a5ee194c24344d826e9611401e5ad487861898a917",
+        "lc_rec/beauty_history_attention/identity.py": "cdc15e78db423bdf951efd4602d24a0522a3d9b8349fa29ecf94233609b7bf24",
+        "lc_rec/beauty_history_attention/inputs.py": "364073d63f2636a5c77a14cd85c0bf55df6d99f8d50e18b870ccabef05bbfded",
+        "lc_rec/beauty_history_attention/train.py": "91bf8474a5386925487c141d139a3c114f6e6838dc3ccabc473fd83f802e13a6",
+        "lc_rec/letter/evidence/formal_20261111/precision_approval.json": "b44e910f4fb9bf08aa0f2fb574dfedc475d1f3eed96e039c2808befdea2312f3",
+        "lc_rec/letter/scripts/compat.py": "c8135e5eeda3c1f528065cbe717a31582cbb4b5043ea13bfa76f01b370604a20",
+        "lc_rec/letter/scripts/formal_bnb_reload.py": "cb3d3e7a827950f9db30c81204ed66a2cb1fe70b7d538bfd237b212bc88b7ce2",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/collator.py": "e1ec6dec9aadf3c123ea45656fe2c58dc102ac075ca78bf9dff7df47cb5c29b8",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/data.py": "cfd7733325670792c0da32393752c49116cd2b0ce097ffd629cda1c224bddecc",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/modeling_letter.py": "c4798e82bfd0c5a16acebb551e08d0e421765d028981288ee6680cdc7f49c9fc",
+        "lc_rec/letter/vendor/LETTER/LETTER-LC-Rec/utils.py": "8c1139a496cd74479e862472a57dd5c5eccb3870e17fb64b2f4d02063fd252e5"
+      },
+      "rank_status": "TRAINING",
+      "rank_sha": "e1a3646634b79d36a175f753e543f040fd77e9fe5a15fcd38e7ad4f2ae8d8221",
+      "data": {
+        "train_rows": 131837,
+        "valid_rows": 49544,
+        "author_valid_rows": 49544,
+        "validation_subset_preflight_only": false,
+        "tokenizer_vocab": 32918,
+        "validation_weighting": "Historical token-mean loss per eight-row batch, replicated per true row; last batch is padded with initial examples as in the historical rank sampler."
+      },
+      "optimizer": 289652736,
+      "attention": {
+        "mode": "bidirectional",
+        "cuda_backend": "EFFICIENT_ATTENTION only",
+        "cpu_backend": "MATH only",
+        "layer_calls": 512,
+        "q1_calls": 0,
+        "prefill_calls": 8,
+        "cached_calls": 0,
+        "qkv_dtypes": {
+          "torch.bfloat16/torch.bfloat16/torch.bfloat16": 512
+        },
+        "layer_count": 32
+      }
+    }
+  },
+  "axes": {
+    "Beauty": {
+      "interactions": 198502,
+      "users": 22363,
+      "min_length": 5,
+      "max_length": 204,
+      "items": 12101,
+      "distinct_sids": 12088,
+      "test_target_collision_users": 46,
+      "manifest_sha256": "2e69ea72e47eb978e3d7375c47aa62cd3d3588fa633bdf7b6d1cf7000adc23b2",
+      "inter_sha256": "8809584b8b78fa6561771c88911ed65bd716fc9926fca1e581e6a1ab578ccfd5",
+      "index_sha256": "be3fb890e59b5443824cdebc560ef349191b97f20d3aecad4727de2d6b212c82",
+      "added_tokens": 965
+    },
+    "Instruments": {
+      "interactions": 206153,
+      "users": 24772,
+      "min_length": 5,
+      "max_length": 218,
+      "items": 9922,
+      "distinct_sids": 9897,
+      "test_target_collision_users": 122,
+      "manifest_sha256": "3acc7910efbbdc86b2676d0c7f383272bd062bbb12a207f09f5b8a73cd00238d",
+      "inter_sha256": "0a11d47791d90483005da93c36d826679e20e4592d1d2b86518d5f56f218e743",
+      "index_sha256": "33c87e28c52ae367985bdf494cb49d676d181e13a39497b4ad035f46111546dd",
+      "added_tokens": 918
+    }
+  },
+  "elapsed_s": 0.7737386689987034
+}
