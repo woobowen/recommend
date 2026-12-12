@@ -4,6 +4,8 @@
 
 本轮继续 72 个 GRID 和 PU／QU 两项 LLaMA，共 74 格。其余六项 LLaMA 由用户暂缓，原 80 格矩阵和下文历史说明保留。[现行范围、生产控制与读回](formal_evidence/scope-20261211/README.md)提供当前 runner、验证和接续入口。
 
+截至 2026-12-12 的 [正式运行和验收结果](formal_evidence/postrun-20261212/README.md) 收录逐格状态、已完成的五条件成绩、独立复算、失败追溯及现场 GPU 记录。
+
 ## 八方法正式扩展
 
 2026-12-11 的授权将现行正式矩阵扩为 72 个 GRID 和 8 个 LETTER Instruments LLaMA-7B A0。GRID 保持原三框架、三域、seed 42、原 B0 和完整阶段门槛。LLaMA 在两张 RTX 4090 的可用槽位按 PU、QU、Beam-QU、Beam-PU、PF、QF、PLU、QLU 全局首次派发。PU 属于原有 73 格，每个新方法独立从 A0 step 8240 初始化。
